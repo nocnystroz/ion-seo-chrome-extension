@@ -1,0 +1,279 @@
+{
+  "nav": {
+    "navHeight": 131,
+    "rows": 4,
+    "tabs": [
+      {
+        "t": "Przegląd",
+        "w": 72,
+        "h": 31,
+        "top": 166
+      },
+      {
+        "t": "Audyt",
+        "w": 55,
+        "h": 31,
+        "top": 166
+      },
+      {
+        "t": "Nagłówki",
+        "w": 75,
+        "h": 31,
+        "top": 166
+      },
+      {
+        "t": "Linki",
+        "w": 48,
+        "h": 31,
+        "top": 166
+      },
+      {
+        "t": "Obrazy",
+        "w": 62,
+        "h": 31,
+        "top": 166
+      },
+      {
+        "t": "Schema",
+        "w": 68,
+        "h": 31,
+        "top": 199
+      },
+      {
+        "t": "HTTP",
+        "w": 52,
+        "h": 31,
+        "top": 199
+      },
+      {
+        "t": "Indeksacja",
+        "w": 85,
+        "h": 31,
+        "top": 199
+      },
+      {
+        "t": "Treść",
+        "w": 52,
+        "h": 31,
+        "top": 199
+      },
+      {
+        "t": "SSR vs CSR",
+        "w": 94,
+        "h": 31,
+        "top": 199
+      },
+      {
+        "t": "Mapa AJAX",
+        "w": 89,
+        "h": 31,
+        "top": 232
+      },
+      {
+        "t": "Wydajność",
+        "w": 86,
+        "h": 31,
+        "top": 232
+      },
+      {
+        "t": "Lista URL",
+        "w": 79,
+        "h": 31,
+        "top": 232
+      },
+      {
+        "t": "Narzędzia",
+        "w": 79,
+        "h": 31,
+        "top": 232
+      },
+      {
+        "t": "Element",
+        "w": 69,
+        "h": 31,
+        "top": 265
+      }
+    ],
+    "headerH": 48
+  },
+  "timeToFirstResultMs": 502,
+  "perTab": {
+    "overview": {
+      "height": 2684,
+      "controls": 5,
+      "smallTargets": 2,
+      "primary": [
+        "🔄 Analizuj ponownie"
+      ],
+      "cards": 5
+    },
+    "audit": {
+      "height": 4004,
+      "controls": 11,
+      "smallTargets": 5,
+      "primary": [
+        "🖨 Otwórz raport do druku / PDF",
+        "📸 Zapisz migawkę"
+      ],
+      "cards": 4
+    },
+    "headings": {
+      "height": 892,
+      "controls": 7,
+      "smallTargets": 4,
+      "primary": [
+        "🖍 Podświetl na stronie"
+      ],
+      "cards": 2
+    },
+    "links": {
+      "height": 3005,
+      "controls": 19,
+      "smallTargets": 9,
+      "primary": [
+        "🖍 Podświetl na stronie",
+        "Sprawdź statusy"
+      ],
+      "cards": 5
+    },
+    "images": {
+      "height": 1707,
+      "controls": 8,
+      "smallTargets": 4,
+      "primary": [
+        "🖍 Podświetl na stronie"
+      ],
+      "cards": 3
+    },
+    "schema": {
+      "height": 3086,
+      "controls": 19,
+      "smallTargets": 13,
+      "primary": [],
+      "cards": 6
+    },
+    "http": {
+      "height": 860,
+      "controls": 2,
+      "smallTargets": 0,
+      "primary": [
+        "Sprawdź HTTP i robots.txt"
+      ],
+      "cards": 5
+    },
+    "indexing": {
+      "height": 2031,
+      "controls": 6,
+      "smallTargets": 4,
+      "primary": [
+        "Sprawdź HTTP i robots.txt"
+      ],
+      "cards": 8
+    },
+    "content": {
+      "height": 1374,
+      "controls": 15,
+      "smallTargets": 10,
+      "primary": [
+        "Kopiuj jako Markdown"
+      ],
+      "cards": 3
+    },
+    "render": {
+      "height": 860,
+      "controls": 3,
+      "smallTargets": 0,
+      "primary": [
+        "Analizuj SSR vs CSR"
+      ],
+      "cards": 9
+    },
+    "network": {
+      "height": 860,
+      "controls": 5,
+      "smallTargets": 2,
+      "primary": [
+        "Analizuj mapę AJAX"
+      ],
+      "cards": 6
+    },
+    "perf": {
+      "height": 2291,
+      "controls": 12,
+      "smallTargets": 8,
+      "primary": [
+        "Zmierz ponownie"
+      ],
+      "cards": 2
+    },
+    "batch": {
+      "height": 871,
+      "controls": 5,
+      "smallTargets": 1,
+      "primary": [
+        "▶ Start"
+      ],
+      "cards": 2
+    },
+    "tools": {
+      "height": 860,
+      "controls": 6,
+      "smallTargets": 2,
+      "primary": [
+        "🎨 Wyłącz CSS (kolejność jak dla bota)"
+      ],
+      "cards": 2
+    },
+    "element": {
+      "height": 860,
+      "controls": 2,
+      "smallTargets": 0,
+      "primary": [
+        "🎯 Wskaż element"
+      ],
+      "cards": 4
+    }
+  },
+  "focusEl": {
+    "tag": "BUTTON",
+    "id": "tab-links",
+    "text": "Linki",
+    "outline": "auto 1px rgb(16, 16, 16)"
+  },
+  "arrowNav": "tab-headings",
+  "bigTimeToFirstResultMs": 630,
+  "big_overview": {
+    "height": 2090,
+    "switchMs": 507
+  },
+  "big_audit": {
+    "height": 3970,
+    "switchMs": 565
+  },
+  "big_headings": {
+    "height": 10386,
+    "switchMs": 817
+  },
+  "big_links": {
+    "height": 14564,
+    "switchMs": 765
+  },
+  "big_images": {
+    "height": 13909,
+    "switchMs": 761
+  },
+  "big_schema": {
+    "height": 14297,
+    "switchMs": 1011
+  },
+  "big_content": {
+    "height": 2827,
+    "switchMs": 510
+  },
+  "bigLinksTable": {
+    "client": 0,
+    "scroll": 0
+  },
+  "ssrLoadingStatus": "Analiza SSR vs CSR…",
+  "ssrBtnDisabledWhileLoading": false
+}

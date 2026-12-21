@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Kurtki zimowe – Sklep Turysta</title></head>
+<body><div id="app"><h1>{{ tytul }}</h1><p>{{ opis }}</p><a :href="link">{{ linkTekst }}</a></div>
+<script>
+// Szablon jak w Vue (interpolacja {{ }} w HTML), dane i render po stronie klienta.
+(function () {
+  var data = { tytul: 'Kurtki zimowe', opis: 'Ciepłe kurtki puchowe na mroźne dni w górach i w mieście.', link: '/kurtki-zimowe', linkTekst: 'Zobacz wszystkie kurtki' };
+  setTimeout(function () {
+    var app = document.getElementById('app');
+    app.querySelector('h1').textContent = data.tytul;
+    app.querySelector('p').textContent = data.opis;
+    var a = app.querySelector('a');
+    a.removeAttribute(':href');
+    a.setAttribute('href', data.link);
+    a.textContent = data.linkTekst;
+    app.setAttribute('data-v-app', '');
+    window.__ionFixtureDone = true;
+  }, 0);
+})();
+</script></body></html>

@@ -1,0 +1,30 @@
+# Ion SEO — CI: testy jednostkowe i integracyjne (jsdom) na każdym push i PR.
+# Unit and integration tests (jsdom) on every push and pull request.
+# Przebieg w prawdziwym Chromium (scripts/verify-chromium.js) zostaje lokalny:
+# wymaga Playwrighta i serwerów testowych z certyfikatami `openssl`.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: _locales in sync with shared/strings.js
+        run: node scripts/build-locales.js --check

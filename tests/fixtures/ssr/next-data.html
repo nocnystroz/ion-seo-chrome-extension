@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Kategoria: Buty – Sklep Biegacz</title></head>
+<body><div id="__next"><main><h1>Kategoria: Buty</h1><div id="reviews"></div></main></div>
+<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"title":"Kategoria: Buty","reviews":[{"author":"Anna","text":"Buty są lekkie i bardzo dobrze trzymają stopę na zakrętach."}],"related":[{"href":"/buty/trail","label":"Buty trailowe"}]}},"page":"/kategoria","buildId":"abc"}</script>
+<script>
+// Komponent renderowany tylko po stronie klienta z props z __NEXT_DATA__.
+setTimeout(function () {
+  var p = JSON.parse(document.getElementById('__NEXT_DATA__').textContent).props.pageProps;
+  var box = document.getElementById('reviews');
+  var h2 = document.createElement('h2'); h2.textContent = 'Opinie'; box.appendChild(h2);
+  p.reviews.forEach(function (r) {
+    var q = document.createElement('blockquote'); q.textContent = r.text; box.appendChild(q);
+    var a = document.createElement('p'); a.textContent = r.author; box.appendChild(a);
+  });
+  p.related.forEach(function (l) { var a = document.createElement('a'); a.href = l.href; a.textContent = l.label; box.appendChild(a); });
+  window.__ionFixtureDone = true;
+}, 0);
+</script></body></html>

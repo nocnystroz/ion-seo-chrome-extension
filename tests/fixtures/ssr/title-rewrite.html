@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Strona</title>
+<meta name="robots" content="noindex"></head>
+<body><main><h1>Namiot Dwójka</h1><p>Lekki namiot dwuosobowy z tropikiem i przedsionkiem na bagaż.</p></main>
+<script>
+// JS przepisuje title, dodaje description, canonical i og:title, usuwa noindex.
+setTimeout(function () {
+  document.title = 'Namiot Dwójka – lekki namiot dwuosobowy';
+  var m = document.createElement('meta'); m.name = 'description'; m.content = 'Namiot dwuosobowy 1,9 kg z tropikiem.'; document.head.appendChild(m);
+  var c = document.createElement('link'); c.rel = 'canonical'; c.href = 'https://sklep.test/namiot-dwojka'; document.head.appendChild(c);
+  var o = document.createElement('meta'); o.setAttribute('property', 'og:title'); o.content = 'Namiot Dwójka'; document.head.appendChild(o);
+  document.querySelector('meta[name="robots"]').remove();
+  window.__ionFixtureDone = true;
+}, 0);
+</script></body></html>

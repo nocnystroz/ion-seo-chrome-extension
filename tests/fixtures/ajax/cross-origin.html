@@ -1,0 +1,12 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Opinie partnera</title></head>
+<body><main id="m"></main>
+<script>
+// Żądanie do innej domeny (CORS): 127.0.0.1 → localhost na tym samym porcie.
+var other = (location.hostname === 'localhost' ? 'http://127.0.0.1:' : 'http://localhost:') + location.port + '/api/cors-opinie';
+fetch(other).then(function (r) { return r.json(); }).then(function (d) {
+  var m = document.getElementById('m');
+  var h = document.createElement('h2'); h.textContent = d.heading; m.appendChild(h);
+  var p = document.createElement('p'); p.textContent = d.text; m.appendChild(p);
+  window.__ionFixtureDone = true;
+});
+</script></body></html>

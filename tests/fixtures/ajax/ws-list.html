@@ -1,0 +1,16 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Aktualności</title></head>
+<body><main><h1>Aktualności górskie</h1><div id="feed"></div></main>
+<script>
+// WebSocket: każda wiadomość → artykuł (T2 dla handlera onmessage).
+var ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+var n = 0;
+ws.onmessage = function (ev) {
+  var d = JSON.parse(ev.data);
+  var a = document.createElement('article');
+  var h = document.createElement('h3'); h.textContent = d.title;
+  var p = document.createElement('p'); p.textContent = d.body;
+  a.appendChild(h); a.appendChild(p);
+  document.getElementById('feed').appendChild(a);
+  if (++n === 3) window.__ionFixtureDone = true;
+};
+</script></body></html>

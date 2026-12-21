@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ion SEO — Ustawienia</title>
+  <link rel="icon" type="image/png" href="../icons/icon32.png" />
+  <link rel="stylesheet" href="../shared/layout.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <template id="app-template">
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="optDomainsTitle"></div>
+      <p class="ion-muted" data-str="optDomainsHint"></p>
+      <div id="domains-list"></div>
+      <div class="ion-add-domain-row">
+        <input type="text" id="new-domain-input" data-str-placeholder="optAddPlaceholder" data-str-aria-label="optAddPlaceholder" />
+        <button id="btn-add-domain" class="ion-btn" type="button" data-str="optAddButton"></button>
+      </div>
+      <label class="ion-www-row"><input type="checkbox" id="include-www" checked /> <span data-str="optIncludeWww"></span></label>
+      <div id="add-domain-error" class="ion-error-text" role="alert"></div>
+    </div>
+
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="optLangTitle"></div>
+      <div class="ion-lang-row">
+        <label for="lang-select" data-str="optLangLabel"></label>
+        <select id="lang-select">
+          <option value="pl" data-str="langPl"></option>
+          <option value="en" data-str="langEn"></option>
+        </select>
+        <span id="lang-status" class="ion-muted" role="status"></span>
+      </div>
+    </div>
+
+    <!-- v1.0.1: motyw (A11-02); v1.2.0 (D-122): wybór nawigacji usunięty — zawsze menu narzędzi -->
+    <div class="ion-card" id="nav-card">
+      <div class="ion-section-title" data-str="optNavTitle"></div>
+      <div class="ion-opt-grid">
+        <label for="theme-select" data-str="optThemeLabel"></label>
+        <select id="theme-select">
+          <option value="auto" data-str="optThemeAuto"></option>
+          <option value="light" data-str="optThemeLight"></option>
+          <option value="dark" data-str="optThemeDark"></option>
+        </select>
+      </div>
+      <span id="nav-status" class="ion-muted" role="status"></span>
+    </div>
+
+    <!-- v1.0.1 (UX-2b): moduły — jedno źródło prawdy shared/modules.js -->
+    <div class="ion-card" id="modules-card">
+      <div class="ion-section-title" data-str="optModulesTitle"></div>
+      <p class="ion-muted" data-str="optModulesHint"></p>
+      <div class="ion-lang-row">
+        <label for="modules-preset" data-str="optPresetLabel"></label>
+        <select id="modules-preset">
+          <option value="all" data-str="presetAll"></option>
+          <option value="onpage" data-str="presetOnpage"></option>
+          <option value="technical" data-str="presetTechnical"></option>
+          <option value="minimal" data-str="presetMinimal"></option>
+          <option value="custom" data-str="presetCustom" disabled></option>
+        </select>
+      </div>
+      <ul id="modules-list" class="ion-modules"></ul>
+      <span id="modules-status" class="ion-muted" role="status"></span>
+    </div>
+
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="optExportTitle"></div>
+      <div class="ion-lang-row">
+        <label for="csv-delimiter" data-str="optCsvDelimiter"></label>
+        <select id="csv-delimiter">
+          <option value=";" data-str="optCsvSemicolon"></option>
+          <option value="," data-str="optCsvComma"></option>
+        </select>
+        <span id="csv-status" class="ion-muted" role="status"></span>
+      </div>
+    </div>
+
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="optNetworkTitle"></div>
+      <label class="ion-www-row"><input type="checkbox" id="auto-fetch" /> <span data-str="optAutoFetch"></span></label>
+      <p class="ion-muted" data-str="optAutoFetchHint"></p>
+      <label class="ion-www-row"><input type="checkbox" id="badge-analysis" /> <span data-str="optBadgeAnalysis"></span></label>
+      <p class="ion-muted" data-str="optBadgeAnalysisHint"></p>
+      <span id="auto-fetch-status" class="ion-muted" role="status"></span>
+    </div>
+
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="optAjaxTitle"></div>
+      <label class="ion-www-row"><input type="checkbox" id="net-hooks" /> <span data-str="optNetHooks"></span></label>
+      <label class="ion-www-row"><input type="checkbox" id="rec-bodies" /> <span data-str="optRecBodies"></span></label>
+      <label class="ion-www-row"><input type="checkbox" id="net-t3" /> <span data-str="optNetT3"></span></label>
+      <p class="ion-muted" data-str="optNetT3Hint"></p>
+      <p class="ion-muted" data-str="optAjaxHint"></p>
+      <span id="ajax-status" class="ion-muted" role="status"></span>
+    </div>
+
+    <!-- v0.6.0: tryb zaawansowany — opcjonalne uprawnienie webRequest (F-HTTP-03, F-HTTP-06) -->
+    <div class="ion-card ion-adv-card">
+      <div class="ion-section-title" data-str="optAdvTitle"></div>
+      <label class="ion-www-row"><input type="checkbox" id="adv-toggle" role="switch" /> <strong data-str="optAdvToggle"></strong></label>
+      <p class="ion-muted" data-str="optAdvWhat"></p>
+      <ul class="ion-adv-list">
+        <li data-str="optAdvCons1"></li>
+        <li data-str="optAdvCons2"></li>
+        <li data-str="optAdvCons3"></li>
+        <li data-str="optAdvCons4"></li>
+      </ul>
+      <p id="adv-state" class="ion-muted" role="status"></p>
+      <button id="btn-adv-restart" class="ion-btn ion-hidden" type="button" data-str="btnAdvRestart"></button>
+    </div>
+
+    <!-- v1.1.0: opcjonalne uprawnienia zarządzania danymi strony (cookies, browsingData, declarativeNetRequestWithHostAccess) -->
+    <div class="ion-card ion-adv-card" id="opt-perms-card">
+      <div class="ion-section-title" data-str="optPermsTitle"></div>
+      <p class="ion-muted" data-str="optPermsIntro"></p>
+      <div id="opt-perms-list"></div>
+      <p id="opt-perms-status" class="ion-muted" role="status"></p>
+    </div>
+
+    <!-- v0.5.0: progi audytu i Przeglądu, kolejka żądań, profil, migawki (F-CFG-01) -->
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="optThresholdsTitle"></div>
+      <p class="ion-muted" data-str="optThresholdsHint"></p>
+      <div id="thresholds" class="ion-opt-grid"></div>
+      <div class="ion-lang-row">
+        <button id="btn-thresholds-save" class="ion-btn" type="button" data-str="optSave"></button>
+        <button id="btn-thresholds-reset" class="ion-btn secondary" type="button" data-str="optReset"></button>
+        <span id="thresholds-status" class="ion-muted" role="status"></span>
+      </div>
+    </div>
+
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="optAnalysisTitle"></div>
+      <div class="ion-opt-grid">
+        <label for="audit-profile" data-str="optAuditProfile"></label>
+        <select id="audit-profile">
+          <option value="general" data-str="profileGeneral"></option>
+          <option value="ecommerce" data-str="profileEcommerce"></option>
+          <option value="blog" data-str="profileBlog"></option>
+          <option value="local" data-str="profileLocal"></option>
+        </select>
+        <label for="raw-variant" data-str="optRawVariant"></label>
+        <select id="raw-variant">
+          <option value="user" data-str="ssrVariantUser"></option>
+          <option value="bot" data-str="ssrVariantBot"></option>
+        </select>
+        <label for="queue-concurrency" data-str="optQueueConcurrency"></label>
+        <input id="queue-concurrency" type="number" min="1" max="4" step="1" />
+        <label for="queue-delay" data-str="optQueueDelay"></label>
+        <input id="queue-delay" type="number" min="0" max="60000" step="100" />
+        <label for="snapshots-max" data-str="optSnapshotsMax"></label>
+        <input id="snapshots-max" type="number" min="5" max="200" step="1" />
+      </div>
+      <span id="analysis-status" class="ion-muted" role="status"></span>
+    </div>
+
+    <!-- v0.5.0: własne reguły audytu (F-CFG-02) -->
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="optRulesTitle"></div>
+      <p class="ion-muted" data-str="optRulesHint"></p>
+      <textarea id="rules-input" class="ion-rules-input" rows="10" spellcheck="false" data-str-aria-label="ariaRulesInput"></textarea>
+      <div class="ion-lang-row">
+        <button id="btn-rules-save" class="ion-btn" type="button" data-str="optRulesSave"></button>
+        <button id="btn-rules-example" class="ion-btn secondary" type="button" data-str="optRulesExample"></button>
+        <span id="rules-status" class="ion-muted" role="status"></span>
+      </div>
+      <ul id="rules-errors" class="ion-error-text" role="status"></ul>
+    </div>
+
+    <!-- v0.5.0: dane lokalne -->
+    <div class="ion-card">
+      <div class="ion-section-title" data-str="optDataTitle"></div>
+      <p id="data-info" class="ion-muted"></p>
+      <div class="ion-lang-row">
+        <button id="btn-snapshots-clear" class="ion-btn danger" type="button" data-str="optSnapshotsClear"></button>
+        <span id="data-status" class="ion-muted" role="status"></span>
+      </div>
+    </div>
+
+    <!-- v0.6.0 (D-94): Polecane — scrapowanie i ekstrakcja danych są poza zakresem Ion SEO -->
+    <div class="ion-card" id="recommended-card">
+      <div class="ion-section-title" data-str="optRecommendedTitle"></div>
+      <p class="ion-muted" data-str="optRecommendedText"></p>
+      <a id="recommended-link" class="ion-btn secondary" href="https://ion301.com/?utm_source=ion-seo&amp;utm_medium=browser-extension-footer" target="_blank" rel="noopener noreferrer" data-str="optRecommendedLink"></a>
+    </div>
+
+    <div class="ion-card ion-bio-card">
+      <img src="../assets/michael_small.webp" alt="Michael Slawinski" />
+      <div>
+        <h3 data-str="bioTitle"></h3>
+        <p data-str="bioText"></p>
+        <p data-str="bioCoffeeText"></p>
+        <a class="ion-btn" href="https://buymeacoffee.com/m.slawinski" target="_blank" rel="noopener noreferrer" data-str="bioCoffeeButton"></a>
+      </div>
+    </div>
+  </template>
+
+  <script src="../shared/messaging.js"></script>
+  <script src="../shared/strings.js"></script>
+  <script src="../shared/permissions.js"></script>
+  <script src="../shared/modules.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="../shared/seo/customRules.js"></script>
+  <script src="../shared/diff.js"></script>
+  <script src="../shared/history.js"></script>
+  <script src="../shared/layout.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

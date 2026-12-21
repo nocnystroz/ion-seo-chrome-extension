@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Sklep</title></head>
+<body><div id="root"></div>
+<script>
+// Klient renderuje wszystko (jak aplikacja React bez SSR): treść przychodzi
+// z „bundla” JS, render odroczony (scheduler) — w surowym HTML jej nie ma.
+(function () {
+  var later = function (fn) { if (typeof MessageChannel === 'function') { var c = new MessageChannel(); c.port1.onmessage = fn; c.port2.postMessage(0); } else setTimeout(fn, 0); };
+  var h = function (tag, attrs, kids) { var el = document.createElement(tag); for (var k in attrs || {}) el.setAttribute(k, attrs[k]); (kids || []).forEach(function (c) { el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return el; };
+  later(function () {
+    document.title = 'Kurtki przeciwdeszczowe – Sklep Turysta';
+    var d = h('meta', { name: 'description', content: 'Kurtki przeciwdeszczowe z membraną dla turystów i biegaczy.' });
+    document.head.appendChild(d);
+    var ld = h('script', { type: 'application/ld+json' }, ['{"@context":"https://schema.org","@type":"Product","@id":"https://sklep.test/kurtka#p","name":"Kurtka Burza"}']);
+    document.head.appendChild(ld);
+    var app = h('div', { class: 'app' }, [
+      h('nav', {}, [h('a', { href: '/kurtki' }, ['Kurtki']), ' ', h('a', { href: '/plecaki' }, ['Plecaki'])]),
+      h('main', {}, [
+        h('h1', {}, ['Kurtki przeciwdeszczowe']),
+        h('p', {}, ['Lekkie kurtki z membraną chronią przed deszczem i wiatrem podczas długich wędrówek.']),
+        h('img', { src: '/img/kurtka.jpg', alt: 'Kurtka Burza' }),
+        h('h2', {}, ['Dlaczego membrana']),
+        h('p', {}, ['Membrana odprowadza parę wodną na zewnątrz, a nie przepuszcza kropli do środka.'])
+      ])
+    ]);
+    document.getElementById('root').appendChild(app);
+    window.__ionFixtureDone = true;
+  });
+})();
+</script></body></html>

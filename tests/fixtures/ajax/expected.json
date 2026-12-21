@@ -1,0 +1,17 @@
+{
+  "_opis": "Dla każdego fixture'a: request = ścieżka żądania, które wypełniło elementy CSR/zmienione (wszystkie poza 'exempt'); min = minimalna pewność; method = wymagana metoda (opcjonalnie); exempt = teksty elementów, które NIE mogą dostać pewności wyższej niż 'low' (napisy wspólne); never = żądania bez prawa do jakiejkolwiek atrybucji; ssr = teksty, które muszą zostać SSR (bez atrybucji); reconstruct = wymagana rekonstrukcja ciała (F-NET-05); scripts = element → skrypt (F-NET-06).",
+  "xhr-innerhtml": { "request": "/api/promocje", "min": "high", "method": "T2-sync" },
+  "jquery-like": { "request": "/api/opinie", "min": "high", "method": "T2-sync" },
+  "fetch-messagechannel": { "request": "/api/kategoria/12", "min": "medium", "method": "T1-content" },
+  "ws-list": { "request": "/ws", "min": "high", "method": "T2-sync" },
+  "sse-ticker": { "request": "/sse", "min": "high", "method": "T2-sync" },
+  "jsonp": { "request": "/api/pogoda", "min": "medium", "reconstruct": true },
+  "graphql": { "request": "/graphql", "min": "medium", "method": "T1-content", "graphqlOp": "Produkt" },
+  "rsc-text": { "request": "/rsc/artykul", "min": "medium", "method": "T1-content" },
+  "common-strings": { "requests": ["/api/wspolne/a", "/api/wspolne/b"], "min": "medium", "exempt": ["Dodaj do koszyka", "Darmowa dostawa"] },
+  "prefetch-unused": { "request": "/api/uzywane", "min": "medium", "never": ["/api/prefetch-nieuzywane"] },
+  "lazy-scroll": { "request": "/api/strona/2", "min": "medium", "scroll": true, "ssr": ["Lina dynamiczna Turnia 60 m"] },
+  "hydration": { "request": "/api/hydracja", "min": "medium", "ssr": ["Rowery górskie"] },
+  "cross-origin": { "request": "/api/cors-opinie", "min": "medium" },
+  "gtm-jsonld": { "request": "/js/tag.js", "min": "medium", "method": "script-stack", "scripts": { "jsonld": "/js/tag.js" } }
+}

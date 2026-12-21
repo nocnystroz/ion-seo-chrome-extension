@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Kurtka Burza – Sklep Turysta</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://sklep.test/#org","name":"Turysta"}</script>
+<script type="application/ld+json" id="product-ld">{"@context":"https://schema.org","@type":"Product","@id":"https://sklep.test/kurtka#p","name":"Kurtka Burza","offers":{"@type":"Offer","price":"199.00","priceCurrency":"PLN"}}</script>
+<script>window.dataLayer = window.dataLayer || []; window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' }); /* kontener GTM-ABC1234 (fixture bez żądania sieciowego) */</script>
+</head><body><main><h1>Kurtka Burza</h1><p>Kurtka z membraną 20 000 mm słupa wody, z kapturem i wentylacją pod pachami.</p></main>
+<script>
+// „Tag” GTM: dopisuje FAQPage JSON-LD i podmienia cenę w istniejącym Product.
+setTimeout(function () {
+  var s = document.createElement('script');
+  s.type = 'application/ld+json';
+  s.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: 'Czy kurtka ma kaptur?', acceptedAnswer: { '@type': 'Answer', text: 'Tak, regulowany kaptur.' } }] });
+  document.head.appendChild(s);
+  var p = document.getElementById('product-ld');
+  var data = JSON.parse(p.textContent);
+  data.offers.price = '179.00';
+  p.textContent = JSON.stringify(data);
+  window.__ionFixtureDone = true;
+}, 0);
+</script></body></html>

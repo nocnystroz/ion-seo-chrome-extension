@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+<title>Za krótki</title>
+<title>Drugi tytuł</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="/inna-strona">
+<link rel="canonical" href="https://przyklad.test/druga">
+<script src="/_next/static/chunks/main.js"></script>
+<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Bez zamknięcia"</script>
+<meta property="og:title" content="Problemy">
+<meta property="og:image" content="/og.png">
+<meta property="og:url" content="https://przyklad.test/inny-adres">
+</head>
+<body>
+<link rel="canonical" href="https://przyklad.test/w-body">
+<h2>Nagłówek bez H1</h2>
+<h4>Przeskok poziomu</h4>
+<h3></h3>
+<h3 style="display:none">Ukryty nagłówek</h3>
+<div hidden><h3>W ukrytym kontenerze</h3></div>
+<h2><img src="/logo.png"></h2>
+<nav>
+<a>Bez href</a>
+<a href="javascript:void(0)">JS link</a>
+<a href="#">Kotwica</a>
+<span role="link" onclick="go()">Span jako link</span>
+<div data-href="/oferta">Div z data-href</div>
+<button onclick="location.href='/koszyk'">Koszyk</button>
+</nav>
+<main>
+<a href="/a"><img src="/a.png"></a>
+<a href="/b"></a>
+<a href="/c">kliknij tutaj</a>
+<a href="/c">kliknij tutaj</a>
+<a href="/d">Czytaj więcej</a>
+<a href="/e" aria-label="Oferta e"><svg width="10" height="10"></svg></a>
+<img src="/bez-alt.jpg">
+<img src="/pusty-alt.jpg" alt="">
+<img data-src="/lazy.jpg" alt="Leniwy">
+<div itemscope itemtype="https://schema.org/Product"><span itemprop="name">Koszulka</span><div itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="price" content="49.99"><span itemprop="priceCurrency">PLN</span></div></div>
+<div vocab="https://schema.org/" typeof="Person"><span property="name">Jan Kowalski</span><a property="url" href="https://jan.example/">strona</a></div>
+</main>
+</body>
+</html>

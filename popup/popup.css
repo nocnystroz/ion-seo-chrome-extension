@@ -1,0 +1,553 @@
+/* Ion SEO — style panelu bocznego (wspólne elementy: shared/layout.css) */
+
+.ion-privacy-gate h2 { font-size: 16px; margin: 0 0 8px; }
+.ion-privacy-gate ul { padding-left: 18px; font-size: 12.5px; line-height: 1.5; }
+.ion-privacy-gate li { margin-bottom: 6px; }
+
+.ion-card-title { font-weight: 700; font-size: 13.5px; margin-bottom: 6px; }
+.ion-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ion-field-row { margin: 6px 0; font-size: 12.5px; }
+.ion-field-row select { max-width: 100%; }
+
+.ion-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 10px;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+.ion-dl dt { color: var(--ion-text-muted); font-weight: 600; }
+.ion-dl dd { margin: 0; }
+
+.ion-el-row { margin-bottom: 10px; }
+.ion-el-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ion-text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 3px;
+}
+.ion-el-row code,
+.ion-el-text {
+  display: block;
+  background: #f3f6f5;
+  border: 1px solid var(--ion-border);
+  border-radius: 5px;
+  padding: 5px 7px;
+  font-size: 12px;
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.ion-el-row code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.ion-copy-btn {
+  appearance: none;
+  border: 1px solid var(--ion-border);
+  background: #fff;
+  color: var(--ion-primary);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ion-copy-btn:hover { background: rgba(67, 56, 202, 0.08); }
+
+/* ---- v0.1.1: analiza strony ---- */
+.ion-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.ion-card-head .ion-card-title { margin-bottom: 0; }
+.ion-block { display: block; }
+.ion-clickable { cursor: pointer; }
+.ion-dl dt.ion-clickable, .ion-dl dd.ion-clickable { color: var(--ion-primary); }
+.ion-dl dd.ion-clickable:hover, .ion-dl dt.ion-clickable:hover { text-decoration: underline; }
+
+.ion-findings { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12.5px; }
+.ion-finding { padding: 4px 6px; border-radius: 5px; margin-bottom: 3px; border-left: 3px solid transparent; }
+.ion-finding.error { background: #fdecea; border-left-color: #c0392b; }
+.ion-finding.warning { background: var(--ion-warning-bg); border-left-color: #d35400; }
+.ion-finding.info { background: #eef4ff; border-left-color: #1f618d; }
+.ion-finding.ion-clickable:hover { filter: brightness(0.97); text-decoration: underline; }
+
+.ion-serp { border: 1px solid var(--ion-border); border-radius: 8px; padding: 10px 12px; background: #fff; font-family: Arial, sans-serif; max-width: 600px; }
+.ion-serp-url { color: #202124; font-size: 12px; margin-bottom: 2px; overflow-wrap: anywhere; }
+.ion-serp-title { color: #1a0dab; font-size: 18px; line-height: 1.3; margin-bottom: 3px; }
+.ion-serp-desc { color: #4d5156; font-size: 13px; line-height: 1.5; }
+
+.ion-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
+.ion-chip { font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; background: #eef0fe; color: var(--ion-primary-dark); }
+.ion-chip.zero { background: #f0f0f0; color: var(--ion-text-muted); font-weight: 600; }
+
+.ion-htree, .ion-htree ul { list-style: none; margin: 0; padding: 0; }
+.ion-htree ul { padding-left: 14px; border-left: 1px dashed var(--ion-border); margin-left: 6px; }
+.ion-hline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; padding: 3px 4px; border-radius: 4px; font-size: 12.5px; }
+.ion-hline:hover { background: var(--ion-hover); }
+.ion-htag { flex-shrink: 0; font: 700 10.5px/16px ui-monospace, Menlo, Consolas, monospace; color: #fff; background: var(--ion-primary); border-radius: 3px; padding: 0 4px; }
+.ion-htag.h1 { background: #c0392b; } .ion-htag.h2 { background: #a84300; } .ion-htag.h3 { background: #7a6200; } /* biały tekst ≥ 4,5:1 */
+.ion-htag.h4 { background: #1e8449; } .ion-htag.h5 { background: #1f618d; } .ion-htag.h6 { background: #6c3483; }
+.ion-htext { overflow-wrap: anywhere; }
+.ion-badge { font-size: 10.5px; padding: 0 5px; border-radius: 8px; background: #eef1f0; color: var(--ion-text-muted); }
+.ion-badge.warn { background: var(--ion-warning-bg); color: #8a5300; }
+.ion-badge.err { background: #fdecea; color: #a93226; }
+@keyframes ion-flash-bg { from { background: rgba(240, 195, 109, 0.9); } to { background: transparent; } }
+.ion-flash > .ion-hline, tr.ion-flash, .ion-flash { animation: ion-flash-bg 1.6s ease-out; }
+
+/* ---- v0.1.2: tabele, linki, obrazy, schema ---- */
+.ion-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+.ion-actions select, .ion-actions input[type="search"] { font-size: 12.5px; padding: 4px 6px; border: 1px solid var(--ion-control-border); border-radius: 5px; max-width: 100%; }
+.ion-actions input[type="search"] { flex: 1; min-width: 140px; }
+.ion-btn-small { padding: 3px 8px; font-size: 11.5px; }
+.ion-export-bar { align-items: center; }
+.ion-tab-mode .ion-wide-hint { display: none; }
+
+.ion-table-wrap { overflow-x: auto; border: 1px solid var(--ion-border); border-radius: 6px; margin: 6px 0; }
+.ion-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.ion-table th, .ion-table td { padding: 4px 6px; border-bottom: 1px solid var(--ion-border); text-align: left; vertical-align: top; }
+.ion-table th { background: #f3f6f5; position: sticky; top: 0; font-weight: 700; white-space: nowrap; }
+.ion-table tr.ion-clickable:hover td { background: rgba(67, 56, 202, 0.06); }
+.ion-table tr.ion-row-warn td:first-child { box-shadow: inset 3px 0 0 #d35400; }
+.ion-col-url { max-width: 280px; overflow-wrap: anywhere; word-break: break-all; }
+.ion-col-text { max-width: 220px; overflow-wrap: anywhere; }
+.ion-pager { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+.ion-dup { border: 1px solid var(--ion-border); border-radius: 7px; padding: 8px; margin-bottom: 8px; }
+.ion-dup-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 4px; }
+.ion-dup-key { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; }
+.ion-dup-occ { margin: 4px 0 0; padding-left: 16px; font-size: 12px; }
+.ion-dup-occ li { padding: 2px 0; overflow-wrap: anywhere; }
+.ion-dup-occ li:hover { text-decoration: underline; }
+
+.ion-schema-block { border: 1px solid var(--ion-border); border-radius: 7px; padding: 8px; margin-bottom: 8px; }
+.ion-json, .ion-json ul { font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+.ion-json ul { list-style: none; margin: 0; padding-left: 14px; border-left: 1px dashed var(--ion-border); }
+.ion-json summary { cursor: pointer; color: var(--ion-text-muted); }
+.ion-json-key { color: #6c3483; }
+.ion-json-string { color: #1e8449; overflow-wrap: anywhere; }
+.ion-json-number, .ion-json-boolean { color: #1f618d; }
+.ion-json-null { color: var(--ion-text-muted); }
+.ion-raw pre { max-height: 220px; overflow: auto; background: #f3f6f5; border: 1px solid var(--ion-border); border-radius: 5px; padding: 6px; font-size: 11.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ion-raw summary { cursor: pointer; font-size: 12px; color: var(--ion-primary); margin-top: 4px; }
+
+.ion-social { border: 1px solid var(--ion-border); border-radius: 8px; overflow: hidden; max-width: 520px; margin: 8px 0; background: #fff; }
+.ion-social-img { aspect-ratio: 1.91 / 1; background: #eef1f0; display: flex; align-items: center; justify-content: center; }
+.ion-social-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ion-social-domain { font-size: 11px; color: var(--ion-text-muted); padding: 6px 10px 0; }
+.ion-social-title { font-weight: 700; font-size: 13.5px; padding: 2px 10px; }
+.ion-social-desc { font-size: 12px; color: var(--ion-text-muted); padding: 0 10px 8px; }
+
+/* ---- v0.1.3: HTTP i indeksacja ---- */
+.ion-actions-tight { margin: 0; }
+.ion-verdict { border: 1px solid var(--ion-border); border-radius: 7px; padding: 8px; margin-bottom: 8px; }
+.ion-badge.ok { background: #e6f2ef; color: #0a4d40; font-weight: 700; } /* status OK zostaje zielony (D-100) */
+.ion-badge.err, .ion-badge.warn { font-weight: 700; }
+.ion-plain-list { margin: 4px 0; padding-left: 18px; font-size: 12.5px; }
+.ion-code-line { display: block; font: 11.5px/1.4 ui-monospace, Menlo, Consolas, monospace; background: #f3f6f5; border: 1px solid var(--ion-border); border-radius: 4px; padding: 3px 6px; margin: 3px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ion-table tr.ion-row-important td:first-child { font-weight: 700; color: var(--ion-primary-dark); }
+p.ion-finding { margin: 4px 0; font-size: 12.5px; }
+.ion-actions input[type="search"]#robots-test-path { min-width: 120px; }
+
+/* ---- v0.1.4: treść, n-gramy, zaznaczenie ---- */
+.ion-seg { display: inline-flex; gap: 2px; }
+.ion-seg .ion-btn.active { background: var(--ion-primary); color: #fff; }
+.ion-md-preview { max-height: 260px; overflow: auto; background: #f3f6f5; border: 1px solid var(--ion-border); border-radius: 5px; padding: 6px; font: 11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#scope-bar { margin-bottom: 8px; }
+
+/* ---- v0.2.0: SSR vs CSR (kolory jak w nakładce content/highlighter.js) ---- */
+.o-ssr { --o: #1e8449; }
+.o-ssr-modified { --o: #d35400; }
+.o-ssr-streamed { --o: #7d9b16; }
+.o-js-data-only { --o: #b7950b; }
+.o-csr-added { --o: #1f618d; }
+.o-ssr-removed { --o: #7f8c8d; }
+.ion-origin { background: color-mix(in srgb, var(--o) 16%, #fff); color: color-mix(in srgb, var(--o) 60%, #000); font-weight: 700; } /* ≥ 4,5:1 dla wszystkich klas */
+.ion-chip.ion-origin.zero { background: #f0f0f0; color: var(--ion-text-muted); font-weight: 600; }
+.ion-table td.o-cell { background: color-mix(in srgb, var(--o) 14%, #fff); font-weight: 700; text-align: center; }
+.ion-table-compact td, .ion-table-compact th { padding: 2px 5px; text-align: center; }
+.ion-table tr.o-row td.ion-col-origin { border-left: 4px solid var(--o); font-weight: 700; white-space: nowrap; }
+.ion-table tr.o-ssr-removed td.ion-col-text:nth-child(3) { text-decoration: line-through; color: var(--ion-text-muted); }
+.ion-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; margin: 6px 0; }
+.ion-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.ion-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--o); }
+.ion-diff { max-height: 320px; overflow: auto; font-size: 12.5px; line-height: 1.6; border: 1px solid var(--ion-border); border-radius: 5px; padding: 6px; background: #fff; }
+.ion-diff ins { text-decoration: none; background: #d6e9f8; color: #154360; }
+.ion-diff del { background: #f6e1dd; color: #78281f; }
+.ion-source { max-height: 480px; overflow: auto; border: 1px solid var(--ion-border); border-radius: 5px; background: #fbfcfc; font: 11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+.ion-src-line { display: grid; grid-template-columns: 3.6em 3.6em 1.2em 1fr; }
+.ion-src-no { color: var(--ion-text-muted); text-align: right; padding-right: 4px; user-select: none; }
+.ion-src-mark { text-align: center; user-select: none; }
+.ion-src-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ion-src-d { background: #f6e1dd; }
+.ion-src-i { background: #d6e9f8; }
+.ion-src-hit { outline: 2px solid var(--ion-primary); outline-offset: -2px; }
+.ion-sandbox-wrap { display: grid; gap: 10px; margin-top: 8px; }
+body.ion-tab-mode .ion-sandbox-wrap { grid-template-columns: 1fr 1fr; }
+.ion-sandbox iframe { width: 100%; height: 520px; border: 1px solid var(--ion-border); border-radius: 5px; background: #fff; }
+#ssr-variant, #ssr-hl-filter, #ssr-filter-origin, #ssr-filter-kind { max-width: 100%; min-width: 0; }
+.ion-actions .ion-inline:has(#ssr-variant) { flex: 1 1 100%; min-width: 0; }
+
+/* v0.3.0 — mapa AJAX (popup/modules/network.js) */
+.ion-row-selected td { background: #e6f4f1; }
+.ion-net-detail { margin-top: 8px; padding: 8px; border: 1px solid #d0e4df; border-radius: 6px; }
+.ion-net-detail pre, .ion-excerpt { max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 11px; background: #f6f8f8; padding: 6px; border-radius: 4px; }
+.ion-excerpt mark { background: #ffe58a; }
+.ion-list-small { font-size: 11px; margin: 4px 0; padding-left: 18px; max-height: 160px; overflow: auto; }
+.ion-conf-high { border-color: #0f6e5c; }
+.ion-conf-medium { border-color: #c98a00; }
+.ion-conf-low { border-color: #b0b0b0; }
+.ion-timeline { display: flex; flex-direction: column; gap: 2px; max-height: 420px; overflow: auto; font-size: 11px; }
+.ion-tl-row { display: grid; grid-template-columns: minmax(120px, 45%) 1fr; gap: 6px; align-items: center; }
+.ion-tl-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ion-tl-track { position: relative; height: 10px; background: #f1f3f3; border-radius: 3px; }
+.ion-tl-bar { position: absolute; top: 1px; height: 8px; min-width: 3px; border-radius: 2px; background: #888; }
+.ion-tl-bar.req { background: #7a8fa6; }
+.ion-tl-bar.el.o-ssr { background: #2e9d5b; }
+.ion-tl-bar.el.o-ssr-modified { background: #e08a1e; }
+.ion-tl-bar.el.o-csr-added { background: #2f6fd6; }
+.ion-tl-bar.el.o-ssr-streamed { background: #9bbf3a; }
+.ion-tl-bar.el.o-js-data-only { background: #e0c21e; }
+
+/* v0.4.0 — wydajność, statusy linków, lista URL */
+.ion-block-label { display: block; margin: 6px 0 3px; font-weight: 600; }
+.ion-textarea { width: 100%; box-sizing: border-box; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--ion-control-border); border-radius: 5px; padding: 6px; resize: vertical; }
+#perf-psi, #schema-rrt { text-decoration: none; display: inline-block; }
+
+/* v0.5.0 — audyt, dostępność, migawki, narzędzia */
+.ion-score { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; margin: 6px 0; }
+.ion-score-value { font-size: 30px; font-weight: 800; color: var(--ion-primary-dark); grid-row: span 2; }
+.ion-score-bar { height: 8px; background: #eef1f0; border-radius: 4px; overflow: hidden; }
+.ion-score-fill { height: 100%; background: #1e8449; }
+.ion-score-fill.warn { background: #d4a017; }
+.ion-score-fill.err { background: #c0392b; }
+.ion-audit { list-style: none; margin: 2px 0 8px; padding: 0; font-size: 12.5px; }
+.ion-audit-row { display: flex; gap: 6px; align-items: flex-start; padding: 3px 6px; border-radius: 5px; border-left: 3px solid transparent; }
+.ion-audit-row.st-fail { background: #fdecea; border-left-color: #c0392b; }
+.ion-audit-row.st-warn { background: var(--ion-warning-bg); border-left-color: #d35400; }
+.ion-audit-row.st-pass { border-left-color: #1e8449; }
+.ion-audit-row.st-na { color: var(--ion-text-muted); border-left-color: #b0b0b0; }
+.ion-audit-row.ion-clickable:hover { filter: brightness(0.97); }
+.ion-audit-body { flex: 1; overflow-wrap: anywhere; }
+.ion-audit-cat { margin-top: 8px; }
+.ion-snap-list { list-style: none; margin: 4px 0; padding: 0; font-size: 12px; }
+.ion-snap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 3px 0; border-bottom: 1px dashed var(--ion-border); }
+.ion-snap span { flex: 1; min-width: 160px; }
+#snap-diff td { white-space: pre-wrap; }
+#tools-zoom { width: 160px; }
+
+/* v0.6.0: łańcuch przekierowań (tryb zaawansowany) */
+.ion-hops-table tr.ion-row-redirect td:nth-child(3) { color: #1a5fb4; font-weight: 600; }
+.ion-hops-table tr.ion-row-error td:nth-child(3) { color: #b3261e; font-weight: 600; }
+.ion-hops-table tr.ion-row-muted td { color: #666; font-style: italic; }
+.ion-hops-table details summary { cursor: pointer; white-space: nowrap; }
+
+/* ======================================================================
+   v1.0.1 — audyt UX (docs/UX-AUDYT.md): nawigacja, listy, stany, tryb ciemny
+   ====================================================================== */
+
+/* ---- UX-2: nawigacja = menu narzędzi (v1.2.0, D-122: tryb „Zakładki” usunięty) ---- */
+body:not(.ion-tab-mode) #nav-side { display: none; }
+
+/* Pasek stały (≈ 40 px): ☰ Narzędzia · grupa › widok · ↻ · paleta */
+.ion-navbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 6px; padding: 4px 0; margin-bottom: 4px; background: var(--ion-bg); border-bottom: 1px solid var(--ion-border); }
+.ion-tab-mode .ion-navbar { background: var(--ion-card-bg); }
+.ion-nav-launch { appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--ion-primary); border-radius: 6px; background: var(--ion-primary); color: #fff; font: 700 12.5px/1 inherit; cursor: pointer; }
+.ion-nav-launch:hover { background: var(--ion-primary-dark); }
+.ion-nav-burger { font-size: 14px; }
+.ion-nav-crumb { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ion-text-muted); }
+.ion-nav-crumb strong { color: var(--ion-text); }
+.ion-icon-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 30px; min-height: 30px; padding: 2px 6px; border: 1px solid var(--ion-border); border-radius: 6px; background: var(--ion-card-bg); color: var(--ion-primary); cursor: pointer; }
+.ion-icon-btn:hover { background: var(--ion-hover); }
+.ion-icon-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ion-kbd { font: 600 10px/1 ui-monospace, Menlo, Consolas, monospace; color: var(--ion-text-muted); border: 1px solid var(--ion-border); border-radius: 3px; padding: 2px 3px; }
+.ion-icon { flex-shrink: 0; }
+
+/* Podzakładki bieżącej grupy — jeden rząd, przewijany poziomo */
+.ion-subnav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; border-bottom: 1px solid var(--ion-border); margin-bottom: 10px; }
+.ion-subtab { appearance: none; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--ion-text-muted); font-weight: 600; font-size: 12.5px; padding: 4px 9px; cursor: pointer; }
+.ion-subtab:hover { color: var(--ion-text); }
+.ion-subtab.active { color: var(--ion-primary); border-bottom-color: var(--ion-primary); }
+.ion-nav-badge { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px; font: 700 10px/16px inherit; text-align: center; color: #fff; }
+.ion-nav-badge.err { background: #b03a2e; }
+.ion-nav-badge.warn { background: #9a5800; }
+
+/* Mega menu = nakładka na cały panel (role=dialog). v1.0.1-fix (D-104): kolumna
+   flex z własnym przewijaniem treści — nagłówek z wyszukiwarką i ✕ zawsze widoczny,
+   kafle auto-fill minmax(140px,1fr), < 320 px jedna kolumna (akordeon grup), bez
+   poziomego przewijania, cele ≥ 32 px, z-index nad całym panelem. */
+.ion-launcher { position: fixed; inset: 0; z-index: 1000; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; padding: 6px; background: rgba(15, 30, 27, 0.45); overflow: hidden; }
+.ion-launcher > * { box-sizing: border-box; width: 100%; max-width: 860px; margin-left: auto; margin-right: auto; min-width: 0; }
+.ion-launcher-head { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; background: var(--ion-card-bg); padding: 8px; border-radius: 10px 10px 0 0; border-bottom: 1px solid var(--ion-border); }
+.ion-launcher-head input { flex: 1 1 auto; width: 0; min-width: 0; min-height: 36px; font-size: 14px; padding: 4px 8px; border: 1px solid var(--ion-control-border); border-radius: 6px; background: var(--ion-card-bg); color: var(--ion-text); }
+.ion-launcher-head .ion-icon-btn { flex: 0 0 auto; min-width: 36px; min-height: 36px; font-size: 15px; }
+.ion-launcher-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; background: var(--ion-card-bg); padding: 0 8px 8px; }
+.ion-launcher-foot { flex: 0 0 auto; background: var(--ion-card-bg); margin: 0; padding: 6px 8px 8px; border-radius: 0 0 10px 10px; border-top: 1px solid var(--ion-border); overflow-wrap: anywhere; }
+.ion-launcher-sec { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--ion-text-muted); margin: 10px 0 4px; }
+summary.ion-launcher-sec { display: list-item; min-height: 32px; line-height: 32px; margin: 4px 0 2px; cursor: pointer; }
+.ion-launcher-group { margin: 0; }
+.ion-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; min-width: 0; }
+.ion-tiles.compact { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.ion-tile { position: relative; display: flex; min-width: 0; }
+.ion-tile-main { appearance: none; flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 8px; text-align: left; min-height: 44px; padding: 8px 36px 8px 8px; border: 1px solid var(--ion-border); border-radius: 8px; background: var(--ion-card-bg); color: var(--ion-text); cursor: pointer; font: inherit; }
+.ion-tiles.compact .ion-tile-main { align-items: center; min-height: 36px; padding: 4px 8px; }
+.ion-tile-main:hover, .ion-tile-main.active, .ion-cmd:hover, .ion-cmd.active { border-color: var(--ion-primary); background: var(--ion-hover); }
+.ion-tile.current .ion-tile-main { border-color: var(--ion-primary); box-shadow: inset 3px 0 0 var(--ion-primary); }
+.ion-tile-main .ion-icon { color: var(--ion-primary); margin-top: 1px; }
+.ion-tile-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.ion-tile-name { font-weight: 700; font-size: 12.5px; overflow-wrap: break-word; hyphens: auto; }
+.ion-tile-desc { font-size: 11px; color: var(--ion-text-muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ion-tile-pin { appearance: none; position: absolute; top: 4px; right: 2px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--ion-text-muted); cursor: pointer; }
+.ion-tile-pin:hover { background: var(--ion-hover); }
+.ion-tile-pin.on { color: #b7950b; }
+.ion-tile-pin.on .ion-icon { fill: currentColor; }
+.ion-cmds { display: flex; flex-direction: column; gap: 4px; }
+.ion-cmd { appearance: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; min-height: 36px; padding: 6px 8px; text-align: left; border: 1px solid var(--ion-border); border-radius: 6px; background: var(--ion-card-bg); color: var(--ion-text); font: inherit; font-size: 12.5px; cursor: pointer; min-width: 0; }
+.ion-cmd-name { min-width: 0; overflow-wrap: break-word; }
+.ion-cmd-where { color: var(--ion-text-muted); font-size: 11px; }
+@media (max-width: 319px) {
+  .ion-launcher { padding: 0; }
+  .ion-launcher-head { border-radius: 0; }
+  .ion-launcher-foot { display: none; }
+  .ion-tiles, .ion-tiles.compact { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ion-tile-main { min-height: 40px; align-items: center; }
+  .ion-tile-desc { display: none; }
+}
+@media (max-height: 520px) { .ion-launcher-foot { display: none; } }
+body.ion-launcher-open { overflow: hidden; }
+
+/* Pełna karta (≥ 650 px): grupy jako stały lewy pasek */
+@media (min-width: 650px) {
+  .ion-tab-mode.ion-ui-launcher .ion-page { max-width: 1180px; }
+  .ion-tab-mode.ion-ui-launcher .ion-app-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .ion-tab-mode.ion-ui-launcher #btn-launcher { display: none; }
+}
+.ion-sidenav { position: sticky; top: 48px; display: flex; flex-direction: column; gap: 8px; }
+.ion-side-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--ion-text-muted); margin: 4px 0 2px; }
+.ion-side-item { appearance: none; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 3px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ion-text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.ion-side-item span:first-of-type { flex: 1; }
+.ion-side-item:hover { background: var(--ion-hover); }
+.ion-side-item.active { background: var(--ion-primary); color: #fff; }
+
+/* ---- ON-01 / ON-03 / ON-06: pasek kontekstu i zaślepka „brak dostępu” ---- */
+.ion-banner.ion-context-bar { padding: 4px 8px; margin-bottom: 6px; font-size: 12px; }
+.ion-banner.ion-context-bar .ion-banner-text span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ion-gate { flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 22px 16px; margin: 12px 0; }
+.ion-gate .ion-icon { color: var(--ion-primary); }
+.ion-gate-title { font-size: 15px; }
+.ion-gate-text { margin: 0; font-size: 13px; }
+.ion-gate .ion-banner-actions { margin: 6px 0; }
+.ion-gate-why summary { cursor: pointer; color: var(--ion-primary); font-size: 12px; }
+body.ion-no-access #nav-bar, body.ion-no-access #nav-sub, body.ion-no-access #app-body, body.ion-no-access #overlay-bar, body.ion-no-access #scope-bar { display: none !important; }
+
+/* ---- PG-01: wskaźnik aktywnej nakładki w panelu ---- */
+.ion-overlay-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 8px; margin-bottom: 6px; border: 1px solid var(--ion-info-border); background: var(--ion-info-bg); border-radius: 6px; font-size: 12px; }
+
+/* ---- MS-03: przycisk w trakcie pobierania ---- */
+.ion-btn.ion-busy, .ion-icon-btn.ion-busy { position: relative; padding-left: 26px; cursor: progress; }
+.ion-btn.ion-busy::before, .ion-icon-btn.ion-busy::before { content: ''; position: absolute; left: 8px; top: 50%; width: 11px; height: 11px; margin-top: -6px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ion-spin .8s linear infinite; }
+.ion-btn.ion-busy:not(.secondary)::before { border-color: #fff; border-right-color: transparent; }
+@keyframes ion-spin { to { transform: rotate(360deg); } }
+.ion-busy-time { font-weight: 400; }
+
+/* ---- ON-02: puste stany ---- */
+.ion-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 20px 12px; margin: 8px 0; border: 1px dashed var(--ion-border); border-radius: 8px; color: var(--ion-text); }
+.ion-empty .ion-icon { color: var(--ion-primary); }
+.ion-empty-title { font-size: 14px; }
+.ion-empty-text { font-size: 12.5px; color: var(--ion-text-muted); max-width: 320px; }
+.ion-intro { border-color: var(--ion-primary); }
+.ion-intro li { margin-bottom: 4px; }
+
+/* ---- UX-4: Do poprawy ---- */
+.ion-task-btn { appearance: none; flex-shrink: 0; align-self: center; min-height: 24px; border: 1px solid var(--ion-border); border-radius: 4px; background: var(--ion-card-bg); color: var(--ion-primary); font-size: 11px; font-weight: 600; padding: 2px 6px; cursor: pointer; }
+
+/* ---- DN-01: listy dwuliniowe zamiast tabel w wąskim panelu ---- */
+@media (max-width: 559px) {
+  .ion-table-list thead { display: none; }
+  .ion-table-list, .ion-table-list tbody { display: block; }
+  .ion-table-list tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; padding: 5px 6px; border-bottom: 1px solid var(--ion-border); }
+  .ion-table-list td { display: block; padding: 0; border: 0; max-width: none; }
+  .ion-table-list td.ion-r-primary { grid-column: 1; grid-row: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ion-table-list td.ion-r-badge { grid-column: 2; grid-row: 1; justify-self: end; font-size: 10.5px; color: var(--ion-text-muted); white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  .ion-table-list td.ion-r-badge:empty { display: none; }
+  .ion-table-list td.ion-r-secondary { grid-column: 1 / -1; grid-row: 2; color: var(--ion-text-muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; word-break: normal; }
+  .ion-table-list td.ion-r-detail { display: none; grid-column: 1 / -1; font-size: 11.5px; overflow-wrap: anywhere; }
+  .ion-table-list td.ion-r-detail:empty { display: none !important; }
+  .ion-table-list td.ion-r-detail::before { content: attr(data-label) ": "; color: var(--ion-text-muted); font-weight: 600; }
+  .ion-table-list tr.ion-row-open td.ion-r-detail { display: block; }
+  .ion-table-list tr.ion-row-open td.ion-r-primary, .ion-table-list tr.ion-row-open td.ion-r-secondary { white-space: normal; overflow-wrap: anywhere; }
+  .ion-table-list tr.ion-row-warn td:first-child { box-shadow: none; }
+  .ion-table-list tr.ion-row-warn { box-shadow: inset 3px 0 0 #d35400; }
+  .ion-table-list tr.o-row td.ion-col-origin { border-left: 0; }
+  .ion-table-list tr.o-row { box-shadow: inset 4px 0 0 var(--o); }
+  .ion-table-wrap:has(.ion-table-list) { overflow-x: visible; }
+  /* DN-06: listy definicji — etykieta nad wartością */
+  .ion-dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ion-dl dt { margin-top: 5px; font-size: 11px; }
+}
+
+/* ---- DN-03: filtry i licznik przypięte pod nawigacją ---- */
+.ion-view .ion-card > .ion-actions:has(input[type="search"]) { position: sticky; top: 40px; z-index: 5; background: var(--ion-card-bg); padding: 4px 0; margin: 4px 0; }
+
+/* ---- DN-02: kafle Core Web Vitals ---- */
+.ion-cwv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 6px 0; }
+.ion-cwv-tile { border: 1px solid var(--ion-border); border-top: 4px solid #9aa5a2; border-radius: 7px; padding: 6px 8px; background: var(--ion-card-bg); }
+.ion-cwv-tile.r-good { border-top-color: #1e8449; }
+.ion-cwv-tile.r-needs-improvement { border-top-color: #c98a00; }
+.ion-cwv-tile.r-poor { border-top-color: #c0392b; }
+.ion-cwv-name { font-size: 11px; font-weight: 700; color: var(--ion-text-muted); letter-spacing: .3px; }
+.ion-cwv-value { font-size: 20px; font-weight: 800; margin: 1px 0 2px; }
+.ion-cwv-th { font-size: 10.5px; margin-top: 2px; }
+.ion-cwv-why summary { cursor: pointer; font-size: 11.5px; color: var(--ion-primary); margin-top: 2px; }
+.ion-cwv-why p { margin: 3px 0 0; font-size: 11px; }
+
+/* ---- DN-04: chipy-filtry ---- */
+button.ion-chip { appearance: none; border: 1px solid transparent; cursor: pointer; font-family: inherit; min-height: 24px; }
+button.ion-chip[aria-pressed="true"] { border-color: var(--ion-primary); box-shadow: inset 0 0 0 1px var(--ion-primary); }
+.ion-chip-collapsed { display: none !important; }
+.ion-chip-more { appearance: none; border: 1px dashed var(--ion-border); background: transparent; color: var(--ion-text-muted); border-radius: 10px; font-size: 11px; padding: 2px 7px; min-height: 24px; cursor: pointer; }
+
+/* ---- MS-01: wynik niewiarygodny ---- */
+.ion-unreliable { border: 2px solid #c0392b; background: var(--ion-error-bg); }
+.ion-unreliable p { font-size: 12.5px; margin: 4px 0; }
+#ssr-output.ion-ssr-unreliable > :not(#ssr-unreliable):not(.ion-ssr-source-card) { display: none !important; }
+
+/* ---- MS-02: pewność i słownik ---- */
+.ion-conf { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 8px; border: 1px solid currentColor; }
+.ion-conf-high { color: #17693a; }
+.ion-conf-medium { color: #8a5c00; }
+.ion-conf-low { color: #6b6b6b; }
+.ion-term { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: 4px; border: 1px solid var(--ion-border); border-radius: 50%; background: var(--ion-card-bg); color: var(--ion-primary); font: 700 11px/1 inherit; cursor: help; vertical-align: middle; }
+.ion-term-def { display: block; margin: 4px 0; padding: 4px 6px; font-size: 12px; font-weight: 400; background: var(--ion-info-bg); border-radius: 5px; }
+
+/* ---- A11-01: cele dotykowe ≥ 24 px (WCAG 2.5.8) ---- */
+.ion-btn, .ion-actions select, .ion-actions input[type="search"], .ion-field-row select, .ion-inline select { min-height: 28px; }
+.ion-btn-small, .ion-copy-btn { min-height: 26px; }
+.ion-export-bar .ion-btn { min-height: 26px; }
+.ion-pager .ion-btn { min-height: 28px; }
+.ion-raw summary, .ion-json summary, details > summary { min-height: 24px; display: list-item; }
+input[type="checkbox"] { min-width: 16px; min-height: 16px; }
+
+/* ---- A11-02: tryb ciemny (html[data-theme="dark"], IonLayout.applyTheme) ---- */
+html[data-theme="dark"] .ion-nav-launch { color: #0b1412; }
+html[data-theme="dark"] .ion-side-item.active { color: #0b1412; }
+html[data-theme="dark"] .ion-finding.error, html[data-theme="dark"] .ion-audit-row.st-fail { background: var(--ion-error-bg); }
+html[data-theme="dark"] .ion-finding.info { background: var(--ion-info-bg); }
+html[data-theme="dark"] .ion-chip { background: #26244f; color: #c7d2fe; }
+html[data-theme="dark"] .ion-chip.zero, html[data-theme="dark"] .ion-badge { background: #26302e; color: var(--ion-text-muted); }
+html[data-theme="dark"] .ion-badge.warn { background: #3a2c12; color: #f0c36d; }
+html[data-theme="dark"] .ion-badge.err { background: #3a1d1a; color: #f1a097; }
+html[data-theme="dark"] .ion-badge.ok { background: #1f3a33; color: #8fd9c2; }
+html[data-theme="dark"] .ion-table th, html[data-theme="dark"] .ion-el-row code, html[data-theme="dark"] .ion-el-text, html[data-theme="dark"] .ion-raw pre, html[data-theme="dark"] .ion-code-line, html[data-theme="dark"] .ion-md-preview, html[data-theme="dark"] .ion-net-detail pre, html[data-theme="dark"] .ion-excerpt { background: var(--ion-surface-2); color: var(--ion-text); }
+html[data-theme="dark"] .ion-copy-btn, html[data-theme="dark"] .ion-diff, html[data-theme="dark"] .ion-source { background: var(--ion-card-bg); color: var(--ion-text); }
+html[data-theme="dark"] .ion-json-key { color: #d2a8ff; }
+html[data-theme="dark"] .ion-json-string { color: #7ee2a8; }
+html[data-theme="dark"] .ion-json-number, html[data-theme="dark"] .ion-json-boolean { color: #79c0ff; }
+html[data-theme="dark"] .ion-origin { background: color-mix(in srgb, var(--o) 30%, #18211f); color: color-mix(in srgb, var(--o) 35%, #fff); }
+html[data-theme="dark"] .ion-table td.o-cell { background: color-mix(in srgb, var(--o) 30%, #18211f); }
+html[data-theme="dark"] .ion-score-bar, html[data-theme="dark"] .ion-tl-track { background: #26302e; }
+html[data-theme="dark"] .ion-score-value { color: var(--ion-primary); }
+html[data-theme="dark"] .ion-row-selected td { background: #1f3a33; }
+html[data-theme="dark"] .ion-conf-high { color: #6fd39b; }
+html[data-theme="dark"] .ion-conf-medium { color: #f0c36d; }
+html[data-theme="dark"] .ion-conf-low { color: #b0b0b0; }
+html[data-theme="dark"] .ion-nav-badge.err { background: #e0675a; color: #1a0d0b; }
+html[data-theme="dark"] .ion-nav-badge.warn { background: #f0b35a; color: #1a1205; }
+html[data-theme="dark"] .ion-launcher { background: rgba(0, 0, 0, 0.6); }
+html[data-theme="dark"] .ion-dl dt.ion-clickable, html[data-theme="dark"] .ion-dl dd.ion-clickable { color: var(--ion-primary); }
+html[data-theme="dark"] .ion-diff ins { background: #16324a; color: #cfe6ff; }
+html[data-theme="dark"] .ion-diff del { background: #4a1f1a; color: #ffd6cf; }
+/* Podgląd SERP i karta social zostają jasne (symulują Google/FB) */
+html[data-theme="dark"] .ion-serp, html[data-theme="dark"] .ion-social { background: #fff; color: #202124; }
+html[data-theme="dark"] .ion-social-title { color: #1b2b28; }
+html[data-theme="dark"] .ion-social-domain, html[data-theme="dark"] .ion-social-desc { color: #5c6b68; }
+.ion-htoggle { appearance: none; flex-shrink: 0; min-width: 26px; min-height: 24px; border: 1px solid var(--ion-border); border-radius: 4px; background: var(--ion-card-bg); color: var(--ion-primary); font: 700 10.5px/1 inherit; cursor: pointer; }
+
+/* v1.0.1-fix (D-104): wąski panel (280–360 px) — pasek bez przepełnienia, narzędzia bez wychodzenia poza ekran */
+@media (max-width: 359px) { .ion-kbd { display: none; } .ion-nav-crumb .ion-crumb-group, .ion-nav-crumb .ion-crumb-sep { display: none; } }
+.ion-navbar { min-width: 0; }
+.ion-nav-launch, .ion-icon-btn { flex-shrink: 0; }
+.ion-inline { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.ion-inline select, .ion-actions select { min-width: 0; max-width: 100%; }
+#tools-zoom { width: min(160px, 100%); max-width: 100%; }
+.ion-actions > * { min-width: 0; max-width: 100%; }
+.ion-btn { max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+#ion-main-slot { min-width: 0; }
+.ion-app-main, .ion-view, .ion-card { min-width: 0; }
+
+/* ---------- v1.1.0: Zasoby, Cache, Ciasteczka, „Wyłącz JS” ---------- */
+.ion-jsoff-bar { border-color: var(--ion-warning-border); background: var(--ion-warning-bg); font-weight: 700; }
+.ion-confirm { border: 1px solid var(--ion-info-border); background: var(--ion-info-bg); border-radius: 6px; padding: 8px 10px; margin: 6px 0; }
+.ion-confirm.danger { border-color: var(--ion-danger); background: var(--ion-error-bg, #fdecea); }
+.ion-confirm-text { margin: 0 0 4px; font-weight: 700; }
+.ion-fieldset { border: 1px solid var(--ion-border); border-radius: 6px; padding: 4px 8px 6px; margin: 6px 0; }
+.ion-fieldset legend { font-size: 12px; font-weight: 700; padding: 0 4px; }
+.ion-waterfall { max-height: 520px; overflow: auto; border: 1px solid var(--ion-border); border-radius: 6px; }
+.ion-wf-list { list-style: none; margin: 0; padding: 0; }
+.ion-wf-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 3px 6px; border-bottom: 1px solid var(--ion-border); font-size: 11.5px; }
+.ion-wf-row.third .ion-wf-name::after { content: ' ↗'; color: var(--ion-text-muted); }
+.ion-wf-row.blocking .ion-wf-meta::before { content: '⛔ '; }
+.ion-wf-name { font-weight: 600; }
+.ion-wf-meta { color: var(--ion-text-muted); }
+.ion-wf-track { position: relative; display: block; height: 7px; background: var(--ion-surface-2, #f0f3f2); border-radius: 3px; overflow: hidden; }
+.ion-wf-bar { display: block; height: 100%; min-width: 2px; background: #6d7df2; border-radius: 3px; overflow: hidden; }
+.ion-wf-wait { display: block; height: 100%; background: rgba(0, 0, 0, 0.28); }
+.ion-wf-row.t-script .ion-wf-bar { background: #d4a106; }
+.ion-wf-row.t-css .ion-wf-bar { background: #2a9d8f; }
+.ion-wf-row.t-img .ion-wf-bar { background: #8e5bd6; }
+.ion-wf-row.t-font .ion-wf-bar { background: #c2549a; }
+.ion-wf-row.t-document .ion-wf-bar { background: #2d6cdf; }
+.ion-res-issue { margin: 4px 0; }
+.ion-res-issue summary { cursor: pointer; font-weight: 600; }
+.ion-cki-list { list-style: none; margin: 0; padding: 0; }
+.ion-cki-row { border: 1px solid var(--ion-border); border-radius: 6px; padding: 5px 8px; margin: 5px 0; }
+.ion-cki-row.has-issues { border-left: 3px solid #d35400; }
+.ion-cki-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ion-cki-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
+.ion-cki-value code { font-size: 11.5px; max-width: 100%; }
+.ion-ck-analytics { background: #e8f0fe; color: #1a4fa0; }
+.ion-ck-marketing { background: #fdecea; color: #a93226; }
+.ion-ck-necessary { background: #e6f2ef; color: #0a4d40; }
+.ion-ck-functional { background: #f3eefe; color: #5b3a9e; }
+.ion-cki-form { border: 1px solid var(--ion-border); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+.ion-form-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 6px; align-items: center; margin: 3px 0; font-size: 12.5px; }
+.ion-form-row input[type="text"], .ion-form-row input[type="number"], .ion-form-row select { min-width: 0; }
+.ion-sw-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px solid var(--ion-border); }
+html[data-theme="dark"] .ion-ck-analytics, html[data-theme="dark"] .ion-ck-marketing, html[data-theme="dark"] .ion-ck-necessary, html[data-theme="dark"] .ion-ck-functional { background: var(--ion-surface-2); color: var(--ion-text); }
+
+/* ---- IA-04 (v1.2.0, D-123): zwijane karty i skoki do sekcji ---- */
+.ion-card-toggle { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; min-height: 24px; margin: -3px 4px -3px -4px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--ion-text-muted); cursor: pointer; vertical-align: middle; }
+.ion-card-toggle::before { content: "▾"; font-size: 13px; line-height: 1; }
+.ion-card.ion-collapsed .ion-card-toggle::before { content: "▸"; }
+.ion-card-toggle:hover { background: var(--ion-hover); color: var(--ion-text); }
+.ion-card.ion-collapsed > :not(.ion-card-title):not(.ion-card-head) { display: none !important; }
+.ion-card.ion-collapsed > .ion-card-head > :not(.ion-card-title) { display: none !important; }
+.ion-card.ion-collapsed { padding-bottom: 6px; }
+.ion-card.ion-collapsed > .ion-card-title, .ion-card.ion-collapsed > .ion-card-head { margin-bottom: 0; }
+.ion-card-jumps { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0 0 8px; }
+.ion-card-jump { appearance: none; border: 1px solid var(--ion-border); cursor: pointer; font: inherit; font-size: 11.5px; min-height: 24px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ion-card-jump:hover { border-color: var(--ion-primary); }
+.ion-card-all { margin-left: auto; }
+
+/* v1.3.0 — Prywatność / RODO część 2: test zgód, obszary, zalecenia, migawki RODO */
+.ion-subtitle { font-weight: 600; margin: 8px 0 2px; font-size: 12.5px; }
+.ion-tst-steps { list-style: none; margin: 6px 0; padding: 0; font-size: 12.5px; }
+.ion-tst-steps li { padding: 2px 0; }
+.ion-tst-steps li.ion-tst-done { font-weight: 600; }
+.ion-prv-st-attention { color: #c0392b; font-weight: 600; }
+.ion-prv-st-check { color: #b9770e; font-weight: 600; }
+.ion-prv-st-ok { color: #1e8449; }
+html[data-theme="dark"] .ion-prv-st-attention { color: #f1948a; }
+html[data-theme="dark"] .ion-prv-st-check { color: #f5cba7; }
+html[data-theme="dark"] .ion-prv-st-ok { color: #82e0aa; }
+
+/* ---- v1.4.0 (D-147): Windows „Kontrast” / forced-colors — kolory systemowe zamiast palety ---- */
+@media (forced-colors: active) {
+  .ion-btn, .ion-tile-main, .ion-chip, .ion-nav-badge, .ion-badge, .ion-card { border: 1px solid ButtonText; forced-color-adjust: auto; }
+  .ion-btn:focus-visible, .ion-tile-main:focus-visible, button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .ion-table tr.ion-row-warn td:first-child, .ion-table-list tr.ion-row-warn { box-shadow: none; border-left: 3px solid Mark; }
+  .ion-finding.error, .ion-finding.warning { border-left: 3px solid Mark; }
+  .ion-btn[aria-pressed="true"], .ion-seg .active { background: Highlight; color: HighlightText; }
+}

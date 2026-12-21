@@ -1,0 +1,20 @@
+# System / edytor
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+.vscode/
+.idea/
+
+# Zależności testowe (jsdom) — nie są częścią wtyczki.
+# package-lock.json ZOSTAJE w repozytorium: CI (.github/workflows/ci.yml) używa `npm ci`.
+/node_modules/
+
+# Wynik pakowania wtyczki (scripts/build-zip.sh) — ZIP trafia do GitHub Releases, nie do repo
+/dist/
+
+# Lokalne narzędzia i artefakty sesji (Claude Code, Playwright MCP, profile testowe)
+/.claude/
+/.playwright-mcp/
+.env
+.env.*

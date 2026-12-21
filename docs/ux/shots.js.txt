@@ -1,0 +1,300 @@
+// UX audit screenshots for Ion SEO v0.6.0 (copy of dist zip, scratchpad only).
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const { chromium } = require('playwright');
+
+const BASE = process.env.UX_BASE || path.join(require('os').tmpdir(), 'ion-seo-ux-audit');
+const EXT = path.join(BASE, 'ext');
+const OUT = path.join(BASE, 'shots');
+const PROJECT = path.join(__dirname, '..', '..');
+const FIX = path.join(PROJECT, 'tests/fixtures');
+fs.mkdirSync(OUT, { recursive: true });
+const metrics = {};
+
+function bigPage() {
+  let h = '<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Duża strona testowa — sklep z bardzo długim tytułem, który przekracza limit znaków w Google</title>';
+  h += '<meta name="description" content="Opis">';
+  h += '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@graph': Array.from({ length: 30 }, (_, i) => ({ '@type': i % 2 ? 'Product' : 'Offer', name: 'P' + i, offers: { price: i } })) }) + '</script>';
+  h += '</head><body><header><nav>';
+  for (let i = 0; i < 300; i++) h += `<a href="/kategoria/${i}">Kategoria ${i}</a> `;
+  h += '</nav></header><main>';
+  for (let i = 0; i < 150; i++) {
+    h += `<h${(i % 5) + 1}>Nagłówek numer ${i} z dość długim tekstem, który się zawija w wąskim panelu</h${(i % 5) + 1}>`;
+    h += `<p>Akapit ${i} ` + 'treść przykładowa o butach do biegania '.repeat(8);
+    for (let j = 0; j < 15; j++) h += ` <a href="${j % 3 ? '/p/' + i + '-' + j : 'https://zewn.example.com/x/' + i + '/' + j + '?utm_source=a&utm_medium=b&bardzo_dlugi_parametr=' + 'x'.repeat(60)}" ${j % 4 === 0 ? 'rel="nofollow"' : ''}>${j % 5 === 0 ? 'kliknij tutaj' : 'link ' + j}</a>`;
+    h += '</p>';
+    for (let k = 0; k < 3; k++) h += `<img src="/img/${i}-${k}.jpg" ${k ? 'alt="obraz ' + i + '"' : ''}>`;
+  }
+  h += '</main><footer>';
+  for (let i = 0; i < 200; i++) h += `<a href="/stopka/${i}">Stopka ${i}</a> `;
+  h += '</footer></body></html>';
+  return h;
+}
+const BIG = bigPage();
+const CHALLENGE = '<!doctype html><html><head><title>Just a moment...</title></head><body>challenge-platform</body></html>';
+
+function server() {
+  const s = http.createServer((req, res) => {
+    const u = req.url.split('?')[0];
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    if (u === '/big') return res.end(BIG);
+    if (u === '/slow') return setTimeout(() => res.end(fs.readFileSync(path.join(FIX, 'ssr/next-data.html'))), req.headers['sec-fetch-dest'] === 'document' ? 0 : 6000);
+    if (u === '/challenge') {
+      if (req.headers['sec-fetch-dest'] !== 'document') { res.statusCode = 503; res.setHeader('cf-mitigated', 'challenge'); return res.end(CHALLENGE); }
+      return res.end(fs.readFileSync(path.join(FIX, 'ssr/pure-ssr.html')));
+    }
+    if (u === '/500') { if (req.headers['sec-fetch-dest'] !== 'document') { res.statusCode = 500; return res.end('err'); } return res.end(fs.readFileSync(path.join(FIX, 'onpage/basic.html'))); }
+    if (u.startsWith('/ssr/')) { const f = path.join(FIX, 'ssr', u.slice(5) + '.html'); if (fs.existsSync(f)) return res.end(fs.readFileSync(f)); }
+    if (u.startsWith('/onpage/')) { const f = path.join(FIX, 'onpage', u.slice(8) + '.html'); if (fs.existsSync(f)) return res.end(fs.readFileSync(f)); }
+    if (u === '/article') return res.end(fs.readFileSync(path.join(FIX, 'content/article.html')));
+    if (u.startsWith('/ajax/')) { const f = path.join(FIX, 'ajax', u.slice(6) + '.html'); if (fs.existsSync(f)) return res.end(fs.readFileSync(f)); }
+    if (u === '/robots.txt') { res.setHeader('content-type', 'text/plain'); return res.end('User-agent: *\nDisallow: /prywatne\nUser-agent: GPTBot\nDisallow: /\n'); }
+    if (/\.(png|jpg|css|js)$/.test(u)) { res.statusCode = 404; return res.end(); }
+    res.end('<!doctype html><title>x</title><h1>x</h1>');
+  }).listen(0);
+  return s;
+}
+
+function copy(name, hostPerms) {
+  const dir = path.join(BASE, name);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.cpSync(EXT, dir, { recursive: true });
+  if (hostPerms) {
+    const mf = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+    mf.host_permissions = hostPerms;
+    fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(mf, null, 2));
+  }
+  return dir;
+}
+
+async function launch(dir, opts = {}) {
+  const ud = fs.mkdtempSync(path.join(BASE, 'profile-'));
+  const ctx = await chromium.launchPersistentContext(ud, { executablePath: process.env.CHROMIUM_PATH, headless: true, colorScheme: opts.dark ? 'dark' : 'light', args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`] });
+  let sw = ctx.serviceWorkers()[0];
+  if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 15000 });
+  return { ctx, sw, extId: new URL(sw.url()).host };
+}
+const activeTab = (sw) => sw.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0].id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function shot(p, name, full = true) {
+  await p.screenshot({ path: path.join(OUT, name + '.png'), fullPage: full });
+}
+
+async function openPanel(ctx, extId, tabId, width = 400) {
+  const panel = await ctx.newPage();
+  panel.on('pageerror', (e) => console.log('pageerror', e.message));
+  await panel.setViewportSize({ width, height: 860 });
+  const t0 = Date.now();
+  await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tabId}`);
+  return { panel, t0 };
+}
+
+const TABS = ['overview', 'audit', 'headings', 'links', 'images', 'schema', 'http', 'indexing', 'content', 'render', 'network', 'perf', 'batch', 'tools', 'element'];
+
+(async () => {
+  const srv = server();
+  const port = srv.address().port;
+  const host = `http://127.0.0.1:${port}`;
+  const dir = copy('ext-host127', ['http://127.0.0.1/*']);
+
+  // 1) Privacy gate + no-access (localhost, without host perm) + unsupported
+  {
+    const { ctx, sw, extId } = await launch(dir);
+    const tgt = await ctx.newPage();
+    await tgt.goto(`http://localhost:${port}/onpage/basic`);
+    await tgt.bringToFront();
+    const tabId = await activeTab(sw);
+    const { panel } = await openPanel(ctx, extId, tabId);
+    await panel.waitForSelector('#btn-privacy-accept');
+    await shot(panel, '01-privacy-gate-400');
+    await panel.click('#btn-privacy-accept');
+    await sleep(1200);
+    await shot(panel, '02-no-access-400', false);
+    await shot(panel, '02-no-access-400-full');
+    for (const v of ['headings', 'http', 'render', 'element']) { await panel.click('#tab-' + v); await sleep(200); await shot(panel, `03-no-access-${v}-400`, false); }
+    // unsupported
+    const blank = await ctx.newPage();
+    await blank.goto('about:blank');
+    await blank.bringToFront();
+    const t2 = await activeTab(sw);
+    const { panel: p2 } = await openPanel(ctx, extId, t2);
+    await sleep(1200);
+    await shot(p2, '04-unsupported-400', false);
+    // nav metrics
+    metrics.nav = await panel.evaluate(() => {
+      const nav = document.querySelector('.ion-tabs').getBoundingClientRect();
+      const tabs = [...document.querySelectorAll('.ion-tab')].map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent, w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) }; });
+      return { navHeight: Math.round(nav.height), rows: new Set(tabs.map((t) => t.top)).size, tabs, headerH: Math.round(document.querySelector('.ion-header').getBoundingClientRect().height) };
+    });
+    await ctx.close();
+  }
+
+  // 2) granted: basic page — every tab, panel 400 + full tab 1280
+  {
+    const { ctx, sw, extId } = await launch(dir);
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true }));
+    const tgt = await ctx.newPage();
+    await tgt.setViewportSize({ width: 1100, height: 900 });
+    await tgt.goto(`${host}/onpage/problems`);
+    await tgt.bringToFront();
+    const tabId = await activeTab(sw);
+    const { panel, t0 } = await openPanel(ctx, extId, tabId);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    metrics.timeToFirstResultMs = Date.now() - t0;
+    await sleep(400);
+    for (const v of TABS) {
+      await panel.click('#tab-' + v);
+      await sleep(350);
+      await shot(panel, `10-${v}-400-fold`, false);
+      await shot(panel, `11-${v}-400-full`);
+    }
+    // metrics: page heights and small targets
+    metrics.perTab = {};
+    for (const v of TABS) {
+      await panel.click('#tab-' + v);
+      await sleep(150);
+      metrics.perTab[v] = await panel.evaluate((v) => {
+        const sec = document.getElementById('view-' + v);
+        const btns = [...sec.querySelectorAll('button, select, input, a.ion-btn')].filter((b) => b.offsetParent);
+        const small = btns.filter((b) => { const r = b.getBoundingClientRect(); return r.height < 24 || r.width < 24; }).length;
+        const primary = [...sec.querySelectorAll('.ion-btn:not(.secondary):not(.danger)')].filter((b) => b.offsetParent).map((b) => b.textContent.trim());
+        return { height: Math.round(document.documentElement.scrollHeight), controls: btns.length, smallTargets: small, primary, cards: sec.querySelectorAll('.ion-card').length };
+      }, v);
+    }
+    // keyboard focus visibility
+    await panel.click('#tab-overview');
+    await panel.keyboard.press('Tab'); await panel.keyboard.press('Tab'); await panel.keyboard.press('Tab');
+    await shot(panel, '12-focus-overview-400', false);
+    metrics.focusEl = await panel.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { tag: a.tagName, id: a.id, text: a.textContent.slice(0, 30), outline: cs.outlineStyle + ' ' + cs.outlineWidth + ' ' + cs.outlineColor }; });
+    await panel.focus('#tab-headings');
+    await panel.keyboard.press('ArrowRight');
+    metrics.arrowNav = await panel.evaluate(() => document.activeElement.id);
+    // full tab
+    const full = await ctx.newPage();
+    await full.setViewportSize({ width: 1280, height: 900 });
+    await full.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tabId}`);
+    await full.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    for (const v of TABS) { await full.click('#tab-' + v); await sleep(300); await shot(full, `20-${v}-1280-fold`, false); }
+    // HTTP check error (500 for re-fetch) and HTTP OK
+    await panel.click('#tab-http');
+    await panel.click('#btn-http-check');
+    await sleep(1500);
+    await shot(panel, '13-http-after-check-400');
+    await panel.click('#tab-indexing'); await sleep(300); await shot(panel, '13-indexing-after-check-400');
+    await panel.click('#tab-overview'); await sleep(300); await shot(panel, '13-overview-after-check-400');
+    await panel.click('#tab-audit'); await sleep(300); await shot(panel, '13-audit-after-check-400');
+    // overlays on page: headings highlight + links
+    await panel.click('#tab-headings'); await panel.click('#btn-headings-highlight'); await sleep(600);
+    await tgt.bringToFront(); await shot(tgt, '30-page-overlay-headings', false);
+    await panel.click('#tab-links'); await panel.click('#btn-links-highlight'); await sleep(600);
+    await shot(tgt, '31-page-overlay-links', false);
+    // picker
+    await panel.click('#tab-element'); await panel.click('#btn-pick'); await sleep(500);
+    await tgt.mouse.move(300, 200); await sleep(300);
+    await shot(tgt, '32-page-picker', false);
+    await shot(panel, '33-element-picking-400', false);
+    await tgt.keyboard.press('Escape'); await sleep(300);
+    await tgt.mouse.move(300, 250); await tgt.mouse.click(300, 250); await sleep(300);
+    await panel.click('#btn-pick'); await sleep(300); await tgt.mouse.move(250, 160); await tgt.mouse.click(250, 160); await sleep(800);
+    await shot(panel, '34-element-card-400');
+    // tools: CSS off on page
+    await panel.click('#tab-tools'); await panel.click('#btn-tools-css'); await sleep(500);
+    await shot(tgt, '35-page-css-off', false);
+    await panel.click('#btn-tools-css');
+    await ctx.close();
+  }
+
+  // 3) big data page
+  {
+    const { ctx, sw, extId } = await launch(dir);
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true }));
+    const tgt = await ctx.newPage();
+    await tgt.goto(`${host}/big`);
+    await tgt.bringToFront();
+    const tabId = await activeTab(sw);
+    const { panel, t0 } = await openPanel(ctx, extId, tabId);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 20000 });
+    metrics.bigTimeToFirstResultMs = Date.now() - t0;
+    for (const v of ['overview', 'audit', 'headings', 'links', 'images', 'schema', 'content']) {
+      const t1 = Date.now();
+      await panel.click('#tab-' + v); await sleep(300);
+      await shot(panel, `40-big-${v}-400-fold`, false);
+      await shot(panel, `41-big-${v}-400-full`);
+      metrics['big_' + v] = { height: await panel.evaluate(() => document.documentElement.scrollHeight), switchMs: Date.now() - t1 };
+    }
+    // links table scrolled horizontally?
+    metrics.bigLinksTable = await panel.evaluate(() => { const w = document.querySelector('#links-table .ion-table-wrap'); return w ? { client: w.clientWidth, scroll: w.scrollWidth } : null; });
+    await ctx.close();
+  }
+
+  // 4) SSR: loading + result + error (challenge)
+  {
+    const { ctx, sw, extId } = await launch(dir);
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true }));
+    const tgt = await ctx.newPage();
+    await tgt.setViewportSize({ width: 1100, height: 900 });
+    await tgt.goto(`${host}/slow`);
+    await tgt.bringToFront();
+    let tabId = await activeTab(sw);
+    let { panel } = await openPanel(ctx, extId, tabId);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    await panel.click('#tab-render');
+    await panel.click('#btn-ssr-run'); await sleep(700);
+    await shot(panel, '50-ssr-loading-400', false);
+    metrics.ssrLoadingStatus = await panel.textContent('#ssr-status');
+    metrics.ssrBtnDisabledWhileLoading = await panel.evaluate(() => document.getElementById('btn-ssr-run').disabled);
+    // can user switch tab while loading?
+    await panel.click('#tab-links'); await sleep(200); await panel.click('#tab-render');
+    await panel.waitForFunction(() => !document.getElementById('ssr-output').classList.contains('ion-hidden'), null, { timeout: 15000 }).catch(() => {});
+    await sleep(500);
+    await shot(panel, '51-ssr-result-400-fold', false);
+    await shot(panel, '52-ssr-result-400-full');
+    await panel.click('#btn-ssr-highlight').catch(() => {}); await sleep(600);
+    await tgt.bringToFront(); await shot(tgt, '53-page-overlay-ssr', false);
+    // challenge
+    await tgt.goto(`${host}/challenge`); await sleep(1500);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    await panel.click('#tab-render'); await panel.click('#btn-ssr-run'); await sleep(2000);
+    await shot(panel, '54-ssr-error-challenge-400');
+    // network tab analyze on ajax fixture
+    await tgt.goto(`${host}/ajax/xhr-innerhtml`); await sleep(1500);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    await panel.click('#tab-network'); await panel.click('#btn-net-analyze'); await sleep(2500);
+    await shot(panel, '55-network-result-400-full');
+    // perf measure
+    await panel.click('#tab-perf'); await panel.click('#btn-perf-measure'); await sleep(2500);
+    await shot(panel, '56-perf-result-400-full');
+    await panel.click('#btn-perf-lcp').catch(() => {}); await sleep(500);
+    await tgt.bringToFront(); await shot(tgt, '57-page-overlay-lcp', false);
+    // dark mode
+    await ctx.close();
+  }
+  {
+    const { ctx, sw, extId } = await launch(dir, { dark: true });
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true }));
+    const tgt = await ctx.newPage();
+    await tgt.goto(`${host}/onpage/basic`);
+    await tgt.bringToFront();
+    const tabId = await activeTab(sw);
+    const { panel } = await openPanel(ctx, extId, tabId);
+    await panel.emulateMedia({ colorScheme: 'dark' });
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    await shot(panel, '60-dark-overview-400', false);
+    // options page
+    const opt = await ctx.newPage();
+    await opt.setViewportSize({ width: 1280, height: 900 });
+    await opt.goto(`chrome-extension://${extId}/options/options.html`);
+    await sleep(600);
+    await opt.emulateMedia({ colorScheme: 'light' });
+    await shot(opt, '70-options-1280');
+    await opt.setViewportSize({ width: 400, height: 860 });
+    await opt.reload(); await sleep(600);
+    await shot(opt, '71-options-400');
+    await ctx.close();
+  }
+  fs.writeFileSync(path.join(OUT, 'metrics.json'), JSON.stringify(metrics, null, 2));
+  srv.close();
+  console.log('done');
+})().catch((e) => { console.error(e); fs.writeFileSync(path.join(OUT, 'metrics.json'), JSON.stringify(metrics, null, 2)); process.exit(1); });

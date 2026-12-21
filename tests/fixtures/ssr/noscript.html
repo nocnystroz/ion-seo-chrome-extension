@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Galeria produktu – Sklep Turysta</title></head>
+<body><main><h1>Galeria</h1>
+<img class="lazy" data-src="/img/a.jpg" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Zdjęcie A"><noscript><img src="/img/a.jpg" alt="Zdjęcie A"></noscript>
+<noscript><p>Włącz JavaScript, aby zobaczyć pełną galerię zdjęć produktu.</p><a href="/galeria-bez-js">Galeria bez JS</a></noscript>
+<p>Opis galerii z najnowszymi zdjęciami produktów naszego sklepu.</p></main>
+<script>
+// Leniwe ładowanie: data-src → src (dla Google to nadal obraz z surowego HTML).
+setTimeout(function () {
+  document.querySelectorAll('img.lazy').forEach(function (img) { img.src = img.dataset.src; img.classList.remove('lazy'); });
+  window.__ionFixtureDone = true;
+}, 0);
+</script></body></html>

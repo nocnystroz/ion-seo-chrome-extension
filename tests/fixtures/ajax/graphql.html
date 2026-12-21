@@ -1,0 +1,18 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Produkt</title></head>
+<body><main id="app"><p class="loader">Wczytywanie produktu…</p></main>
+<script>
+// GraphQL (POST) → nagłówek, opis i JSON-LD Product zbudowany z danych odpowiedzi.
+fetch('/graphql', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer tajny-token-123' }, body: JSON.stringify({ operationName: 'Produkt', query: 'query Produkt($id: ID!) { product(id: $id) { name description price brand } }', variables: { id: '77' } }) })
+  .then(function (r) { return r.json(); })
+  .then(function (j) {
+    var p = j.data.product;
+    var app = document.getElementById('app');
+    app.textContent = '';
+    var h = document.createElement('h1'); h.textContent = p.name; app.appendChild(h);
+    var d = document.createElement('p'); d.textContent = p.description; app.appendChild(d);
+    var ld = document.createElement('script'); ld.type = 'application/ld+json';
+    ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: p.description, brand: { '@type': 'Brand', name: p.brand }, offers: { '@type': 'Offer', price: p.price, priceCurrency: 'PLN' } });
+    document.head.appendChild(ld);
+    window.__ionFixtureDone = true;
+  });
+</script></body></html>

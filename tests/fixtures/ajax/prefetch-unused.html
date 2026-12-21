@@ -1,0 +1,14 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Mapy</title></head>
+<body><main id="m"></main>
+<script>
+// Prefetch, którego wyniku strona nie używa — nie może dostać żadnej atrybucji.
+fetch('/api/prefetch-nieuzywane').then(function (r) { return r.json(); });
+setTimeout(function () {
+  fetch('/api/uzywane').then(function (r) { return r.json(); }).then(function (d) {
+    var m = document.getElementById('m');
+    var h = document.createElement('h1'); h.textContent = d.heading; m.appendChild(h);
+    var p = document.createElement('p'); p.textContent = d.text; m.appendChild(p);
+    window.__ionFixtureDone = true;
+  });
+}, 40);
+</script></body></html>

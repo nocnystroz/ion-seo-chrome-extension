@@ -1,0 +1,11 @@
+[
+  "heading|H1|Galeria|ssr",
+  "image|https://sklep.test/img/a.jpg|https://sklep.test/img/a.jpg|ssr",
+  "image|https://sklep.test/img/a.jpg|https://sklep.test/img/a.jpg|ssr-removed|noscript",
+  "lang|lang|pl|ssr",
+  "link|https://sklep.test/galeria-bez-js|Galeria bez JS|ssr-removed|noscript",
+  "text|a|Galeria bez JS|ssr-removed|noscript",
+  "text|p|Opis galerii z najnowszymi zdjęciami produktów naszego sklepu.|ssr",
+  "text|p|Włącz JavaScript, aby zobaczyć pełną galerię zdjęć produktu.|ssr-removed|noscript",
+  "title|title|Galeria produktu – Sklep Turysta|ssr"
+]

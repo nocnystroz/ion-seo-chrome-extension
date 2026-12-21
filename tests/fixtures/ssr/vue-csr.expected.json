@@ -1,0 +1,11 @@
+[
+  "heading|H1|Kurtki zimowe|ssr-modified|placeholder",
+  "lang|lang|pl|ssr",
+  "link|https://sklep.test/kurtki-zimowe|Zobacz wszystkie kurtki|csr-added",
+  "link||{{ linkTekst }}|ssr-removed|removed",
+  "text|div|Zobacz wszystkie kurtki|csr-added",
+  "text|div|{{ linkTekst }}|ssr-removed|removed",
+  "text|p|Ciepłe kurtki puchowe na mroźne dni w górach i w mieście.|csr-added",
+  "text|p|{{ opis }}|ssr-removed|removed",
+  "title|title|Kurtki zimowe – Sklep Turysta|ssr"
+]

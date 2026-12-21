@@ -1,0 +1,25 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Polecane (T3)</title></head>
+<body><main id="m"></main>
+<script>
+// v1.4.0, eksperyment T3 (D-144): XHR → onload → setTimeout → requestAnimationFrame → render.
+// Mutacje dzieją się POZA handlerem żądania (T2 ich nie widzi), a napisy są
+// wspólne dla obu odpowiedzi — T1 daje niską pewność, T3 może ją podnieść.
+var done = 0;
+['/api/wspolne/a', '/api/wspolne/b'].forEach(function (u) {
+  var x = new XMLHttpRequest();
+  x.open('GET', u);
+  x.onload = function () {
+    var d = JSON.parse(x.responseText);
+    setTimeout(function () {
+      requestAnimationFrame(function () {
+        var box = document.createElement('div');
+        var h = document.createElement('h3'); h.textContent = d.name; box.appendChild(h);
+        var b = document.createElement('button'); b.textContent = d.cta; box.appendChild(b);
+        document.getElementById('m').appendChild(box);
+        if (++done === 2) window.__ionFixtureDone = true;
+      });
+    }, 0);
+  };
+  x.send();
+});
+</script></body></html>

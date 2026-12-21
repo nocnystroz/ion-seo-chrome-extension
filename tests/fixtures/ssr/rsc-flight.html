@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Buty Trail X – specyfikacja</title></head>
+<body><main><h1>Specyfikacja</h1><div id="spec"></div></main>
+<script>self.__next_f = self.__next_f || []; self.__next_f.push([0]);</script>
+<script>self.__next_f.push([1,"2:[\"$\",\"section\",null,{\"children\":[[\"$\",\"h2\",null,{\"children\":\"Materiały i wykonanie\"}],[\"$\",\"p\",null,{\"children\":\"Cholewka z oddychającej siateczki, podeszwa z pianki EVA o wysokiej sprężystości.\"}]]}]\n"])</script>
+<script>
+// Klient odtwarza drzewo z ładunku RSC (self.__next_f) — w HTML jest ono tylko jako dane.
+setTimeout(function () {
+  var line = self.__next_f[1][1];
+  var tree = JSON.parse(line.slice(line.indexOf(':') + 1));
+  var build = function (n) {
+    if (typeof n === 'string') return document.createTextNode(n);
+    var el = document.createElement(n[1]);
+    [].concat(n[3].children).forEach(function (c) { el.appendChild(build(c)); });
+    return el;
+  };
+  var t = tree;
+  var el = document.createElement(t[1]);
+  t[3].children.forEach(function (c) { el.appendChild(build(c)); });
+  document.getElementById('spec').appendChild(el);
+  window.__ionFixtureDone = true;
+}, 0);
+</script></body></html>

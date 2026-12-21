@@ -1,0 +1,76 @@
+{
+  "url": "https://biegacz.pl/buty/asfalt/",
+  "meta": {
+    "titleCount": 1,
+    "titleChars": 47,
+    "descriptionCount": 1,
+    "canonicalStatus": "self",
+    "lang": "pl",
+    "hreflang": 3,
+    "noindex": false,
+    "findings": []
+  },
+  "headings": {
+    "list": [
+      "H1 Buty do biegania po asfalcie",
+      "H2 Jak wybrać buty?",
+      "H3 Amortyzacja",
+      "H2 Polecane modele"
+    ],
+    "counts": [
+      1,
+      2,
+      1,
+      0,
+      0,
+      0
+    ],
+    "findings": []
+  },
+  "frameworks": [
+    "wordpress"
+  ],
+  "words": 38,
+  "links": {
+    "total": 9,
+    "internal": 6,
+    "external": 2,
+    "other": 1,
+    "uncrawlable": 0,
+    "nofollow": 1,
+    "sponsored": 1,
+    "ugc": 0,
+    "emptyAnchor": 0,
+    "imageLinks": 1,
+    "uniqueInternal": 6,
+    "duplicates": 0
+  },
+  "linkFindings": [],
+  "images": {
+    "total": 3,
+    "noAlt": 0,
+    "emptyAlt": 0,
+    "noDims": 0,
+    "formats": [
+      "svg",
+      "jpg",
+      "webp"
+    ],
+    "findings": []
+  },
+  "schema": {
+    "types": [
+      "BreadcrumbList×1",
+      "ListItem×1",
+      "Organization×1",
+      "WebPage×1"
+    ],
+    "dangling": [],
+    "findings": []
+  },
+  "social": {
+    "og": 7,
+    "twitter": 1,
+    "findings": []
+  }
+}

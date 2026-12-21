@@ -1,0 +1,17 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Polecane</title></head>
+<body><main id="m"></main>
+<script>
+// Dwie odpowiedzi z tymi samymi napisami („Dodaj do koszyka”, „Darmowa dostawa”):
+// napisy wspólne nie mogą dostać wysokiej pewności, nazwy produktów — tak.
+var done = 0;
+['/api/wspolne/a', '/api/wspolne/b'].forEach(function (u) {
+  fetch(u).then(function (r) { return r.json(); }).then(function (d) {
+    var box = document.createElement('div');
+    var h = document.createElement('h3'); h.textContent = d.name; box.appendChild(h);
+    var s = document.createElement('span'); s.className = 'badge'; s.textContent = d.badge; box.appendChild(s);
+    var b = document.createElement('button'); b.textContent = d.cta; box.appendChild(b);
+    document.getElementById('m').appendChild(box);
+    if (++done === 2) window.__ionFixtureDone = true;
+  });
+});
+</script></body></html>

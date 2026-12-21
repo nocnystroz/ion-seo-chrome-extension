@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Buty Trail X – opinie</title></head>
+<body><main><h1>Buty Trail X</h1>
+<p>Buty do biegania w terenie z agresywnym bieżnikiem i ochroną palców.</p>
+<!--$?--><template id="B:0"></template><p class="fallback">Ładowanie opinii klientów…</p><!--/$-->
+<div id="faq"></div></main>
+<template id="tpl-faq"><h3>Czy wysyłacie za granicę?</h3><p>Tak, wysyłamy do wszystkich krajów Unii Europejskiej w ciągu pięciu dni roboczych.</p></template>
+<div hidden id="S:0"><section><h2>Opinie klientów</h2><p>Świetne buty, bardzo wygodne na długie dystanse i trwałe na kamienistych szlakach.</p></section></div>
+<script>
+// Uproszczone $RC z React 18: treść z ukrytego kontenera S:0 zastępuje fallback.
+function $RC(b, s) {
+  var B = document.getElementById(b), S = document.getElementById(s);
+  var fallback = B.nextElementSibling;
+  while (S.firstChild) B.parentNode.insertBefore(S.firstChild, B);
+  fallback.remove(); B.remove(); S.remove();
+}
+$RC('B:0', 'S:0');
+document.getElementById('faq').appendChild(document.getElementById('tpl-faq').content.cloneNode(true));
+window.__ionFixtureDone = true;
+</script></body></html>

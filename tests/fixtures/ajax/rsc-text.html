@@ -1,0 +1,13 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Poradnik</title></head>
+<body><div id="root"></div>
+<script>
+// RSC (text/x-component): wiersze „n:[...]” → elementy.
+fetch('/rsc/artykul', { headers: { RSC: '1' } }).then(function (r) { return r.text(); }).then(function (t) {
+  var root = document.getElementById('root');
+  t.split('\n').filter(Boolean).forEach(function (line) {
+    var row = JSON.parse(line.slice(line.indexOf(':') + 1));
+    var e = document.createElement(row[1]); e.textContent = row[3].children; root.appendChild(e);
+  });
+  window.__ionFixtureDone = true;
+});
+</script></body></html>

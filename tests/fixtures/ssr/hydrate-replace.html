@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Plecak Szczyt 30 l – Sklep Turysta</title></head>
+<body><div id="app" data-server-rendered="true"><main><h1>Plecak Szczyt 30 l</h1>
+<p>Plecak turystyczny z wentylowanym plecami i pokrowcem przeciwdeszczowym w zestawie.</p>
+<p class="cena">Cena: 199 zł</p>
+<a href="/plecaki">Wszystkie plecaki</a></main></div>
+<script>
+// Hydratacja z wymianą węzłów: framework usuwa i odtwarza identyczne węzły,
+// potem aktualizuje cenę i dopisuje sekcję tylko po stronie klienta.
+setTimeout(function () {
+  var app = document.getElementById('app');
+  app.innerHTML = app.innerHTML;
+  app.querySelector('.cena').textContent = 'Cena: 179 zł';
+  var s = document.createElement('section');
+  s.innerHTML = '<h2>Polecane dla Ciebie</h2><p>Na podstawie Twojej historii przeglądania polecamy te modele plecaków.</p>';
+  app.querySelector('main').appendChild(s);
+  window.__ionFixtureDone = true;
+}, 0);
+</script></body></html>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Menu sklepu – Sklep Turysta</title></head>
+<body><header><nav id="menu"><a href="/promocje">Promocje</a> <a href="/blog">Blog</a> <a href="/stara-oferta">Stara oferta</a></nav></header>
+<main><h1>Oferta</h1><p>Przeglądaj kategorie w menu, aby znaleźć sprzęt turystyczny dla siebie.</p></main>
+<script>
+// Menu po JS: rel nofollow dopisany, anchor zmieniony, mega-menu dodane, link usunięty.
+setTimeout(function () {
+  var nav = document.getElementById('menu');
+  nav.querySelector('a[href="/blog"]').setAttribute('rel', 'nofollow');
+  nav.querySelector('a[href="/promocje"]').textContent = 'Promocje -50%';
+  nav.querySelector('a[href="/stara-oferta"]').remove();
+  ['namioty', 'spiwory', 'plecaki'].forEach(function (k) { var a = document.createElement('a'); a.href = '/kategoria/' + k; a.textContent = 'Kategoria ' + k; nav.appendChild(a); });
+  window.__ionFixtureDone = true;
+}, 0);
+</script></body></html>

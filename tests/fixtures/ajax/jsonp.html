@@ -1,0 +1,17 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Pogoda</title></head>
+<body><main><div id="pogoda"></div></main>
+<script>
+// JSONP: dynamiczny <script src> z callbackiem — hook sieci nie widzi ciała
+// (to nie fetch/XHR), więc T1 dopiero po rekonstrukcji (F-NET-05) albo stos skryptu.
+window.pokazPogode = function (d) {
+  var box = document.getElementById('pogoda');
+  var h = document.createElement('h2'); h.textContent = d.prognoza; box.appendChild(h);
+  var ul = document.createElement('ul');
+  d.dni.forEach(function (x) { var li = document.createElement('li'); li.textContent = x.dzien + ': ' + x.opis; ul.appendChild(li); });
+  box.appendChild(ul);
+  window.__ionFixtureDone = true;
+};
+var s = document.createElement('script');
+s.src = '/api/pogoda?callback=pokazPogode';
+document.body.appendChild(s);
+</script></body></html>

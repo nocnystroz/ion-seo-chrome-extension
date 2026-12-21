@@ -1,0 +1,16 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Sprzęt wspinaczkowy</title></head>
+<body><main><h1>Sprzęt wspinaczkowy</h1><ul id="list"><li>Lina dynamiczna Turnia 60 m</li><li>Ekspresy wspinaczkowe Rysa</li></ul></main>
+<script>
+// Lazy-load: druga strona listy dopiero po przewinięciu.
+var loaded = false;
+window.addEventListener('scroll', function () {
+  if (loaded) return;
+  loaded = true;
+  fetch('/api/strona/2').then(function (r) { return r.json(); }).then(function (d) {
+    var ul = document.getElementById('list');
+    d.items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    window.__ionFixtureDone = true;
+  });
+});
+window.__ionFixtureReady = true;
+</script></body></html>

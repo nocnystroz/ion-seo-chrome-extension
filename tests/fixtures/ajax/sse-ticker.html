@@ -1,0 +1,13 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Komunikaty</title></head>
+<body><main><h1>Komunikaty ze stoków</h1><ul id="ticker"></ul></main>
+<script>
+// EventSource (SSE): komunikat → element listy (T2 dla handlera onmessage).
+var es = new EventSource('/sse');
+var n = 0;
+es.onmessage = function (ev) {
+  var d = JSON.parse(ev.data);
+  var li = document.createElement('li'); li.textContent = d.title;
+  document.getElementById('ticker').appendChild(li);
+  if (++n === 2) { es.close(); window.__ionFixtureDone = true; }
+};
+</script></body></html>

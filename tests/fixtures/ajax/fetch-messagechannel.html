@@ -1,0 +1,19 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Sklep</title></head>
+<body><div id="root"></div>
+<script>
+// „React”: fetch → json → render odroczony przez MessageChannel (scheduler),
+// poddrzewo budowane poza dokumentem i podpinane na końcu. T2 nie działa — T1.
+(function () {
+  var later = function (fn) { if (typeof MessageChannel === 'function') { var c = new MessageChannel(); c.port1.onmessage = function () { c.port1.close(); fn(); }; c.port2.postMessage(0); } else setTimeout(fn, 0); };
+  var h = function (tag, attrs, kids) { var e = document.createElement(tag); for (var k in attrs || {}) e.setAttribute(k, attrs[k]); (kids || []).forEach(function (c) { e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return e; };
+  fetch('/api/kategoria/12').then(function (r) { return r.json(); }).then(function (d) {
+    later(function () {
+      document.title = d.name + ' – Sklep Turysta';
+      var m = document.createElement('meta'); m.name = 'description'; m.content = d.description; document.head.appendChild(m);
+      var app = h('main', {}, [h('h1', {}, [d.name]), h('p', {}, [d.description]), h('ul', {}, d.products.map(function (p) { return h('li', {}, [h('a', { href: '/p/' + p.slug }, [p.name])]); }))]);
+      document.getElementById('root').appendChild(app);
+      window.__ionFixtureDone = true;
+    });
+  });
+})();
+</script></body></html>

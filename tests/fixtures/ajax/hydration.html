@@ -1,0 +1,13 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Rowery górskie</title></head>
+<body><div id="root"><main><h1>Rowery górskie</h1><p>Rowery na szlaki enduro i cross-country z amortyzacją przednią lub pełną.</p></main></div>
+<script>
+// Hydratacja: węzły SSR odtworzone 1:1 (to nadal SSR) + nowy element z API.
+fetch('/api/hydracja').then(function (r) { return r.json(); }).then(function (d) {
+  var main = document.createElement('main');
+  var h = document.createElement('h1'); h.textContent = d.title; main.appendChild(h);
+  var p = document.createElement('p'); p.textContent = 'Rowery na szlaki enduro i cross-country z amortyzacją przednią lub pełną.'; main.appendChild(p);
+  var s = document.createElement('p'); s.className = 'stock'; s.textContent = d.stock; main.appendChild(s);
+  var root = document.getElementById('root'); root.textContent = ''; root.appendChild(main);
+  window.__ionFixtureDone = true;
+});
+</script></body></html>

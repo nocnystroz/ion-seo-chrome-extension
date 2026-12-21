@@ -1,0 +1,40 @@
+/* Ion SEO — dane strukturalne „po ludzku” (v1.0.1, F-SCH-04…07; popup/modules/schemaViews.js).
+   Kolory z zmiennych shared/layout.css; makieta wyniku Google zawsze jasna (symuluje Google). */
+.ion-sch-summary { margin: 6px 0; }
+.ion-sch-switch { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0 8px; }
+.ion-sch-switch .ion-btn { min-height: 28px; }
+.ion-sch-switch .ion-btn[aria-pressed="true"] { background: var(--ion-primary); border-color: var(--ion-primary); color: #fff; }
+.ion-sch-card { border-left: 3px solid var(--ion-primary); }
+.ion-sch-title { font-weight: 600; font-size: 14px; margin: 6px 0 2px; overflow-wrap: anywhere; }
+.ion-sch-sub { font-weight: 600; font-size: 12px; margin: 8px 0 4px; }
+.ion-sch-rating { margin: 2px 0; }
+.ion-sch-stars { color: #e7a500; letter-spacing: 1px; }
+.ion-sch-img { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.ion-sch-img img { max-width: 100%; max-height: 180px; border-radius: 4px; border: 1px solid var(--ion-border); }
+.ion-sch-faq { margin: 2px 0; }
+.ion-sch-faq summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+.ion-sch-faq p { margin: 2px 0 6px 14px; overflow-wrap: anywhere; }
+.ion-sch-crumbs { overflow-wrap: anywhere; }
+.ion-sch-list li { overflow-wrap: anywhere; margin: 2px 0; }
+.ion-sch-sameas { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ion-sch-sameas a.ion-chip { text-decoration: none; min-height: 24px; display: inline-flex; align-items: center; }
+.ion-sch-mock { margin: 8px 0; }
+.ion-sch-mock-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+.ion-sch-serp { background: #fff; color: #202124; }
+.ion-sch-serp-rich { color: #4d5156; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.ion-sch-serp-faq { color: #202124; font-size: 13px; border-top: 1px solid #dadce0; padding: 4px 0; }
+.ion-sch-cmp .ion-btn-small { min-height: 24px; }
+.ion-sch-code { max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; background: var(--ion-bg); border: 1px solid var(--ion-border); border-radius: 4px; padding: 6px; }
+.ion-sch-graph { overflow-x: auto; }
+.ion-sch-svg { display: block; font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+.ion-sch-edge { stroke: var(--ion-text-muted); stroke-width: 1.2; }
+.ion-sch-arrowhead { fill: var(--ion-text-muted); }
+.ion-sch-edge-label { fill: var(--ion-text-muted); font-size: 9.5px; }
+.ion-sch-node { cursor: pointer; }
+.ion-sch-node rect { fill: var(--ion-card-bg); stroke: var(--ion-border); stroke-width: 1.2; }
+.ion-sch-node.main rect { stroke: var(--ion-primary); stroke-width: 2.4; }
+.ion-sch-node.orphan rect { stroke: #d35400; stroke-dasharray: 4 3; }
+.ion-sch-node:focus { outline: none; }
+.ion-sch-node:focus-visible rect, .ion-sch-node:hover rect { stroke: var(--ion-primary); stroke-width: 3; }
+.ion-sch-node-type { fill: var(--ion-text); font-weight: 600; }
+.ion-sch-node-label { fill: var(--ion-text-muted); }

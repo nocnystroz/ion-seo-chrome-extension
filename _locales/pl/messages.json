@@ -1,0 +1,17 @@
+{
+  "cmdOpenPanel": {
+    "message": "Otwórz panel Ion SEO"
+  },
+  "cmdPickElement": {
+    "message": "Wskaż element na stronie (Ion SEO)"
+  },
+  "extActionTitle": {
+    "message": "Ion SEO — otwórz panel boczny"
+  },
+  "extDescription": {
+    "message": "Analiza SEO strony w panelu bocznym: on-page, SSR vs CSR, mapa AJAX. W 100% lokalnie, dostęp do domeny tylko za Twoją zgodą."
+  },
+  "extName": {
+    "message": "Ion SEO"
+  }
+}

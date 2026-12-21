@@ -1,0 +1,20 @@
+[
+  "canonical|canonical|https://sklep.test/buty|ssr",
+  "heading|H1|Buty do biegania|ssr",
+  "heading|H2|Jak dobrać rozmiar|ssr",
+  "hreflang|en|https://sklep.test/en/shoes|ssr",
+  "image|https://sklep.test/img/but.jpg|https://sklep.test/img/but.jpg|ssr",
+  "jsonld|Organization|Organization|ssr",
+  "lang|lang|pl|ssr",
+  "link|https://sklep.test/kontakt|Kontakt|ssr",
+  "link|https://sklep.test/|Start|ssr",
+  "meta|description|Buty do biegania po asfalcie i w terenie. Darmowa dostawa.|ssr",
+  "meta|robots|index, follow|ssr",
+  "text|li|Darmowa dostawa od 200 zł|ssr",
+  "text|li|Zwrot do 30 dni|ssr",
+  "text|nav|Start Kontakt|ssr",
+  "text|p|Wybierz buty do biegania dopasowane do nawierzchni, wagi i stylu biegu|ssr",
+  "text|p|Zmierz stopę wieczorem i dodaj pół centymetra zapasu na palce.|ssr",
+  "text|p|© 2026 Biegacz|ssr",
+  "title|title|Buty do biegania – Sklep Biegacz|ssr"
+]

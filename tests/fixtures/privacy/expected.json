@@ -1,0 +1,12 @@
+{
+  "cookiebot": { "vendor": "cookiebot", "minConfidence": "high", "cookies": ["CookieConsent"], "buttons": ["reject", "accept", "settings"] },
+  "onetrust": { "vendor": "onetrust", "minConfidence": "high", "cookies": ["OptanonConsent"], "buttons": ["reject", "accept", "settings"] },
+  "usercentrics": { "vendor": "usercentrics", "minConfidence": "high", "shadow": true, "buttons": ["reject", "accept"] },
+  "cookieyes": { "vendor": "cookieyes", "minConfidence": "high", "cookies": ["cookieyes-consent"], "buttons": ["reject", "accept", "settings"] },
+  "complianz": { "vendor": "complianz", "minConfidence": "high", "cookies": ["cmplz_marketing"], "buttons": ["reject", "accept", "settings"] },
+  "iubenda": { "vendor": "iubenda", "minConfidence": "high", "buttons": ["reject", "accept"] },
+  "didomi": { "vendor": "didomi", "minConfidence": "high", "cookies": ["didomi_token"], "buttons": ["reject", "accept"] },
+  "klaro": { "vendor": "klaro", "minConfidence": "high", "buttons": ["reject", "accept"] },
+  "custom": { "vendor": null, "custom": true },
+  "none": { "vendor": null, "custom": false, "cmpRisk": true }
+}

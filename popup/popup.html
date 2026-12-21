@@ -1,0 +1,1632 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ion SEO</title>
+  <link rel="icon" type="image/png" href="../icons/icon32.png" />
+  <link rel="stylesheet" href="../shared/layout.css" />
+  <link rel="stylesheet" href="popup.css" />
+  <link rel="stylesheet" href="schema-views.css" />
+</head>
+<body>
+  <!-- Bramka prywatności (pierwsze uruchomienie). Napisy: shared/strings.js. -->
+  <template id="privacy-template">
+    <div class="ion-privacy-gate">
+      <h2 data-str="privacyTitle" tabindex="-1"></h2>
+      <p data-str="privacyIntro"></p>
+      <ul>
+        <li data-str="privacyLocal"></li>
+        <li data-str="privacyNoAccess"></li>
+        <li data-str="privacyData"></li>
+        <li data-str="privacyControl"></li>
+      </ul>
+      <p class="ion-muted" data-str="privacyMore"></p>
+      <button id="btn-privacy-accept" class="ion-btn" type="button" data-str="privacyAccept"></button>
+    </div>
+  </template>
+
+  <template id="app-template">
+    <div id="access-banner" role="status"></div>
+
+    <!-- v1.0.1 (UX-2): pasek narzędzi + mega menu (launcher); v1.2.0 (D-122): dawne zakładki usunięte. -->
+    <div id="nav-bar" class="ion-navbar">
+      <button id="btn-launcher" class="ion-nav-launch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="launcher"><span class="ion-nav-burger" aria-hidden="true">☰</span> <span data-str="navTools"></span></button>
+      <div id="nav-crumb" class="ion-nav-crumb"></div>
+      <button id="btn-nav-analyze" class="ion-icon-btn" type="button" data-str-title="navAnalyze" data-str-aria-label="navAnalyze"></button>
+      <button id="btn-nav-palette" class="ion-icon-btn" type="button" data-str-title="navPalette" data-str-aria-label="navPalette"></button>
+    </div>
+    <div id="nav-sub" class="ion-subnav" role="tablist" data-str-aria-label="navSubLabel"></div>
+    <div id="overlay-bar" class="ion-overlay-bar ion-hidden" role="status">
+      <span id="overlay-bar-text"></span>
+      <button id="btn-overlay-off" class="ion-btn secondary ion-btn-small" type="button" data-str="overlayOff"></button>
+    </div>
+    <!-- v1.1.0 (F-DEV-06): wskaźnik „JS wyłączony na tej karcie” -->
+    <div id="jsoff-bar" class="ion-overlay-bar ion-jsoff-bar ion-hidden" role="status">
+      <span data-str="jsOffActive"></span>
+      <button id="btn-jsoff-bar-on" class="ion-btn secondary ion-btn-small" type="button" data-str="btnJsOn"></button>
+    </div>
+    <div id="launcher" class="ion-launcher ion-hidden" role="dialog" aria-modal="true" data-str-aria-label="navTools">
+      <div class="ion-launcher-head">
+        <input id="launcher-search" type="search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="launcher-results" data-str-placeholder="launcherSearch" data-str-aria-label="launcherSearch" />
+        <button id="btn-launcher-close" class="ion-icon-btn" type="button" data-str-title="launcherClose" data-str-aria-label="launcherClose">✕</button>
+      </div>
+      <div id="launcher-results" class="ion-launcher-body" role="listbox" data-str-aria-label="navTools"></div>
+      <p class="ion-muted ion-launcher-foot" data-str="launcherFoot"></p>
+    </div>
+
+
+    <div id="scope-bar" class="ion-banner info ion-hidden" role="status">
+      <div class="ion-banner-text"><span id="scope-text"></span>
+        <p class="ion-muted" data-str="scopeHint"></p></div>
+      <div class="ion-banner-actions"><button id="btn-scope-clear" class="ion-btn secondary" type="button" data-str="btnScopeClear"></button></div>
+    </div>
+
+    <div id="menu-notice" class="ion-banner info ion-hidden" role="status">
+      <div class="ion-banner-text">
+        <span id="menu-notice-text"></span>
+        <p id="menu-notice-url" class="ion-muted ion-wrap-anywhere"></p>
+      </div>
+    </div>
+
+    <div id="app-body" class="ion-app-body">
+    <nav id="nav-side" class="ion-sidenav" data-str-aria-label="navTools"></nav>
+    <div id="app-main" class="ion-app-main">
+    <!-- Zakładka „Przegląd” (F-OVR-01, F-OVR-03, F-OVR-04) -->
+    <section id="view-overview" class="ion-view" role="tabpanel">
+      <!-- v1.0.1 (UX-8, ON-05): jednorazowa karta „Jak zacząć” po bramce prywatności -->
+      <div id="intro-card" class="ion-card ion-intro ion-hidden">
+        <div class="ion-card-title" data-str="introTitle"></div>
+        <ol class="ion-plain-list">
+          <li data-str="introStep1"></li>
+          <li data-str="introStep2"></li>
+          <li data-str="introStep3"></li>
+        </ol>
+        <button id="btn-intro-close" class="ion-btn secondary ion-btn-small" type="button" data-str="introClose"></button>
+      </div>
+      <div class="ion-card">
+        <div class="ion-card-head">
+          <div class="ion-card-title" data-str="overviewTitle"></div>
+          <div class="ion-actions ion-actions-tight">
+            <button id="btn-analyze" class="ion-btn" type="button" data-str="btnAnalyze"></button>
+            <button id="btn-overview-http" class="ion-btn secondary" type="button" data-str="btnHttpCheck"></button>
+          </div>
+        </div>
+        <div id="analyze-status" class="ion-muted" role="status"></div>
+        <dl class="ion-dl">
+          <dt data-str="overviewUrlLabel"></dt>
+          <dd id="overview-url" class="ion-wrap-anywhere">—</dd>
+          <dt data-str="overviewAccessLabel"></dt>
+          <dd id="overview-access">—</dd>
+        </dl>
+      </div>
+      <div id="overview-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="summaryTitle"></div>
+          <dl id="overview-summary" class="ion-dl ion-wrap-anywhere"></dl>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="serpTitle"></div>
+          <p class="ion-muted" data-str="serpHint"></p>
+          <div id="serp-preview" class="ion-serp"></div>
+        </div>
+        <!-- v1.0.1 (UX-4, IA-02): „Do poprawy” = reguły audytu fail/warn z przejściem do zakładki -->
+        <div class="ion-card" id="overview-todo-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="todoTitle"></div>
+            <button id="btn-todo-all" class="ion-btn secondary ion-btn-small" type="button" data-str="todoAllRules"></button>
+          </div>
+          <div id="overview-todo"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="findingsTitle"></div>
+          <div id="overview-findings"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="reportTitle"></div>
+          <p class="ion-muted" data-str="reportHint"></p>
+          <div class="ion-actions ion-export-bar" data-export-bar="report" data-formats="xlsx,md"></div>
+          <div class="ion-actions">
+            <button id="btn-copy-summary-md" class="ion-btn secondary" type="button" data-str="btnCopySummaryMd"></button>
+          </div>
+          <div id="export-status" class="ion-muted" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Audyt” (v0.5.0: F-OVR-05, F-A11Y-01, F-EXP-03/04/05, F-CFG-02) -->
+    <section id="view-audit" class="ion-view" role="tabpanel">
+      <p id="audit-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="audit-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="auditTitle"></div>
+            <label class="ion-inline"><span data-str="auditProfileLabel"></span>
+              <select id="audit-profile">
+                <option value="general" data-str="profileGeneral"></option>
+                <option value="ecommerce" data-str="profileEcommerce"></option>
+                <option value="blog" data-str="profileBlog"></option>
+                <option value="local" data-str="profileLocal"></option>
+              </select></label>
+          </div>
+          <div id="audit-score" class="ion-score"></div>
+          <div id="audit-cats" class="ion-chips"></div>
+          <p class="ion-muted" data-str="auditHint"></p>
+          <div class="ion-actions">
+            <select id="audit-filter" data-str-aria-label="ariaFilter">
+              <option value="all" data-str="filterAll"></option>
+              <option value="fail" data-str="auditFail"></option>
+              <option value="warn" data-str="auditWarn"></option>
+              <option value="na" data-str="auditNa"></option>
+              <option value="pass" data-str="auditPass"></option>
+            </select>
+          </div>
+          <div id="audit-list"></div>
+          <div id="audit-status" class="ion-muted" role="status"></div>
+          <p id="audit-version" class="ion-muted"></p>
+          <div class="ion-actions ion-export-bar" data-export-bar="audit"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="a11yTitle"></div>
+          <p class="ion-muted" data-str="a11yHint"></p>
+          <div id="a11y-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- v1.0.1 (UX-4): „Raport i migawki” wydzielone z Audytu (grupa Pracownia); id przycisków bez zmian. -->
+    <section id="view-report" class="ion-view" role="tabpanel">
+      <p id="report-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="report-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="reportCardTitle"></div>
+          <p class="ion-muted" data-str="reportCardHint"></p>
+          <div class="ion-actions">
+            <button id="btn-report-open" class="ion-btn" type="button" data-str="btnReportOpen"></button>
+            <button id="btn-report-html" class="ion-btn secondary" type="button" data-str="btnReportHtml"></button>
+            <button id="btn-report-md" class="ion-btn secondary" type="button" data-str="btnMdDownload"></button>
+            <button id="btn-report-copy" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown"></button>
+          </div>
+          <div id="report-status" class="ion-muted" role="status"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="snapTitleCard"></div>
+          <p class="ion-muted" data-str="snapHint"></p>
+          <div class="ion-actions">
+            <button id="btn-snap-save" class="ion-btn" type="button" data-str="btnSnapSave"></button>
+          </div>
+          <div id="snap-status" class="ion-muted" role="status"></div>
+          <div id="snap-list"></div>
+          <div id="snap-diff"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Nagłówki” (F-HDR-01…03) -->
+    <section id="view-headings" class="ion-view" role="tabpanel">
+      <p id="headings-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="headings-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="headingsTitle"></div>
+          <div id="headings-counts" class="ion-chips"></div>
+          <div class="ion-actions">
+            <button id="btn-headings-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
+            <button id="btn-headings-copy-md" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown"></button>
+            <button id="btn-headings-copy-tsv" class="ion-btn secondary" type="button" data-str="btnCopyTsv"></button>
+          </div>
+          <div id="headings-status" class="ion-muted" role="status"></div>
+          <div id="headings-findings"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="headings"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="headingsTreeTitle"></div>
+          <p id="headings-empty" class="ion-muted ion-hidden" data-str="headingsNone"></p>
+          <ul id="headings-tree" class="ion-htree"></ul>
+          <p id="headings-truncated" class="ion-muted"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Linki” (F-LNK-01, 03, 04, 05, 07) -->
+    <section id="view-links" class="ion-view" role="tabpanel">
+      <p id="links-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="links-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="linksTitle"></div>
+          <div id="links-chips" class="ion-chips"></div>
+          <div id="links-findings"></div>
+          <div class="ion-actions">
+            <label class="ion-inline"><span data-str="hlLabel"></span>
+              <select id="links-hl-kind">
+                <option value="nofollow" data-str="hlNofollow"></option>
+                <option value="external" data-str="hlExternal"></option>
+                <option value="noanchor" data-str="hlNoAnchor"></option>
+                <option value="uncrawlable" data-str="hlUncrawlable"></option>
+                <option value="broken" data-str="hlBroken"></option>
+              </select></label>
+            <button id="btn-links-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
+          </div>
+          <div id="links-status" class="ion-muted" role="status"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="linksTableTitle"></div>
+          <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
+          <div class="ion-actions">
+            <select id="links-filter" data-str-aria-label="ariaFilter">
+              <option value="all" data-str="filterAll"></option>
+              <option value="internal" data-str="linkKindInternal"></option>
+              <option value="external" data-str="linkKindExternal"></option>
+              <option value="other" data-str="linkKindOther"></option>
+              <option value="uncrawlable" data-str="chipUncrawlable"></option>
+              <option value="nofollow" data-str="relNofollow"></option>
+              <option value="sponsored" data-str="relSponsored"></option>
+              <option value="ugc" data-str="relUgc"></option>
+              <option value="empty" data-str="chipEmptyAnchor"></option>
+              <option value="image" data-str="filterImageLinks"></option>
+              <option value="generic" data-str="filterGeneric"></option>
+              <option value="duplicates" data-str="chipDuplicates"></option>
+            </select>
+            <select id="links-section" data-str-aria-label="ariaSection">
+              <option value="all" data-str="sectionAll"></option>
+              <option value="nav" data-str="sectionNav"></option>
+              <option value="header" data-str="sectionHeader"></option>
+              <option value="main" data-str="sectionMain"></option>
+              <option value="aside" data-str="sectionAside"></option>
+              <option value="footer" data-str="sectionFooter"></option>
+              <option value="none" data-str="sectionNone"></option>
+            </select>
+            <input id="links-search" type="search" data-str-placeholder="searchPlaceholder" data-str-aria-label="searchPlaceholder" />
+          </div>
+          <div id="links-count" class="ion-muted"></div>
+          <div id="links-table"></div>
+          <p id="links-truncated" class="ion-muted"></p>
+          <div class="ion-actions ion-export-bar" data-export-bar="links"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="lstTitle"></div>
+          <p class="ion-muted" data-str="lstHint"></p>
+          <div class="ion-actions">
+            <select id="lst-scope" data-str-aria-label="ariaScope">
+              <option value="internal" data-str="lstScopeInternal"></option>
+              <option value="all" data-str="lstScopeAll"></option>
+            </select>
+            <label class="ion-inline"><span data-str="queueConcurrency"></span>
+              <select id="lst-concurrency"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+            <button id="btn-lst-run" class="ion-btn" type="button" data-str="btnLstRun"></button>
+            <button id="btn-lst-stop" class="ion-btn danger ion-hidden" type="button" data-str="btnStop"></button>
+          </div>
+          <div id="lst-status" class="ion-muted" role="status"></div>
+          <div id="lst-permission" class="ion-banner warn ion-hidden">
+            <div class="ion-banner-text"><span id="lst-permission-text"></span>
+              <p class="ion-muted" data-str="permHint"></p></div>
+            <div class="ion-banner-actions"><button id="btn-lst-allow" class="ion-btn" type="button" data-str="btnAllowAndCheck"></button></div>
+          </div>
+          <div id="lst-output" class="ion-hidden">
+            <div id="lst-chips" class="ion-chips"></div>
+            <div id="lst-findings"></div>
+            <div class="ion-actions">
+              <select id="lst-filter" data-str-aria-label="ariaFilter">
+                <option value="all" data-str="filterAll"></option>
+                <option value="broken" data-str="lstFilterBroken"></option>
+                <option value="redirect" data-str="lstRedirect"></option>
+                <option value="blocked" data-str="lstBlocked"></option>
+                <option value="ok" data-str="lstOk"></option>
+              </select>
+            </div>
+            <div id="lst-table"></div>
+            <div class="ion-actions ion-export-bar" data-export-bar="linkStatus"></div>
+          </div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="dupTitle"></div>
+          <p class="ion-muted" data-str="dupHint"></p>
+          <div class="ion-actions">
+            <label class="ion-inline"><input id="dup-ignore-tracking" type="checkbox" checked /> <span data-str="dupIgnoreTracking"></span></label>
+            <select id="dup-filter" data-str-aria-label="ariaFlags">
+              <option value="all" data-str="filterAll"></option>
+              <option value="diffAnchors" data-str="dupFlagDiffAnchors"></option>
+              <option value="mixedRel" data-str="dupFlagMixedRel"></option>
+              <option value="multiMain" data-str="dupFlagMultiMain"></option>
+              <option value="variants" data-str="dupFlagVariants"></option>
+            </select>
+          </div>
+          <div id="dup-count" class="ion-muted"></div>
+          <div id="dup-list"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="duplicates" data-formats="csv,xlsx,md,json"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="anchorsTitle"></div>
+          <div id="links-anchors"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Obrazy” (F-IMG-01…03) -->
+    <section id="view-images" class="ion-view" role="tabpanel">
+      <p id="images-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="images-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="imagesTitle"></div>
+          <div id="images-chips" class="ion-chips"></div>
+          <p id="images-weight" class="ion-muted"></p>
+          <div id="images-findings"></div>
+          <div class="ion-actions">
+            <label class="ion-inline"><span data-str="hlLabel"></span>
+              <select id="images-hl-kind">
+                <option value="noalt" data-str="imgIssueNoAlt"></option>
+                <option value="broken" data-str="imgIssueBroken"></option>
+                <option value="oversized" data-str="imgIssueOversized"></option>
+                <option value="heavy" data-str="imgIssueHeavy"></option>
+              </select></label>
+            <button id="btn-images-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
+          </div>
+          <div id="images-status" class="ion-muted" role="status"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="imagesTableTitle"></div>
+          <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
+          <div class="ion-actions">
+            <select id="images-filter" data-str-aria-label="ariaFilter">
+              <option value="all" data-str="filterAll"></option>
+              <option value="no-alt" data-str="imgIssueNoAlt"></option>
+              <option value="empty-alt" data-str="altEmptyDecorative"></option>
+              <option value="broken" data-str="imgIssueBroken"></option>
+              <option value="oversized" data-str="imgIssueOversized"></option>
+              <option value="heavy" data-str="imgIssueHeavy"></option>
+              <option value="no-dims" data-str="imgIssueNoDims"></option>
+              <option value="lazy" data-str="chipLazy"></option>
+            </select>
+          </div>
+          <div id="images-count" class="ion-muted"></div>
+          <div id="images-table"></div>
+          <p id="images-truncated" class="ion-muted"></p>
+          <div class="ion-actions ion-export-bar" data-export-bar="images"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="bgTitle"></div>
+          <p class="ion-muted" data-str="bgHint"></p>
+          <button id="btn-images-bg" class="ion-btn secondary" type="button" data-str="btnScanBg"></button>
+          <div id="images-bg-status" class="ion-muted" role="status"></div>
+          <div id="images-bg-table"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Schema” (F-SCH-01, F-SOC-01) -->
+    <section id="view-schema" class="ion-view" role="tabpanel">
+      <p id="schema-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="schema-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="schemaTitle"></div>
+          <div id="schema-summary" class="ion-sch-summary" role="status"></div>
+          <div id="schema-view-switch" class="ion-sch-switch" role="group" data-str-aria-label="schViewLabel">
+            <button type="button" class="ion-btn secondary" data-schema-view="cards" aria-pressed="true" data-str="schViewCards"></button>
+            <button type="button" class="ion-btn secondary" data-schema-view="tree" aria-pressed="false" data-str="schViewTree"></button>
+            <button type="button" class="ion-btn secondary" data-schema-view="code" aria-pressed="false" data-str="schViewCode"></button>
+          </div>
+          <div id="schema-types" class="ion-chips"></div>
+          <div id="schema-findings"></div>
+          <div id="schema-status" class="ion-muted" role="status"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="schema" data-formats="json,csv,xlsx,md"></div>
+        </div>
+        <div class="ion-card ion-sch-pane" data-pane="cards">
+          <div class="ion-card-title" data-str="schGraphTitle"></div>
+          <p class="ion-muted" data-str="schGraphHint"></p>
+          <div id="schema-graph" class="ion-sch-graph"></div>
+          <div id="schema-graph-notes"></div>
+        </div>
+        <div class="ion-sch-pane" data-pane="cards">
+          <div id="schema-cards"></div>
+        </div>
+        <div class="ion-card ion-sch-pane ion-hidden" data-pane="code">
+          <div class="ion-card-title" data-str="schCodeTitle"></div>
+          <div id="schema-code"></div>
+        </div>
+        <div class="ion-card ion-sch-pane ion-hidden" data-pane="tree">
+          <div class="ion-card-title" data-str="titleJsonld" data-gloss="jsonld"></div>
+          <div id="schema-jsonld"></div>
+        </div>
+        <div class="ion-card ion-sch-pane ion-hidden" data-pane="tree">
+          <div class="ion-card-title" data-str="titleMicrodata"></div>
+          <div id="schema-microdata"></div>
+        </div>
+        <div class="ion-card ion-sch-pane ion-hidden" data-pane="tree">
+          <div class="ion-card-title" data-str="rdfaTitle"></div>
+          <div id="schema-rdfa"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="richTitle"></div>
+          <p class="ion-muted" data-str="richHint"></p>
+          <p id="rich-meta" class="ion-muted"></p>
+          <div class="ion-actions">
+            <button id="btn-rich-vocab" class="ion-btn secondary" type="button" data-str="btnRichVocab"></button>
+            <button id="btn-rich-visible" class="ion-btn secondary" type="button" data-str="btnRichVisible"></button>
+            <a id="schema-rrt" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnRrt"></a>
+          </div>
+          <label class="ion-field-row"><span data-str="richFilterLabel"></span>
+            <select id="rich-filter">
+              <option value="all" data-str="richFilterAll"></option>
+              <option value="warning" data-str="richFilterWarnings"></option>
+              <option value="error" data-str="richFilterErrors"></option>
+            </select></label>
+          <div id="rich-status" class="ion-muted" role="status"></div>
+          <div id="rich-findings"></div>
+          <div id="schema-rich"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="rich"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="socialTitle"></div>
+          <div id="social-findings"></div>
+          <div id="social-card" class="ion-social"></div>
+          <div class="ion-actions">
+            <button id="btn-og-image" class="ion-btn secondary ion-hidden" type="button" data-str="btnLoadOgImage"></button>
+          </div>
+          <p class="ion-muted" data-str="ogImagePrivacy"></p>
+          <p id="og-image-info" class="ion-muted"></p>
+          <div class="ion-card-title" data-str="titleOpenGraph"></div>
+          <div id="social-og"></div>
+          <div class="ion-card-title" data-str="titleTwitter"></div>
+          <div id="social-twitter"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="social" data-formats="csv,json,xlsx,md"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „HTTP” (F-HTTP-01, F-HTTP-02) -->
+    <section id="view-http" class="ion-view" role="tabpanel">
+      <div class="ion-card">
+        <div class="ion-card-head">
+          <div class="ion-card-title" data-str="httpTitle"></div>
+          <button id="btn-http-check" class="ion-btn" type="button" data-str="btnHttpCheck"></button>
+        </div>
+        <p class="ion-muted" data-str="httpHint"></p>
+        <div id="http-status" class="ion-muted" role="status"></div>
+      </div>
+      <!-- v0.6.0: tryb zaawansowany (webRequest) — pełny łańcuch przekierowań nawigacji (F-HTTP-03) -->
+      <div class="ion-card" id="adv-card">
+        <div class="ion-card-head">
+          <div class="ion-card-title" data-str="advTitle" data-gloss="adv"></div>
+          <span class="ion-badge warn" data-str="advBadgeLabel"></span>
+        </div>
+        <div id="adv-off">
+          <p id="adv-off-text" class="ion-muted"></p>
+          <button id="btn-adv-options" class="ion-btn secondary" type="button" data-str="btnAdvOptions"></button>
+        </div>
+        <div id="adv-on" class="ion-hidden">
+          <p class="ion-muted" data-str="advOnHint"></p>
+          <p id="adv-summary" class="ion-wrap-anywhere"></p>
+          <div id="adv-findings"></div>
+          <div id="adv-hops"></div>
+          <div class="ion-actions">
+            <button id="btn-adv-refresh" class="ion-btn secondary" type="button" data-str="btnAdvRefresh"></button>
+          </div>
+          <div id="adv-export" class="ion-actions ion-export-bar" data-export-bar="hops"></div>
+        </div>
+      </div>
+      <p id="http-placeholder" class="ion-muted" data-str="httpPlaceholder"></p>
+      <div id="http-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="httpDocTitle" data-gloss="refetch"></div>
+          <dl id="http-doc" class="ion-dl ion-wrap-anywhere"></dl>
+          <div id="http-findings"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="httpRedirectsTitle"></div>
+          <div id="http-redirects" class="ion-wrap-anywhere"></div>
+          <p class="ion-muted" data-str="httpChainHint"></p>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="httpHeadersTitle"></div>
+          <div id="http-cdn" class="ion-chips"></div>
+          <div id="http-headers"></div>
+          <p class="ion-muted" data-str="httpSetCookieNote"></p>
+          <div class="ion-actions ion-export-bar" data-export-bar="headers"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Indeksacja” (F-OVR-02, F-IDX-01, 03, 04, 05, 06, F-HTTP-04) -->
+    <section id="view-indexing" class="ion-view" role="tabpanel">
+      <p id="indexing-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="indexing-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="idxVerdictTitle"></div>
+            <button id="btn-idx-check" class="ion-btn" type="button" data-str="btnHttpCheck"></button>
+          </div>
+          <p id="idx-partial" class="ion-muted ion-hidden" data-str="idxPartial"></p>
+          <div id="idx-status" class="ion-muted" role="status"></div>
+          <div id="idx-verdicts"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="indexing" data-formats="csv,json,xlsx,md"></div>
+        </div>
+        <div id="idx-permission-card" class="ion-banner warn ion-hidden">
+          <div class="ion-banner-text"><span id="idx-permission-text"></span>
+            <p class="ion-muted" data-str="permHint"></p></div>
+          <div class="ion-banner-actions"><button id="btn-idx-allow" class="ion-btn" type="button" data-str="btnAllow"></button></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="idxDirectivesTitle" data-gloss="noindex"></div>
+          <div id="idx-directives"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="idxCanonicalTitle" data-gloss="canonical"></div>
+          <div id="idx-canonical"></div>
+          <div id="idx-canonical-findings"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="hreflangTitle" data-gloss="hreflang"></div>
+          <p class="ion-muted" data-str="hreflangHint"></p>
+          <div id="idx-hreflang"></div>
+          <div id="idx-hreflang-findings"></div>
+          <div class="ion-actions">
+            <button id="btn-hreflang-check" class="ion-btn secondary ion-hidden" type="button" data-str="btnHreflangCheck"></button>
+          </div>
+          <div id="hreflang-status" class="ion-muted" role="status"></div>
+          <div id="hreflang-permission" class="ion-banner warn ion-hidden">
+            <div class="ion-banner-text"><span id="hreflang-permission-text"></span>
+              <p class="ion-muted" data-str="permHint"></p></div>
+            <div class="ion-banner-actions"><button id="btn-hreflang-allow" class="ion-btn" type="button" data-str="btnAllowAndCheck"></button></div>
+          </div>
+          <div id="idx-hreflang-return"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="idxRobotsTitle"></div>
+          <div id="idx-robots"></div>
+          <div id="idx-robots-tester" class="ion-hidden">
+            <div class="ion-actions">
+              <input id="robots-test-path" type="search" data-str-placeholder="robotsTestPlaceholder" data-str-aria-label="robotsTestPlaceholder" />
+              <select id="robots-test-bot" data-str-aria-label="ariaBot"></select>
+              <button id="btn-robots-test" class="ion-btn secondary" type="button" data-str="btnRobotsTest"></button>
+            </div>
+            <div id="robots-test-result" class="ion-muted ion-wrap-anywhere" role="status"></div>
+          </div>
+          <details id="idx-robots-raw-wrap" class="ion-raw ion-hidden"><summary data-str="robotsRawSummary"></summary><pre id="idx-robots-raw"></pre></details>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="idxSitemapTitle"></div>
+          <p class="ion-muted" data-str="sitemapHint"></p>
+          <button id="btn-sitemap-check" class="ion-btn secondary" type="button" data-str="btnSitemapCheck"></button>
+          <div id="idx-sitemap-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
+          <div id="idx-sitemap" class="ion-wrap-anywhere"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="idxGeoTitle"></div>
+          <div id="idx-geo"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="idxUrlTitle"></div>
+          <div id="idx-url"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Treść” (F-CNT-01, 02, 07, 08, F-PCK-06) -->
+    <section id="view-content" class="ion-view" role="tabpanel">
+      <p id="content-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="content-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="contentTitle"></div>
+            <select id="content-scope" data-str-aria-label="ariaScope">
+              <option value="page" data-str="scopePage"></option>
+              <option value="main" data-str="scopeMain"></option>
+              <option value="element" data-str="scopeElement"></option>
+            </select>
+          </div>
+          <div id="content-status" class="ion-muted" role="status"></div>
+          <dl id="content-stats" class="ion-dl ion-wrap-anywhere"></dl>
+          <p class="ion-muted" data-str="contentStatsHint"></p>
+          <div class="ion-card-title" data-str="hiddenTitle"></div>
+          <div id="content-hidden" class="ion-wrap-anywhere"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="ngramsTitle"></div>
+          <p class="ion-muted" data-str="ngramsHint"></p>
+          <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
+          <div id="ngram-widget"></div>
+          <div id="ngram-status" class="ion-muted" role="status"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="ngrams"></div>
+        </div>
+        <!-- v1.4.0: encje heurystycznie (F-CNT-06, D-140) -->
+        <div class="ion-card" id="ent-card">
+          <div class="ion-card-title" data-str="entTitle"></div>
+          <p class="ion-muted" data-str="entHint"></p>
+          <div id="ent-summary" class="ion-muted ion-wrap-anywhere"></div>
+          <div id="ent-findings"></div>
+          <div id="ent-table"></div>
+          <div id="ent-status" class="ion-muted" role="status"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="entities"></div>
+        </div>
+        <!-- v1.4.0: TF-IDF vs konkurencja (F-CNT-04, D-141) -->
+        <div class="ion-card" id="tfidf-card">
+          <div class="ion-card-title" data-str="tfidfTitle"></div>
+          <p class="ion-muted" data-str="tfidfHint"></p>
+          <label class="ion-block-label" for="tfidf-input" data-str="tfidfInputLabel"></label>
+          <textarea id="tfidf-input" class="ion-textarea" rows="4" data-str-placeholder="tfidfPlaceholder"></textarea>
+          <div class="ion-actions">
+            <button id="btn-tfidf-run" class="ion-btn" type="button" data-str="btnTfidfRun"></button>
+            <button id="btn-tfidf-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllow"></button>
+          </div>
+          <div id="tfidf-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
+          <div id="tfidf-docs" class="ion-wrap-anywhere"></div>
+          <div id="tfidf-output" class="ion-hidden">
+            <div class="ion-actions">
+              <label class="ion-inline"><span data-str="tfidfViewLabel"></span>
+                <select id="tfidf-view">
+                  <option value="gaps" data-str="tfidfViewGaps"></option>
+                  <option value="all" data-str="tfidfViewAll"></option>
+                  <option value="mine" data-str="tfidfViewMine"></option>
+                </select></label>
+            </div>
+            <div id="tfidf-table"></div>
+            <div class="ion-actions ion-export-bar" data-export-bar="tfidf"></div>
+          </div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="mdTitle"></div>
+          <p class="ion-muted" data-str="mdHint"></p>
+          <div class="ion-actions">
+            <button id="btn-md-copy" class="ion-btn" type="button" data-str="btnMdCopy"></button>
+            <button id="btn-md-download" class="ion-btn secondary" type="button" data-str="btnMdDownload"></button>
+          </div>
+          <div id="md-status" class="ion-muted" role="status"></div>
+          <pre id="md-preview" class="ion-md-preview ion-hidden"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „SSR vs CSR” (v0.2.0: F-SSR-01…04, 06, 07, 08, 10, F-SSR-09 częściowo) -->
+    <section id="view-render" class="ion-view" role="tabpanel">
+      <p id="render-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="render-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="ssrTitle" data-gloss="ssr"></div>
+            <button id="btn-ssr-run" class="ion-btn" type="button" data-str="btnSsrRun"></button>
+          </div>
+          <p class="ion-muted" data-str="ssrIntro"></p>
+          <div class="ion-actions">
+            <label class="ion-inline"><span data-str="ssrVariantLabel"></span>
+              <select id="ssr-variant">
+                <option value="user" data-str="ssrVariantUser"></option>
+                <option value="bot" data-str="ssrVariantBot"></option>
+              </select></label>
+            <label class="ion-inline"><span data-str="ssrUaLabel"></span>
+              <select id="ssr-ua">
+                <option value="browser" data-str="ssrUaBrowser"></option>
+                <option value="googlebot" data-str="ssrUaGooglebot"></option>
+                <option value="googlebot-desktop" data-str="ssrUaGooglebotDesktop"></option>
+                <option value="bingbot" data-str="ssrUaBingbot"></option>
+                <option value="gptbot" data-str="ssrUaGptbot"></option>
+              </select></label>
+            <button id="btn-ssr-second" class="ion-btn secondary" type="button" data-str="btnSsrSecond"></button>
+            <button id="btn-ssr-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllow"></button>
+            <button id="btn-ssr-ua-allow" class="ion-btn ion-hidden" type="button" data-str="btnSsrUaAllow"></button>
+            <button id="btn-ssr-ua-restart" class="ion-btn secondary ion-hidden" type="button" data-str="btnAdvRestart"></button>
+          </div>
+          <p id="ssr-second-note" class="ion-muted"></p>
+          <div id="ssr-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
+        </div>
+        <div id="ssr-output" class="ion-hidden">
+          <!-- v1.0.1 (MS-01): „Wynik niewiarygodny” (strona-wyzwanie WAF, błąd HTTP, inny status) -->
+          <div id="ssr-unreliable" class="ion-card ion-unreliable ion-hidden" role="alert"></div>
+          <div class="ion-card ion-ssr-source-card">
+            <div class="ion-card-title" data-str="ssrSourceTitle" data-gloss="refetch"></div>
+            <dl id="ssr-source" class="ion-dl ion-wrap-anywhere"></dl>
+            <div id="ssr-warnings"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="ssrSummaryTitle"></div>
+            <p id="ssr-scope-note" class="ion-muted"></p>
+            <div id="ssr-chips" class="ion-chips"></div>
+            <div id="ssr-metrics"></div>
+            <div id="ssr-kinds"></div>
+            <div id="ssr-legend" class="ion-legend"></div>
+            <div class="ion-actions">
+              <label class="ion-inline"><span data-str="hlLabel"></span> <select id="ssr-hl-filter"></select></label>
+              <button id="btn-ssr-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
+            </div>
+            <div id="ssr-hl-status" class="ion-muted" role="status"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="botTitle" data-gloss="csr"></div>
+            <div id="ssr-bot"></div>
+            <div class="ion-actions">
+              <button id="btn-bot-copy-md" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown"></button>
+              <button id="btn-bot-md" class="ion-btn secondary" type="button" data-str="btnMdDownload"></button>
+            </div>
+            <div id="bot-status" class="ion-muted" role="status"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="ssrItemsTitle"></div>
+            <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
+            <div class="ion-actions">
+              <select id="ssr-filter-origin" data-str-aria-label="ariaOrigin"></select>
+              <select id="ssr-filter-kind" data-str-aria-label="ariaKind"></select>
+              <input id="ssr-search" type="search" data-str-placeholder="searchPlaceholder" data-str-aria-label="searchPlaceholder" />
+            </div>
+            <div id="ssr-count" class="ion-muted"></div>
+            <div id="ssr-table"></div>
+            <div class="ion-actions ion-export-bar" data-export-bar="ssr"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="ssrFrameworkTitle" data-gloss="hydration"></div>
+            <div id="ssr-framework"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="ssrDiffTitle"></div>
+            <p class="ion-muted" data-str="ssrDiffHint"></p>
+            <div id="ssr-diff-status" class="ion-muted" role="status"></div>
+            <div id="ssr-diff" class="ion-diff ion-wrap-anywhere"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="ssrSourceViewTitle"></div>
+            <p class="ion-muted" data-str="ssrSourceViewHint"></p>
+            <div class="ion-actions">
+              <button id="btn-ssr-source" class="ion-btn secondary" type="button" data-str="btnSsrSource"></button>
+              <input id="ssr-source-find" type="search" data-str-placeholder="ssrFindPlaceholder" data-str-aria-label="ssrFindPlaceholder" />
+              <button id="btn-ssr-find" class="ion-btn secondary" type="button" data-str="btnSsrFind"></button>
+            </div>
+            <div id="ssr-source-status" class="ion-muted" role="status"></div>
+            <div id="ssr-source-view"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="ssrSandboxTitle"></div>
+            <p class="ion-muted" data-str="ssrSandboxHint"></p>
+            <button id="btn-ssr-sandbox" class="ion-btn secondary" type="button" data-str="btnSsrSandbox"></button>
+            <div id="ssr-sandbox" class="ion-sandbox-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Mapa AJAX” (v0.3.0: F-NET-01…06, F-SSR-05) -->
+    <section id="view-network" class="ion-view" role="tabpanel">
+      <p id="network-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="network-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="netTitle"></div>
+            <button id="btn-net-analyze" class="ion-btn" type="button" data-str="btnNetAnalyze"></button>
+          </div>
+          <p class="ion-muted" data-str="netIntro"></p>
+          <div class="ion-actions">
+            <button id="btn-net-live" class="ion-btn secondary" type="button" data-str="btnNetLive"></button>
+            <button id="btn-net-record" class="ion-btn secondary" type="button" data-str="btnNetRecord"></button>
+            <button id="btn-net-stop" class="ion-btn danger ion-hidden" type="button" data-str="btnNetStop"></button>
+          </div>
+          <p class="ion-muted" data-str="netRecordHint"></p>
+          <label class="ion-www-row"><input type="checkbox" id="net-no-hooks" /> <span data-str="netNoHooks"></span></label>
+          <label class="ion-www-row"><input type="checkbox" id="net-save-bodies" /> <span data-str="netSaveBodies"></span></label>
+          <div id="net-live-state" class="ion-muted" role="status"></div>
+          <div id="net-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
+        </div>
+        <div id="net-output" class="ion-hidden">
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="netSummaryTitle"></div>
+            <div id="net-summary"></div>
+            <div id="net-reconstruct-box" class="ion-hidden">
+              <p class="ion-muted" data-str="netReconstructIntro"></p>
+              <ul id="net-reconstruct-list" class="ion-list-small"></ul>
+              <div class="ion-actions">
+                <button id="btn-net-reconstruct" class="ion-btn secondary" type="button"></button>
+                <button id="btn-net-allow-origins" class="ion-btn ion-hidden" type="button" data-str="btnAllowDomains"></button>
+              </div>
+            </div>
+            <p id="net-stored-note" class="ion-muted"></p>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="netRequestsTitle"></div>
+            <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
+            <div class="ion-actions">
+              <select id="net-filter-kind" data-str-aria-label="ariaKind"></select>
+              <label class="ion-inline"><input type="checkbox" id="net-only-used" /> <span data-str="netOnlyUsed"></span></label>
+              <input id="net-search" type="search" data-str-placeholder="searchPlaceholder" data-str-aria-label="searchPlaceholder" />
+            </div>
+            <div id="net-count" class="ion-muted"></div>
+            <div id="net-table"></div>
+            <div id="net-detail" class="ion-net-detail ion-hidden"></div>
+            <div id="net-hl-status" class="ion-muted" role="status"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="netMapTitle"></div>
+            <div class="ion-actions">
+              <label class="ion-inline"><span data-str="netMapFilterLabel"></span> <select id="net-map-filter"></select></label>
+            </div>
+            <div id="net-map-count" class="ion-muted"></div>
+            <div id="net-map-table"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="netTimelineTitle"></div>
+            <div id="net-timeline"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="netExportTitle"></div>
+            <p class="ion-finding warning" data-str="netExportWarning"></p>
+            <label class="ion-www-row"><input type="checkbox" id="net-export-bodies" /> <span data-str="netExportBodies"></span></label>
+            <div class="ion-actions ion-export-bar" data-export-bar="network"></div>
+            <div class="ion-actions ion-export-bar" data-export-bar="netmap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Wydajność” (v0.4.0: F-CWV-01…04) -->
+    <section id="view-perf" class="ion-view" role="tabpanel">
+      <p id="perf-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="perf-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="perfTitle" data-gloss="cwv"></div>
+            <button id="btn-perf-measure" class="ion-btn" type="button" data-str="btnPerfMeasure"></button>
+          </div>
+          <p class="ion-muted" data-str="perfIntro"></p>
+          <div id="perf-status" class="ion-muted" role="status"></div>
+          <div id="perf-output" class="ion-hidden">
+            <div id="perf-metrics"></div>
+            <div id="perf-findings"></div>
+            <div class="ion-actions">
+              <button id="btn-perf-lcp" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnPerfLcp"></button>
+              <button id="btn-perf-cls" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnPerfCls"></button>
+            </div>
+            <div id="perf-hl-status" class="ion-muted" role="status"></div>
+            <div class="ion-actions ion-export-bar" data-export-bar="perf"></div>
+            <div class="ion-card-title" data-str="perfResourcesTitle"></div>
+            <div id="perf-res-chips" class="ion-chips"></div>
+            <div id="perf-res-types"></div>
+            <div class="ion-card-title" data-str="perfBlockingTitle"></div>
+            <div id="perf-blocking"></div>
+            <div class="ion-card-title" data-str="perfThirdTitle"></div>
+            <div id="perf-third"></div>
+            <div class="ion-card-title" data-str="perfLargestTitle"></div>
+            <div id="perf-largest"></div>
+            <p class="ion-muted" data-str="perfTaoNote"></p>
+            <div class="ion-actions ion-export-bar" data-export-bar="resources"></div>
+          </div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="perfExternalTitle"></div>
+          <p class="ion-muted" data-str="perfExternalHint"></p>
+          <a id="perf-psi" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnPsi"></a>
+          <a id="perf-crux" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnCruxVis" data-str-title="cruxVisHint"></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Zasoby” (v1.1.0: F-RES-01…05, eksport HAR-lite F-HAR-05) -->
+    <section id="view-resources" class="ion-view" role="tabpanel">
+      <p id="resources-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="resources-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="resTitle"></div>
+            <button id="btn-res-scan" class="ion-btn" type="button" data-str="btnResScan"></button>
+          </div>
+          <p class="ion-muted" data-str="resIntro"></p>
+          <div id="res-status" class="ion-muted" role="status"></div>
+          <div id="res-output" class="ion-hidden">
+            <div id="res-chips" class="ion-chips"></div>
+            <div id="res-findings"></div>
+            <div class="ion-card-title" data-str="resByTypeTitle"></div>
+            <div id="res-types"></div>
+            <div class="ion-card-title" data-str="resPartyTitle"></div>
+            <p id="res-party" class="ion-muted"></p>
+            <div id="res-domains"></div>
+            <p id="res-list-note" class="ion-muted"></p>
+            <div class="ion-card-title" data-str="resBudgetsTitle"></div>
+            <div id="res-budgets"></div>
+            <p class="ion-muted" data-str="resBudgetsHint"></p>
+            <div class="ion-card-title" data-str="resIssuesTitle"></div>
+            <div id="res-issues"></div>
+            <div class="ion-card-title" data-str="resWaterfallTitle"></div>
+            <p class="ion-muted" data-str="resWaterfallHint"></p>
+            <div id="res-waterfall" class="ion-waterfall"></div>
+            <p class="ion-muted" data-str="perfTaoNote"></p>
+          </div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="resExportTitle"></div>
+          <p class="ion-muted" data-str="resExportHint"></p>
+          <div class="ion-actions ion-export-bar" data-export-bar="requests"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="resReport" data-formats="md,json"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Cache” (v1.1.0: F-CCH-02…06) -->
+    <section id="view-cache" class="ion-view" role="tabpanel">
+      <p id="cache-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="cache-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="cacheTitle"></div>
+            <button id="btn-cache-scan" class="ion-btn secondary" type="button" data-str="btnCacheScan"></button>
+          </div>
+          <p class="ion-muted" data-str="cacheIntro"></p>
+          <div id="cache-status" class="ion-muted" role="status"></div>
+          <div id="cache-chips" class="ion-chips"></div>
+          <div class="ion-actions">
+            <button id="btn-cache-headers" class="ion-btn" type="button" data-str="btnCacheHeaders"></button>
+            <button id="btn-cache-wr" class="ion-btn secondary" type="button" data-str="btnCacheWr"></button>
+          </div>
+          <p class="ion-muted" data-str="cacheHeadersHint"></p>
+          <p class="ion-muted" data-str="cacheWrHint"></p>
+          <div id="cache-headers-status" class="ion-muted" role="status"></div>
+          <div id="cache-findings"></div>
+          <div id="cache-table"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="cache"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="cacheClearTitle"></div>
+          <p class="ion-muted" data-str="cacheClearIntro"></p>
+          <div class="ion-actions">
+            <button id="btn-cache-reload" class="ion-btn secondary" type="button" data-str="btnCacheReload"></button>
+          </div>
+          <div id="cache-perm" class="ion-banner warn ion-hidden">
+            <div class="ion-banner-text"><span data-str="cachePermText"></span>
+              <p class="ion-muted" data-str="cachePermHint"></p></div>
+            <div class="ion-banner-actions"><button id="btn-cache-perm" class="ion-btn" type="button" data-str="btnCachePerm"></button></div>
+          </div>
+          <fieldset id="cache-clear-opts" class="ion-fieldset">
+            <legend data-str="cacheClearWhat"></legend>
+          </fieldset>
+          <div class="ion-actions">
+            <button id="btn-cache-clear" class="ion-btn danger" type="button" data-str="btnCacheClear"></button>
+          </div>
+          <div id="cache-confirm"></div>
+          <div id="cache-clear-status" class="ion-muted" role="status"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="swTitle"></div>
+            <button id="btn-cache-sw" class="ion-btn secondary" type="button" data-str="btnSwRead"></button>
+          </div>
+          <p class="ion-muted" data-str="swIntro"></p>
+          <div id="cache-sw"></div>
+          <div id="cache-sw-confirm"></div>
+          <div id="cache-sw-status" class="ion-muted" role="status"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="cwTitle"></div>
+            <button id="btn-cache-cw" class="ion-btn secondary" type="button" data-str="btnColdWarm"></button>
+          </div>
+          <p class="ion-muted" data-str="cwIntro"></p>
+          <div id="cache-cw-confirm"></div>
+          <div id="cache-cw-status" class="ion-muted" role="status"></div>
+          <div id="cache-cw"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Ciasteczka” (v1.1.0: F-CKI-01…05) -->
+    <section id="view-cookies" class="ion-view" role="tabpanel">
+      <p id="cookies-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="cookies-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="ckiTitle"></div>
+            <button id="btn-cki-read" class="ion-btn secondary" type="button" data-str="btnCkiRead"></button>
+          </div>
+          <div id="cki-perm" class="ion-banner warn ion-hidden">
+            <div class="ion-banner-text"><span data-str="ckiPermText"></span>
+              <p class="ion-muted" data-str="ckiPermHint"></p></div>
+            <div class="ion-banner-actions"><button id="btn-cki-perm" class="ion-btn" type="button" data-str="btnCkiPerm"></button></div>
+          </div>
+          <p id="cki-mode" class="ion-muted"></p>
+          <div id="cki-status" class="ion-muted" role="status"></div>
+          <div id="cki-chips" class="ion-chips"></div>
+          <div id="cki-findings"></div>
+          <div class="ion-actions">
+            <label class="ion-inline"><span data-str="ckiFilter"></span> <select id="cki-filter"></select></label>
+            <button id="btn-cki-add" class="ion-btn secondary ion-btn-small" type="button" data-str="btnCkiAdd"></button>
+          </div>
+          <div id="cki-table"></div>
+          <div id="cki-form" class="ion-cki-form ion-hidden"></div>
+          <p id="cki-list-note" class="ion-muted"></p>
+          <div class="ion-actions ion-export-bar" data-export-bar="cookies"></div>
+          <p class="ion-muted" data-str="ckiExportNoValues"></p>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="ckiManageTitle"></div>
+          <p class="ion-muted" data-str="ckiManageIntro"></p>
+          <div class="ion-actions">
+            <button id="btn-cki-clear" class="ion-btn danger" type="button" data-str="btnCkiClear"></button>
+          </div>
+          <div id="cki-confirm"></div>
+          <div id="cki-undo" class="ion-banner info ion-hidden" role="status">
+            <div class="ion-banner-text"><span id="cki-undo-text"></span>
+              <p class="ion-muted" data-str="ckiUndoHint"></p></div>
+            <div class="ion-banner-actions">
+              <button id="btn-cki-undo" class="ion-btn" type="button" data-str="btnCkiUndo"></button>
+              <button id="btn-cki-undo-drop" class="ion-btn secondary" type="button" data-str="btnCkiUndoDrop"></button>
+            </div>
+          </div>
+          <div class="ion-card-title" data-str="ckiJsonTitle"></div>
+          <p class="ion-muted" data-str="ckiJsonWarn"></p>
+          <div class="ion-actions">
+            <button id="btn-cki-export" class="ion-btn secondary" type="button" data-str="btnCkiExport"></button>
+            <input id="cki-import-file" type="file" accept=".json,application/json" data-str-aria-label="ckiImportFile" />
+          </div>
+          <div id="cki-import-confirm"></div>
+          <div id="cki-manage-status" class="ion-muted" role="status"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="cleanTitle"></div>
+            <button id="btn-clean-run" class="ion-btn secondary" type="button" data-str="btnCleanRun"></button>
+          </div>
+          <p class="ion-muted" data-str="cleanIntro"></p>
+          <div id="clean-confirm"></div>
+          <div id="clean-status" class="ion-muted" role="status"></div>
+          <div id="clean-compare"></div>
+          <div class="ion-actions">
+            <button id="btn-clean-restore" class="ion-btn ion-hidden" type="button" data-str="btnCleanRestore"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Widok „SERP” (v1.4.0: F-SERP-01/02, D-142) -->
+    <section id="view-serp" class="ion-view" role="tabpanel">
+      <div class="ion-card">
+        <div class="ion-card-head">
+          <div class="ion-card-title" data-str="serpViewTitle"></div>
+          <button id="btn-serp-scan" class="ion-btn" type="button" data-str="btnSerpScan"></button>
+        </div>
+        <p class="ion-muted" data-str="serpIntro"></p>
+        <div id="serp-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
+      </div>
+      <div id="serp-output" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="serpOrganicTitle"></div>
+          <div id="serp-summary" class="ion-muted ion-wrap-anywhere"></div>
+          <div class="ion-actions">
+            <button id="btn-serp-numbers" class="ion-btn secondary" type="button" data-str="btnSerpNumbers"></button>
+            <label class="ion-inline"><span data-str="serpTopLabel"></span>
+              <select id="serp-top">
+                <option value="3">3</option>
+                <option value="5">5</option>
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="100" data-str="serpTopAll"></option>
+              </select></label>
+            <button id="btn-serp-to-batch" class="ion-btn secondary" type="button" data-str="btnSerpToBatch"></button>
+            <button id="btn-serp-to-tfidf" class="ion-btn secondary" type="button" data-str="btnSerpToTfidf"></button>
+          </div>
+          <div id="serp-action-status" class="ion-muted" role="status"></div>
+          <div id="serp-table"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="serp"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="serpPaaTitle"></div>
+          <ul id="serp-paa" class="ion-plain-list ion-wrap-anywhere"></ul>
+          <div class="ion-card-title" data-str="serpRelatedTitle"></div>
+          <ul id="serp-related" class="ion-plain-list ion-wrap-anywhere"></ul>
+          <div class="ion-card-title" data-str="serpAioTitle"></div>
+          <div id="serp-aio" class="ion-wrap-anywhere"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="serpFeatures"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Lista URL” (v0.4.0: F-HTTP-05, podstawa F-CRL-01) -->
+    <section id="view-batch" class="ion-view" role="tabpanel">
+      <div class="ion-card">
+        <div class="ion-card-title" data-str="batchTitle"></div>
+        <p class="ion-muted" data-str="batchIntro"></p>
+        <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
+        <textarea id="batch-input" class="ion-textarea" rows="6" spellcheck="false" data-str-placeholder="batchPlaceholder" data-str-aria-label="batchPlaceholder"></textarea>
+        <div class="ion-actions">
+          <input id="batch-file" type="file" accept=".txt,.csv,text/plain,text/csv" data-str-aria-label="ariaFile" />
+          <button id="btn-batch-parse" class="ion-btn secondary" type="button" data-str="btnBatchParse"></button>
+        </div>
+        <div id="batch-parse-info" class="ion-muted ion-wrap-anywhere" role="status"></div>
+        <ul id="batch-rejected" class="ion-list-small"></ul>
+        <div id="batch-permission" class="ion-banner warn ion-hidden">
+          <div class="ion-banner-text"><span id="batch-permission-text"></span>
+            <p class="ion-muted" data-str="permHint"></p></div>
+          <div class="ion-banner-actions"><button id="btn-batch-allow" class="ion-btn" type="button" data-str="btnAllowDomains"></button></div>
+        </div>
+        <div class="ion-actions">
+          <label class="ion-inline"><span data-str="queueConcurrency"></span>
+            <select id="batch-concurrency"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+          <label class="ion-inline"><span data-str="queueDelay"></span>
+            <select id="batch-delay"><option value="0">0</option><option value="250">250</option><option value="500" selected>500</option><option value="1000">1000</option><option value="2000">2000</option></select></label>
+        </div>
+        <div class="ion-actions">
+          <button id="btn-batch-start" class="ion-btn" type="button" data-str="btnBatchStart"></button>
+          <button id="btn-batch-pause" class="ion-btn secondary ion-hidden" type="button" data-str="btnPause"></button>
+          <button id="btn-batch-resume" class="ion-btn secondary ion-hidden" type="button" data-str="btnResume"></button>
+          <button id="btn-batch-stop" class="ion-btn danger ion-hidden" type="button" data-str="btnStop"></button>
+          <button id="btn-batch-retry" class="ion-btn secondary ion-hidden" type="button" data-str="btnBatchRetry"></button>
+        </div>
+        <div id="batch-progress" class="ion-muted" role="status"></div>
+        <p class="ion-muted" data-str="batchPrivacy"></p>
+      </div>
+      <div id="batch-results-card" class="ion-card ion-hidden">
+        <div class="ion-card-title" data-str="batchResultsTitle"></div>
+        <div id="batch-chips" class="ion-chips"></div>
+        <div class="ion-actions">
+          <select id="batch-filter" data-str-aria-label="ariaFilter">
+            <option value="all" data-str="filterAll"></option>
+            <option value="problems" data-str="batchFilterProblems"></option>
+            <option value="errors" data-str="batchFilterErrors"></option>
+            <option value="redirect" data-str="bvRedirect"></option>
+            <option value="noindex" data-str="batchFilterNoindex"></option>
+          </select>
+        </div>
+        <div id="batch-table"></div>
+        <div class="ion-actions ion-export-bar" data-export-bar="batch"></div>
+      </div>
+    </section>
+
+    <!-- v1.2.0: HAR 1.2 — nagranie, redakcja, import, porównanie (F-HAR-01…04) -->
+    <section id="view-har" class="ion-view" role="tabpanel">
+      <div class="ion-card">
+        <div class="ion-card-title" data-str="harTitle"></div>
+        <p class="ion-muted" data-str="harIntro"></p>
+        <p id="har-mode" class="ion-muted" role="status"></p>
+        <div class="ion-actions">
+          <button id="btn-har-record" class="ion-btn" type="button" data-str="btnHarRecord"></button>
+        </div>
+        <p class="ion-muted" data-str="harRecordHint"></p>
+        <div id="har-status" class="ion-muted" role="status"></div>
+      </div>
+      <div class="ion-card">
+        <div class="ion-card-title" data-str="harImportTitle"></div>
+        <p class="ion-muted" data-str="harImportIntro"></p>
+        <div class="ion-actions">
+          <input id="har-file" type="file" accept=".har,.json,application/json" data-str-aria-label="btnHarImport" />
+        </div>
+        <div id="har-import-status" class="ion-muted" role="status"></div>
+      </div>
+      <div id="har-items-card" class="ion-card ion-hidden">
+        <div class="ion-card-title" data-str="harItemsTitle"></div>
+        <ul id="har-items" class="ion-plain-list"></ul>
+      </div>
+      <div id="har-output" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="harExportTitle"></div>
+          <p id="har-limited" class="ion-banner warn ion-hidden" data-str="harLimitedBanner"></p>
+          <label class="ion-www-row"><input id="har-redact" type="checkbox" checked /> <span data-str="harRedact"></span></label>
+          <p class="ion-muted" data-str="harRedactWarn"></p>
+          <div id="har-preview"></div>
+          <div class="ion-actions">
+            <button id="btn-har-save" class="ion-btn" type="button" data-str="btnHarSave"></button>
+          </div>
+          <div id="har-confirm"></div>
+          <div id="har-save-status" class="ion-muted" role="status"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="harAnalysisTitle"></div>
+          <p id="har-summary" class="ion-muted ion-wrap-anywhere"></p>
+          <label id="har-page-row" class="ion-www-row ion-hidden"><span data-str="harPage"></span> <select id="har-page"></select></label>
+          <div id="har-chips" class="ion-chips"></div>
+          <div id="har-findings"></div>
+          <div class="ion-card-title" data-str="resByTypeTitle"></div>
+          <div id="har-types"></div>
+          <div class="ion-card-title" data-str="resPartyTitle"></div>
+          <p id="har-party" class="ion-muted"></p>
+          <div id="har-domains"></div>
+          <p id="har-list-note" class="ion-muted"></p>
+          <div class="ion-card-title" data-str="resWaterfallTitle"></div>
+          <div id="har-waterfall" class="ion-waterfall"></div>
+          <div class="ion-card-title" data-str="harCacheTitle"></div>
+          <div id="har-cache-findings"></div>
+          <div id="har-cache"></div>
+          <div class="ion-card-title" data-str="harCookiesTitle"></div>
+          <p class="ion-muted" data-str="harCookiesHint"></p>
+          <div id="har-cookies-findings"></div>
+          <div id="har-cookies"></div>
+          <div class="ion-card-title" data-str="harEntriesTitle"></div>
+          <div id="har-entries"></div>
+          <div class="ion-actions ion-export-bar" data-export-bar="harEntries" data-formats="csv,xlsx"></div>
+        </div>
+      </div>
+      <div id="har-compare-card" class="ion-card ion-hidden">
+        <div class="ion-card-title" data-str="harCompareTitle"></div>
+        <p class="ion-muted" data-str="harCompareIntro"></p>
+        <div class="ion-actions">
+          <label class="ion-www-row"><span data-str="harCompareA"></span> <select id="har-cmp-a"></select></label>
+          <label class="ion-www-row"><span data-str="harCompareB"></span> <select id="har-cmp-b"></select></label>
+          <button id="btn-har-compare" class="ion-btn secondary" type="button" data-str="btnHarCompare"></button>
+        </div>
+        <div id="har-compare"></div>
+        <div id="har-compare-export" class="ion-actions ion-export-bar ion-hidden" data-export-bar="harCompare" data-formats="md,json"></div>
+      </div>
+    </section>
+
+    <!-- Prywatność / RODO: v1.2.0 część 1 (F-GDPR-01, 05–09), v1.3.0 część 2 (F-GDPR-02, 03, 04, 10) — narzędzie techniczne, nie porada prawna -->
+    <section id="view-privacy" class="ion-view" role="tabpanel">
+      <p id="privacy-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div class="ion-banner warn" role="note">
+        <div class="ion-banner-text"><strong data-str="prvDisclaimerTitle"></strong>
+          <p data-str="prvDisclaimer"></p></div>
+      </div>
+      <div id="privacy-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="prvTitle"></div>
+            <button id="btn-prv-run" class="ion-btn secondary" type="button" data-str="btnPrvRun"></button>
+          </div>
+          <p class="ion-muted" data-str="prvIntro"></p>
+          <div id="prv-status" class="ion-muted" role="status"></div>
+          <div id="prv-chips" class="ion-chips"></div>
+          <p id="prv-rules" class="ion-muted"></p>
+          <p id="prv-db" class="ion-muted"></p>
+        </div>
+        <div id="prv-output" class="ion-hidden">
+          <div id="prv-areas"></div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="prvTrackersTitle"></div>
+            <div id="prv-trackers"></div>
+          </div>
+          <div class="ion-card" id="prv-bc-card">
+            <div class="ion-card-title" data-str="prvBcTitle"></div>
+            <p class="ion-muted" data-str="prvBcIntro"></p>
+            <div id="prv-bc"></div>
+          </div>
+          <!-- v1.3.0: F-GDPR-02/03 — test zgód (użytkownik klika w banerze na stronie; wtyczka tylko zapisuje i porównuje) -->
+          <div class="ion-card" id="prv-test-card">
+            <div class="ion-card-title" data-str="tstTitle"></div>
+            <p class="ion-muted" data-str="tstIntro"></p>
+            <ol class="ion-tst-steps" id="tst-steps"></ol>
+            <p class="ion-muted" data-str="tstStep1Hint"></p>
+            <div class="ion-actions">
+              <button id="btn-tst-clean" class="ion-btn" type="button" data-str="btnTstClean"></button>
+              <button id="btn-tst-before" class="ion-btn secondary" type="button" data-str="btnTstBefore"></button>
+            </div>
+            <p id="tst-need-cookies" class="ion-muted ion-hidden" data-str="tstNeedCookiesHint"></p>
+            <p class="ion-muted" data-str="tstStep2Hint"></p>
+            <div class="ion-actions">
+              <button id="btn-tst-reject" class="ion-btn secondary" type="button" data-str="btnTstReject" disabled></button>
+              <button id="btn-tst-accept" class="ion-btn secondary" type="button" data-str="btnTstAccept" disabled></button>
+              <button id="btn-tst-reset" class="ion-btn secondary" type="button" data-str="btnTstReset" disabled></button>
+            </div>
+            <div id="tst-confirm"></div>
+            <div id="tst-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
+            <div id="tst-table"></div>
+            <div id="tst-items"></div>
+            <p class="ion-muted" data-str="tstNote"></p>
+          </div>
+          <!-- v1.3.0: F-GDPR-10 — obszary, zalecenia, raport do druku / PDF, migawki RODO -->
+          <div class="ion-card" id="prv-report-card">
+            <div class="ion-card-title" data-str="prvSummaryTitle"></div>
+            <div id="prv-summary"></div>
+            <div class="ion-subtitle" data-str="prvRecsTitle"></div>
+            <div id="prv-recs"></div>
+            <div class="ion-actions">
+              <button id="btn-prv-report-open" class="ion-btn" type="button" data-str="btnPrvReportOpen"></button>
+              <button id="btn-prv-report-html" class="ion-btn secondary" type="button" data-str="btnPrvReportHtml"></button>
+            </div>
+            <div id="prv-report-status" class="ion-muted" role="status"></div>
+            <div class="ion-subtitle" data-str="prvSnapTitle"></div>
+            <p class="ion-muted" data-str="prvSnapHint"></p>
+            <div class="ion-actions">
+              <button id="btn-prv-snap-save" class="ion-btn secondary" type="button" data-str="btnPrvSnapSave"></button>
+              <button id="btn-prv-snap-clear" class="ion-btn danger" type="button" data-str="btnPrvSnapClear"></button>
+            </div>
+            <div id="prv-snap-confirm"></div>
+            <div id="prv-snap-status" class="ion-muted" role="status"></div>
+            <div id="prv-snap-list"></div>
+            <div id="prv-snap-diff"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="prvPolicyTitle"></div>
+            <p class="ion-muted" data-str="prvPolicyHint"></p>
+            <div class="ion-actions">
+              <button id="btn-prv-policy" class="ion-btn secondary" type="button" data-str="btnPrvPolicy"></button>
+            </div>
+            <div id="prv-policy-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
+            <div id="prv-policy"></div>
+          </div>
+          <div class="ion-card">
+            <div class="ion-card-title" data-str="prvExportTitle"></div>
+            <div class="ion-actions ion-export-bar" data-export-bar="privacy" data-formats="md,json,csv"></div>
+          </div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="prvLimitsTitle"></div>
+          <ul class="ion-plain-list">
+            <li data-str="prvLimit1"></li>
+            <li data-str="prvLimit2"></li>
+            <li data-str="prvLimit3"></li>
+            <li data-str="prvLimit4"></li>
+            <li data-str="prvLimit5"></li>
+            <li data-str="prvLimit6"></li>
+            <li data-str="prvLimit7"></li>
+          </ul>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="prvRefsTitle"></div>
+          <p class="ion-muted" data-str="prvRefsHint"></p>
+          <ul id="prv-refs" class="ion-plain-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Narzędzia” (v0.5.0: F-DEV-01…03, F-DEV-05; inspiracja Web Developer) -->
+    <section id="view-tools" class="ion-view" role="tabpanel">
+      <p id="tools-placeholder" class="ion-muted" data-str="needAnalysis"></p>
+      <div id="tools-results" class="ion-hidden">
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="toolsTitle"></div>
+          <p class="ion-muted" data-str="toolsHint"></p>
+          <div class="ion-actions">
+            <button id="btn-tools-css" class="ion-btn" type="button" aria-pressed="false" data-str="btnCssOff"></button>
+          </div>
+          <p class="ion-muted" data-str="cssHint"></p>
+          <div class="ion-actions">
+            <label class="ion-inline"><span data-str="outlineLabel"></span> <select id="tools-outline-kind"></select></label>
+            <button id="btn-tools-outline" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
+          </div>
+          <div class="ion-actions">
+            <label class="ion-inline"><span data-str="zoomLabel"></span>
+              <input id="tools-zoom" type="range" min="25" max="200" step="5" value="100" /></label>
+            <span id="tools-zoom-value" class="ion-muted">100%</span>
+            <button id="btn-tools-zoom-reset" class="ion-btn secondary ion-btn-small" type="button" data-str="btnZoomReset"></button>
+          </div>
+          <div id="tools-status" class="ion-muted" role="status"></div>
+        </div>
+        <!-- v1.1.0 (F-DEV-06): „Wyłącz JS na tej karcie” (declarativeNetRequest, opt-in) -->
+        <div class="ion-card" id="jsoff-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="jsOffTitle"></div>
+            <button id="btn-jsoff" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnJsOff"></button>
+          </div>
+          <p class="ion-muted" data-str="jsOffIntro"></p>
+          <ul class="ion-list-small">
+            <li data-str="jsOffNote1"></li>
+            <li data-str="jsOffNote2"></li>
+            <li data-str="jsOffNote3"></li>
+            <li data-str="jsOffNote4"></li>
+          </ul>
+          <div id="jsoff-status" class="ion-muted" role="status"></div>
+          <button id="btn-jsoff-restart" class="ion-btn secondary ion-hidden" type="button" data-str="btnJsOffRestart"></button>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-head">
+            <div class="ion-card-title" data-str="infoTitle"></div>
+            <button id="btn-tools-info" class="ion-btn secondary" type="button" data-str="btnInfo"></button>
+          </div>
+          <div id="tools-info-out" class="ion-hidden">
+            <p id="tools-info-summary" class="ion-muted"></p>
+            <div class="ion-card-title" data-str="infoMetas"></div>
+            <div id="tools-metas"></div>
+            <div class="ion-card-title" data-str="infoLinks"></div>
+            <div id="tools-links"></div>
+            <div class="ion-card-title" data-str="infoScripts"></div>
+            <div id="tools-scripts"></div>
+            <div class="ion-card-title" data-str="infoStyles"></div>
+            <div id="tools-styles"></div>
+            <div class="ion-card-title" data-str="infoCookies"></div>
+            <p class="ion-muted" data-str="infoCookiesHint"></p>
+            <div id="tools-cookies"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zakładka „Element” — picker + karta elementu (F-PCK-01…03), PPM „Sprawdź ten link/obraz” -->
+    <section id="view-element" class="ion-view" role="tabpanel">
+      <div class="ion-card">
+        <div class="ion-card-title" data-str="pickTitle"></div>
+        <p class="ion-muted" data-str="pickHint"></p>
+        <div class="ion-field-row ion-hidden" id="frame-row">
+          <label><span data-str="frameLabel"></span> <select id="frame-select"></select></label>
+        </div>
+        <div class="ion-actions">
+          <button id="btn-pick" class="ion-btn" type="button" data-str="btnPick"></button>
+          <button id="btn-pick-cancel" class="ion-btn secondary ion-hidden" type="button" data-str="btnPickCancel"></button>
+          <button id="btn-get-selection" class="ion-btn secondary" type="button" data-str="btnGetSelection"></button>
+        </div>
+        <div id="pick-status" class="ion-muted" role="status"></div>
+      </div>
+
+      <div class="ion-card ion-hidden" id="element-card">
+        <div class="ion-card-title" data-str="elementCardTitle"></div>
+        <div class="ion-el-row">
+          <div class="ion-el-label" data-str="elTag"></div>
+          <code id="el-tag"></code>
+        </div>
+        <div class="ion-el-row">
+          <div class="ion-el-label"><span data-str="elSelector"></span>
+            <button type="button" class="ion-copy-btn" data-copy="el-selector" data-str="btnCopy"></button></div>
+          <code id="el-selector" class="ion-wrap-anywhere"></code>
+        </div>
+        <div class="ion-el-row">
+          <div class="ion-el-label"><span data-str="elXPath"></span>
+            <button type="button" class="ion-copy-btn" data-copy="el-xpath" data-str="btnCopy"></button></div>
+          <code id="el-xpath" class="ion-wrap-anywhere"></code>
+        </div>
+        <div class="ion-el-row">
+          <div class="ion-el-label"><span data-str="elText"></span>
+            <button type="button" class="ion-copy-btn" data-copy="el-text" data-str="btnCopy"></button></div>
+          <div id="el-text" class="ion-el-text ion-wrap-anywhere"></div>
+        </div>
+        <div class="ion-el-row">
+          <div class="ion-el-label" data-str="elAttrs"></div>
+          <dl id="el-attrs" class="ion-dl ion-wrap-anywhere"></dl>
+        </div>
+        <div class="ion-el-row">
+          <div class="ion-el-label" data-str="elSeo"></div>
+          <dl id="el-seo" class="ion-dl"></dl>
+        </div>
+        <div class="ion-el-row">
+          <div class="ion-el-label" data-str="elSsr"></div>
+          <div id="el-ssr"></div>
+          <button id="btn-el-ssr" class="ion-btn secondary ion-hidden" type="button" data-str="btnElSsr"></button>
+        </div>
+        <div class="ion-el-row">
+          <div class="ion-el-label" data-str="elSource"></div>
+          <div id="el-source"></div>
+          <button id="btn-el-source" class="ion-btn secondary ion-hidden" type="button" data-str="btnNetAnalyze"></button>
+        </div>
+        <p id="el-shadow-note" class="ion-muted ion-hidden" data-str="elShadowNote"></p>
+        <div class="ion-actions">
+          <button id="btn-el-scope" class="ion-btn secondary" type="button" data-str="btnElScope"></button>
+          <button id="btn-el-md" class="ion-btn secondary" type="button" data-str="btnElMd"></button>
+        </div>
+        <div id="copy-status" class="ion-muted" role="status"></div>
+      </div>
+
+      <div class="ion-card ion-hidden" id="urlcheck-card">
+        <div class="ion-card-title" id="urlcheck-title"></div>
+        <p id="urlcheck-url" class="ion-muted ion-wrap-anywhere"></p>
+        <div id="urlcheck-status" class="ion-muted" role="status"></div>
+        <dl id="urlcheck-result" class="ion-dl ion-wrap-anywhere"></dl>
+        <div class="ion-card-title" data-str="ucOnPageTitle"></div>
+        <dl id="urlcheck-onpage" class="ion-dl ion-wrap-anywhere"></dl>
+        <p id="urlcheck-trace-note" class="ion-muted ion-hidden" data-str="ucTraceNote"></p>
+        <!-- v0.6.0 (ADV): hopy „Śledź przekierowania linku” -->
+        <div id="urlcheck-chain" class="ion-hidden">
+          <div class="ion-card-title" data-str="advTraceTitle"></div>
+          <p id="urlcheck-chain-summary" class="ion-wrap-anywhere"></p>
+          <div id="urlcheck-chain-findings"></div>
+          <div id="urlcheck-hops"></div>
+          <button id="btn-urlcheck-allow-hops" class="ion-btn ion-hidden" type="button" data-str="btnAdvAllowHops"></button>
+          <div class="ion-actions ion-export-bar" data-export-bar="trace"></div>
+        </div>
+        <div class="ion-actions">
+          <button id="btn-urlcheck-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllowAndCheck"></button>
+          <button id="btn-urlcheck-again" class="ion-btn secondary" type="button" data-str="btnCheckAgain"></button>
+        </div>
+        <p class="ion-muted" data-str="ucPrivacy"></p>
+      </div>
+
+      <div class="ion-card ion-hidden" id="selection-card">
+        <div class="ion-card-title" data-str="selectionTitle"></div>
+        <div id="selection-stats" class="ion-muted"></div>
+        <div id="selection-text" class="ion-el-text ion-wrap-anywhere"></div>
+        <p id="selection-note" class="ion-muted"></p>
+        <dl id="selection-details" class="ion-dl"></dl>
+        <div id="selection-entities" class="ion-chips"></div>
+        <p id="selection-page-note" class="ion-muted"></p>
+        <div class="ion-card-title" data-str="ngramsTitle"></div>
+        <div id="selection-ngrams"></div>
+      </div>
+    </section>
+    </div>
+    </div>
+  </template>
+
+  <script src="../shared/messaging.js"></script>
+  <script src="../shared/strings.js"></script>
+  <script src="../shared/permissions.js"></script>
+  <script src="../shared/modules.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="../shared/frames.js"></script>
+  <script src="../shared/layout.js"></script>
+  <script src="../shared/icons.js"></script>
+  <script src="../shared/seo/textStats.js"></script>
+  <script src="../content/selection.js"></script>
+  <script src="../shared/seo/serpWidth.js"></script>
+  <script src="../shared/seo/meta.js"></script>
+  <script src="../shared/seo/headings.js"></script>
+  <script src="../shared/seo/links.js"></script>
+  <script src="../shared/seo/images.js"></script>
+  <script src="../shared/seo/schema.js"></script>
+  <script src="../shared/seo/social.js"></script>
+  <script src="../shared/httpRead.js"></script>
+  <script src="../shared/seo/httpHeaders.js"></script>
+  <script src="../shared/seo/rawDoc.js"></script>
+  <script src="../shared/seo/redirectChain.js"></script>
+  <script src="../shared/seo/robotsTxt.js"></script>
+  <script src="../shared/seo/bots.js"></script>
+  <script src="../shared/seo/canonical.js"></script>
+  <script src="../shared/seo/urlHygiene.js"></script>
+  <script src="../shared/seo/indexability.js"></script>
+  <script src="../shared/seo/sitemap.js"></script>
+  <script src="../shared/seo/stopwords-pl.js"></script>
+  <script src="../shared/seo/stopwords-en.js"></script>
+  <script src="../shared/seo/ngrams.js"></script>
+  <script src="../shared/seo/stemPl.js"></script>
+  <script src="../shared/seo/entities.js"></script>
+  <script src="../shared/seo/tfidf.js"></script>
+  <script src="../shared/seo/ssrMatch.js"></script>
+  <script src="../shared/seo/ssrClassify.js"></script>
+  <script src="../shared/seo/wordDiff.js"></script>
+  <script src="../shared/seo/sourceView.js"></script>
+  <script src="../shared/seo/correlate.js"></script>
+  <script src="../shared/seo/netRecords.js"></script>
+  <script src="../shared/seo/perf.js"></script>
+  <script src="../shared/seo/thirdParty.js"></script>
+  <script src="../shared/seo/resources.js"></script>
+  <script src="../shared/seo/cacheAudit.js"></script>
+  <script src="../shared/seo/cookiePatterns.js"></script>
+  <script src="../shared/seo/cookies.js"></script>
+  <script src="../shared/seo/har.js"></script>
+  <script src="../shared/seo/cmp.js"></script>
+  <script src="../shared/seo/trackers.js"></script>
+  <script src="../shared/seo/banner.js"></script>
+  <script src="../shared/seo/privacy.js"></script>
+  <script src="../shared/seo/consentTest.js"></script>
+  <script src="../shared/seo/privacyReport.js"></script>
+  <script src="../shared/seo/urlStatus.js"></script>
+  <script src="../shared/queue.js"></script>
+  <script src="../shared/urlList.js"></script>
+  <script src="../shared/seo/hreflang.js"></script>
+  <script src="../shared/seo/richResults.js"></script>
+  <script src="../shared/seo/schemaView.js"></script>
+  <script src="../shared/seo/a11y.js"></script>
+  <script src="../shared/seo/customRules.js"></script>
+  <script src="../shared/seo/auditRules.js"></script>
+  <script src="../shared/seo/audit.js"></script>
+  <script src="../shared/diff.js"></script>
+  <script src="../shared/history.js"></script>
+  <script src="../lib/readability.min.js"></script>
+  <script src="../lib/turndown.min.js"></script>
+  <script src="../lib/turndown-plugin-gfm.min.js"></script>
+  <script src="../shared/htmlToMarkdown.js"></script>
+  <script src="../lib/xlsx.full.min.js"></script>
+  <script src="../shared/export/download.js"></script>
+  <script src="../shared/export/csv.js"></script>
+  <script src="../shared/export/json.js"></script>
+  <script src="../shared/export/markdown.js"></script>
+  <script src="../shared/export/xlsx.js"></script>
+  <script src="../shared/export/reportHtml.js"></script>
+  <script src="modules/core.js"></script>
+  <script src="modules/ux.js"></script>
+  <script src="modules/launcher.js"></script>
+  <script src="modules/table.js"></script>
+  <script src="modules/overview.js"></script>
+  <script src="modules/headings.js"></script>
+  <script src="modules/links.js"></script>
+  <script src="modules/images.js"></script>
+  <script src="modules/schema.js"></script>
+  <script src="modules/schemaViews.js"></script>
+  <script src="modules/fetcher.js"></script>
+  <script src="modules/botUa.js"></script>
+  <script src="modules/http.js"></script>
+  <script src="modules/indexing.js"></script>
+  <script src="modules/content.js"></script>
+  <script src="modules/competitors.js"></script>
+  <script src="modules/render.js"></script>
+  <script src="modules/network.js"></script>
+  <script src="modules/perf.js"></script>
+  <script src="modules/linkStatus.js"></script>
+  <script src="modules/batch.js"></script>
+  <script src="modules/serp.js"></script>
+  <script src="modules/urlCheck.js"></script>
+  <script src="modules/advanced.js"></script>
+  <script src="modules/hreflang.js"></script>
+  <script src="modules/richResults.js"></script>
+  <script src="modules/audit.js"></script>
+  <script src="modules/report.js"></script>
+  <script src="modules/tools.js"></script>
+  <script src="modules/siteData.js"></script>
+  <script src="modules/resources.js"></script>
+  <script src="modules/cache.js"></script>
+  <script src="modules/cookies.js"></script>
+  <script src="modules/jsOff.js"></script>
+  <script src="modules/har.js"></script>
+  <script src="modules/privacy.js"></script>
+  <script src="modules/privacyTest.js"></script>
+  <script src="modules/exports.js"></script>
+  <script src="modules/pickStep.js"></script>
+  <script src="modules/selectionStep.js"></script>
+  <script src="modules/menuActions.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+{
+  "url": "https://przyklad.test/strona",
+  "meta": {
+    "titleCount": 2,
+    "titleChars": 9,
+    "descriptionCount": 0,
+    "canonicalStatus": "multiple",
+    "lang": null,
+    "hreflang": 0,
+    "noindex": true,
+    "findings": [
+      "title-multiple",
+      "title-short",
+      "description-missing",
+      "robots-noindex",
+      "canonical-multiple",
+      "canonical-relative",
+      "canonical-in-body",
+      "lang-missing",
+      "viewport-missing",
+      "charset-missing"
+    ]
+  },
+  "headings": {
+    "list": [
+      "H2 Nagłówek bez H1",
+      "H4 Przeskok poziomu [skip]",
+      "H3  [empty]",
+      "H3 Ukryty nagłówek [hidden]",
+      "H3 W ukrytym kontenerze [hidden]",
+      "H2  [empty,img-no-alt]"
+    ],
+    "counts": [
+      0,
+      2,
+      3,
+      1,
+      0,
+      0
+    ],
+    "findings": [
+      "h1-missing",
+      "heading-skip",
+      "heading-empty",
+      "heading-hidden",
+      "heading-img-no-alt"
+    ]
+  },
+  "frameworks": [
+    "nextjs"
+  ],
+  "links": {
+    "total": 10,
+    "internal": 6,
+    "external": 1,
+    "other": 0,
+    "uncrawlable": 6,
+    "nofollow": 0,
+    "sponsored": 0,
+    "ugc": 0,
+    "emptyAnchor": 2,
+    "imageLinks": 2,
+    "uniqueInternal": 5,
+    "duplicates": 1
+  },
+  "pseudo": [
+    "span:role-link:nav",
+    "div:data-href:nav",
+    "button:onclick:nav"
+  ],
+  "linkFindings": [
+    "links-uncrawlable",
+    "links-empty-anchor",
+    "links-image-no-alt",
+    "links-generic-anchor",
+    "links-dup-main"
+  ],
+  "images": {
+    "total": 5,
+    "noAlt": 3,
+    "emptyAlt": 1,
+    "noDims": 5,
+    "formats": [
+      "png",
+      "png",
+      "jpg",
+      "jpg",
+      "jpg"
+    ],
+    "findings": [
+      "images-no-alt",
+      "images-no-dims",
+      "images-lazy-js"
+    ]
+  },
+  "schema": {
+    "types": [
+      "Offer×1",
+      "Person×1",
+      "Product×1"
+    ],
+    "dangling": [],
+    "findings": [
+      "jsonld-parse-error"
+    ]
+  },
+  "social": {
+    "og": 3,
+    "twitter": 0,
+    "findings": [
+      "og-no-description",
+      "og-no-type",
+      "og-image-relative",
+      "og-url-canonical",
+      "twitter-no-card"
+    ]
+  }
+}

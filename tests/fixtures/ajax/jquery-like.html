@@ -1,0 +1,13 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Opinie</title></head>
+<body><main><section id="reviews"></section></main>
+<script>
+// Mini-„jQuery”: $get() na XHR z addEventListener('load'), render przez createElement.
+function $get(url, cb) { var r = new XMLHttpRequest(); r.open('GET', url); r.addEventListener('load', function () { cb(JSON.parse(r.responseText)); }); r.send(); }
+function el(tag, text, cls) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+$get('/api/opinie', function (d) {
+  var box = document.getElementById('reviews');
+  box.appendChild(el('h2', d.heading));
+  d.reviews.forEach(function (r) { var w = el('div', null, 'r'); w.appendChild(el('p', r.text)); w.appendChild(el('p', r.author, 'a')); box.appendChild(w); });
+  window.__ionFixtureDone = true;
+});
+</script></body></html>

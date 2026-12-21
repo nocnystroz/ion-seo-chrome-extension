@@ -1,0 +1,10 @@
+{
+  "url": "https://sklep.test/kategoria/",
+  "duplicates": [
+    { "key": "sklep.test/kontakt", "count": 4, "kind": "internal", "inMain": 2, "sections": { "nav": 1, "main": 2, "footer": 1 }, "anchors": ["Kontakt×3", "Napisz do nas×1"], "rels": ["", "nofollow"], "variants": 4, "flags": { "diffAnchors": true, "mixedRel": true, "multiMain": true, "variants": true } },
+    { "key": "partner.example/x", "count": 2, "kind": "external", "inMain": 0, "sections": { "aside": 2 }, "anchors": ["Partner×2"], "rels": [""], "variants": 2, "flags": { "diffAnchors": false, "mixedRel": false, "multiMain": false, "variants": true } },
+    { "key": "sklep.test/produkt-a", "count": 2, "kind": "internal", "inMain": 2, "sections": { "main": 2 }, "anchors": ["Produkt A×2"], "rels": [""], "variants": 1, "flags": { "diffAnchors": false, "mixedRel": false, "multiMain": true, "variants": false } }
+  ],
+  "duplicatesWithTracking": ["sklep.test/kontakt×3", "partner.example/x×2", "sklep.test/produkt-a×2"],
+  "linkFindings": ["links-dup-mixed-rel", "links-dup-main", "links-dup-variants"]
+}

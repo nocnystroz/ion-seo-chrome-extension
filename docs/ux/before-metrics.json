@@ -1,0 +1,63 @@
+{
+  "tag": "before",
+  "version": "1.0.0",
+  "views": {
+    "overview": {
+      "contentTop": 256,
+      "navHeight": 131,
+      "height": 2684,
+      "scrolls": 3,
+      "smallTargets": 2
+    },
+    "audit": {
+      "contentTop": 256,
+      "navHeight": 131,
+      "height": 3987,
+      "scrolls": 4,
+      "smallTargets": 5
+    },
+    "links": {
+      "contentTop": 256,
+      "navHeight": 131,
+      "height": 2988,
+      "scrolls": 3,
+      "smallTargets": 9
+    },
+    "schema": {
+      "contentTop": 256,
+      "navHeight": 131,
+      "height": 3086,
+      "scrolls": 3,
+      "smallTargets": 17
+    },
+    "tools": {
+      "contentTop": 256,
+      "navHeight": 131,
+      "height": 860,
+      "scrolls": 0,
+      "smallTargets": 2
+    },
+    "big-links": {
+      "contentTop": 256,
+      "navHeight": 131,
+      "height": 38523,
+      "scrolls": 44,
+      "smallTargets": 9,
+      "switchMs": 120
+    },
+    "big-headings": {
+      "contentTop": 256,
+      "navHeight": 131,
+      "height": 7561,
+      "scrolls": 8,
+      "smallTargets": 4,
+      "switchMs": 122
+    }
+  },
+  "launcher": [],
+  "tools": [],
+  "unreliable": {
+    "card": false,
+    "botVisible": true
+  }
+}

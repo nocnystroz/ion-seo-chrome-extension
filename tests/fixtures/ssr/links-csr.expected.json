@@ -1,0 +1,14 @@
+[
+  "heading|H1|Oferta|ssr",
+  "lang|lang|pl|ssr",
+  "link|https://sklep.test/blog|Blog|ssr-modified",
+  "link|https://sklep.test/kategoria/namioty|Kategoria namioty|csr-added",
+  "link|https://sklep.test/kategoria/plecaki|Kategoria plecaki|csr-added",
+  "link|https://sklep.test/kategoria/spiwory|Kategoria spiwory|csr-added",
+  "link|https://sklep.test/promocje|Promocje -50%|ssr-modified",
+  "link|https://sklep.test/stara-oferta|Stara oferta|ssr-removed|removed",
+  "text|nav|Promocje -50% Blog Kategoria namioty Kategoria spiwory Kategoria pleca|csr-added",
+  "text|nav|Promocje Blog Stara oferta|ssr-removed|removed",
+  "text|p|Przeglądaj kategorie w menu, aby znaleźć sprzęt turystyczny dla siebie|ssr",
+  "title|title|Menu sklepu – Sklep Turysta|ssr"
+]
