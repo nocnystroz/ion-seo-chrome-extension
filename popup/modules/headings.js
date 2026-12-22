@@ -43,7 +43,7 @@
     if (h.inShadow) row.appendChild(P.el('span', 'ion-badge', 'shadow'));
     const origin = P.ssrBadge(h.id); // F-HDR-04: pochodzenie SSR/CSR (po analizie SSR vs CSR)
     if (origin) row.appendChild(origin);
-    P.makeClickable(row, () => P.scrollToElement(h.id));
+    P.makeClickable(row, () => P.scrollToElement(h.id), 'tipRowScroll');
     li.appendChild(row);
     if (node.children.length) {
       const ul = P.el('ul');
@@ -54,7 +54,7 @@
         btn.type = 'button';
         btn.setAttribute('aria-expanded', 'false');
         btn.setAttribute('aria-label', t('headingsToggle', n));
-        btn.title = btn.getAttribute('aria-label');
+        P.tip(btn, 'tipHeadingsToggle');
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const open = btn.getAttribute('aria-expanded') !== 'true';

@@ -112,7 +112,7 @@ module.exports = async function run() {
     const v4 = R.validate(jsonld({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'A' }, { '@type': 'ListItem', position: 2, name: 'B' }] }));
     assertDeepEqual(v4.nodes[0].issues.map((i) => i.prop), ['itemListElement[1].item'], 'Breadcrumb: item wymagany poza ostatnim elementem');
     const faq = R.validate(jsonld({ '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: 'Q?', acceptedAnswer: { '@type': 'Answer' } }] }));
-    assertTrue(faq.nodes[0].issues.some((i) => i.prop === 'mainEntity.acceptedAnswer.text') && faq.nodes[0].note === 'richFaqLimited', 'FAQPage: brak Answer.text + uwaga o ograniczeniu FAQ (2023)');
+    assertTrue(!faq.nodes[0].issues.some((i) => i.severity === 'error') && faq.nodes[0].deprecated === 'richDeprecatedFaq' && faq.nodes[0].rulesDate === '2026-05', 'FAQPage: wycofany przez Google (2026-05) — bez reguł pól, tylko informacja (v1.4.1, D-157)');
     const dentist = R.validate(jsonld({ '@type': 'Dentist', name: 'Ząbek' }), V);
     assertTrue(dentist.nodes[0].family === 'LocalBusiness' && dentist.nodes[0].issues.some((i) => i.prop === 'address' && i.severity === 'error'), 'podtyp LocalBusiness (Dentist): wymagany address');
     const plumber = R.validate(jsonld({ '@type': 'Plumber', name: 'Hydro', address: 'ul. X' }));
@@ -241,6 +241,11 @@ module.exports = async function run() {
     assertTrue(!doc.getElementById('audit-results').classList.contains('ion-hidden'), 'zakładka Audyt widoczna');
     const score = doc.querySelector('.ion-score-value').textContent;
     assertTrue(/^\d+$/.test(score) && P.state.audit.score === Number(score), `wynik audytu ${score}/100`);
+    const problemRows = [...doc.querySelectorAll('#audit-list .ion-audit-row')];
+    assertTrue(doc.getElementById('audit-filter').value === 'problems' && problemRows.length > 0 && problemRows.every((r) => r.classList.contains('st-fail') || r.classList.contains('st-warn')) && !!doc.querySelector('#audit-list .ion-audit-rest button'), 'v1.4.1 (U-08): domyślnie tylko błędy i ostrzeżenia + „Pokaż wszystkie reguły”');
+    assertTrue(!doc.querySelector('#audit-list .ion-audit-row .ion-badge') && /Waga reguły w wyniku: [123]/.test(problemRows[0].title), 'v1.4.1: waga reguły tylko w podpowiedzi');
+    assertTrue(/sprawdzono \d+ z \d+ reguł/.test(doc.querySelector('.ion-audit-coverage').textContent), 'v1.4.1 (F-02a): pokrycie audytu obok wyniku');
+    doc.querySelector('#audit-list .ion-audit-rest button').click();
     const rows = [...doc.querySelectorAll('#audit-list .ion-audit-row')];
     assertTrue(rows.length >= 40, `lista reguł (${rows.length})`);
     const custom = P.state.audit.results.find((r) => r.custom);

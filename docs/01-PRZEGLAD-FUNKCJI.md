@@ -56,9 +56,9 @@ Skróty narzędzi: **WD** = Web Developer, **LRT** = Link Redirect Trace, **SQ**
 
 ---
 
-## Status wdrożenia (v1.4.0, stan 2026-12-21)
+## Status wdrożenia (v1.6.0, stan 2026-12-22; v1.6.0 = AEO i hreflang F-IDX-07 i rozszerzenia F-IDX-02 / F-IDX-06 / F-CWV-01 / F-SCH-02 / F-EXP-03; v1.5.1 = podpowiedzi F-UI-07; v1.4.2 = branding, v1.4.3 = konfigurowalny Przegląd F-OVR-06, v1.5.0 = raport i porównanie F-OVR-07, F-EXP-06, F-EXP-07)
 
-Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) · 📋 nie wdrożone, w „Pomysłach” ROADMAP · ⛔ poza zakresem (D-94). Razem 97 funkcji z tabeli głównej: **✅ 91 · 🟡 0 · 📋 0 · ⛔ 6** (stan v1.4.0; v1.0.0: ✅ 81 · 🟡 3 · 📋 9 · ⛔ 4 — v1.4.0 domknęła 3 × 🟡 i 7 × 📋, a 2 × 📋 z trybem `debugger` przeszły do ⛔, D-148) — plus grupy rozszerzeń: F-RES/F-CCH/F-CKI/F-HAR (docs/04, 22 funkcje — ✅ wszystkie od v1.2.0) i F-GDPR (docs/05, 10 funkcji — ✅ wszystkie: 6 w v1.2.0, 4 w v1.3.0). Nawigacja panelu od v1.2.0 wyłącznie przez menu narzędzi i podzakładki (tryb „Zakładki” usunięty, D-122). „Wdrożone” = kod + testy jsdom i Chromium; ścieżki wymagające prawdziwego Chrome (okno zgody, PPM, panel boczny) czekają na [ręczną listę kontrolną](RECZNA-LISTA-KONTROLNA.md).
+Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) · 📋 nie wdrożone, w „Pomysłach” ROADMAP · ⛔ poza zakresem (D-94). Razem 103 funkcje z tabeli głównej: **✅ 97 · 🟡 0 · 📋 0 · ⛔ 6** (stan v1.6.0 — doszła F-IDX-07 „sygnały cytowalności i ekstrahowalności”; v1.5.1 — F-UI-07 „podpowiedzi elementów klikalnych”; v1.5.0 — doszły F-OVR-07 „Pełny audyt”, F-EXP-06 szablony raportu „Dla klienta” / „Dla developera”, F-EXP-07 porównanie przed / po i dwóch adresów; v1.4.3 — F-OVR-06 „konfigurowalny Przegląd”; v1.4.0: 97 funkcji, ✅ 91; v1.0.0: ✅ 81 · 🟡 3 · 📋 9 · ⛔ 4 — v1.4.0 domknęła 3 × 🟡 i 7 × 📋, a 2 × 📋 z trybem `debugger` przeszły do ⛔, D-148) — plus grupy rozszerzeń: F-RES/F-CCH/F-CKI/F-HAR (docs/04, 22 funkcje — ✅ wszystkie od v1.2.0) i F-GDPR (docs/05, 10 funkcji — ✅ wszystkie: 6 w v1.2.0, 4 w v1.3.0). Nawigacja panelu od v1.2.0 wyłącznie przez menu narzędzi i podzakładki (tryb „Zakładki” usunięty, D-122). „Wdrożone” = kod + testy jsdom i Chromium; ścieżki wymagające prawdziwego Chrome (okno zgody, PPM, panel boczny) czekają na [ręczną listę kontrolną](RECZNA-LISTA-KONTROLNA.md).
 
 | ID | Status | Wersja | Uwagi |
 |---|---|---|---|
@@ -68,6 +68,7 @@ Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) �
 | F-UI-04 | ✅ | 0.1.0 |  |
 | F-UI-05 | ✅ | 0.1.0 |  |
 | F-UI-06 | ✅ | 0.1.0 |  |
+| F-UI-07 | ✅ | 1.5.1 | nowa: podpowiedzi (tooltipy) wszystkich elementów klikalnych panelu, pełnej karty, Ustawień i strony raportu — mysz i klawiatura, Esc, bez dotyku, PL / EN; test pokrycia (D-191…D-195) |
 | F-PCK-01 | ✅ | 0.1.0 |  |
 | F-PCK-02 | ✅ | 0.1.0 |  |
 | F-PCK-03 | ✅ | 0.1.0 |  |
@@ -75,10 +76,12 @@ Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) �
 | F-PCK-05 | ✅ | 0.1.4 |  |
 | F-PCK-06 | ✅ | 0.1.4 |  |
 | F-OVR-01 | ✅ | 0.1.1 |  |
-| F-OVR-02 | ✅ | 0.1.3 | werdykt wymaga robots.txt i re-fetcha |
+| F-OVR-02 | ✅ | 0.1.3 / 1.4.1 | pełny werdykt wymaga robots.txt i ponownego pobrania; od 1.4.1 status HTTP nawigacji (Navigation Timing) już w pierwszej analizie, „soft 404 przy statusie 200” tylko przy znanym 200 (D-153) |
 | F-OVR-03 | ✅ | 0.1.1 |  |
 | F-OVR-04 | ✅ | 0.1.1 |  |
-| F-OVR-05 | ✅ | 0.5.0 | ~60 reguł + profile |
+| F-OVR-05 | ✅ | 0.5.0 / 1.4.1 / 1.5.0 | ~70 reguł + profile; od 1.4.1 pokrycie „sprawdzono N z M reguł”, domyślny filtr „Błędy i ostrzeżenia”, waga w podpowiedzi (D-154, D-156); od 1.5.0 nazwy reguł jako problemy, „dlaczego” i „co zrobić” dla każdej reguły (D-172), „Do poprawy” jedyną listą w Przeglądzie z filtrem (D-178) |
+| F-OVR-07 | ✅ | 1.5.0 | nowa: „Pełny audyt” jednym kliknięciem — HTTP + robots.txt, SSR vs CSR, wydajność, zasoby; tylko domena karty, lista żądań przed kliknięciem, „Anuluj” (D-176, D-177) |
+| F-OVR-06 | ✅ | 1.4.3 | nowa (zlecenie właściciela): konfigurowalny Przegląd — 13 elementów, pokaż / ukryj / kolejność (przeciąganie + ↑ ↓), zestawy, Ustawienia → Przegląd; ukryte nie liczą danych; pasek krytyczny przy ukrytej indeksowalności (D-166…D-170) |
 | F-HDR-01 | ✅ | 0.1.1 |  |
 | F-HDR-02 | ✅ | 0.1.1 |  |
 | F-HDR-03 | ✅ | 0.1.1 |  |
@@ -89,15 +92,15 @@ Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) �
 | F-LNK-04 | ✅ | 0.1.2 |  |
 | F-LNK-05 | ✅ | 0.1.2 |  |
 | F-LNK-06 | ⛔ | — | poza zakresem (D-94, D-148): link score wymaga grafu linków całego serwisu, czyli crawlera — tego Ion SEO świadomie nie robi |
-| F-LNK-07 | ✅ | 0.1.2 |  |
+| F-LNK-07 | ✅ | 0.1.2 / 1.4.1 | od 1.4.1 domyślnie grupy z flagą, typowe powtórzenia menu / stopki jednym zdaniem (D-156) |
 | F-IMG-01 | ✅ | 0.1.2 |  |
-| F-IMG-02 | ✅ | 0.1.2 |  |
+| F-IMG-02 | ✅ | 0.1.2 / 1.5.0 | od 1.5.0 tekst `alt` wypisany na każdym obrazie (F-12 przeglądu, D-181) |
 | F-IMG-03 | ✅ | 0.1.2 |  |
 | F-SCH-01 | ✅ | 0.1.2 |  |
-| F-SCH-02 | ✅ | 0.5.0 / 0.6.0 | podstawa 0.5.0 (D-68), pełna 0.6.0 (D-88…D-92); reguły Google [W] z 2025 r. |
+| F-SCH-02 | ✅ | 0.5.0 / 0.6.0 / 1.4.1 / 1.6.0 | podstawa 0.5.0 (D-68), pełna 0.6.0 (D-88…D-92); reguły przejrzane 2026-12-22 wg dziennika zmian Search Central, FAQPage wycofany (2026-05), ostrzeżenie po 9 miesiącach (D-157); od 1.6.0 pola zalecane Product / Merchant listing / Event / VideoObject / Review wg stron typów, reguły v4 (D-203) |
 | F-SCH-03 | ✅ | 0.2.0 / 0.3.0 | wskazanie żądania/skryptu od 0.3.0 |
 | F-SCH-04 | ✅ | 1.0.1 | D-106. **Widok przyjazny („Karty”) obok drzewa i kodu:** każdy encja jako czytelna karta wg typu — Product (nazwa, zdjęcie, cena, waluta, dostępność, ocena i liczba opinii, GTIN/SKU), Article/NewsArticle/BlogPosting (tytuł, autor, daty, obraz, wydawca), FAQPage (akordeon pytanie → odpowiedź), HowTo (kroki), BreadcrumbList (ścieżka okruszków), Organization/LocalBusiness (logo, dane kontaktowe, adres, godziny, `sameAs` jako ikony/linki), Event, Recipe, JobPosting, VideoObject (miniatura, czas), Review/AggregateRating (gwiazdki), WebSite (SearchAction), Person; typy nieznane = generyczna tabela „właściwość: wartość” z nazwami po polsku; przełącznik widoku: **Karty · Drzewo · Kod** (stan zapamiętany), kopiuj jako JSON / JSON-LD (źródło/priorytet/koszt/uwagi: [Z]; 5; M; Rozszerza F-SCH-01; wartości wstawiane przez textContent; obrazy z danych strukturalnych pobierane dopiero po kliknięciu (jak og:image, D-…)) |
-| F-SCH-05 | ✅ | 1.0.1 | D-106. **Podgląd „jak może wyglądać w Google” (przybliżenie):** makiety wyników rozszerzonych dla Product (cena/oceny/dostępność), FAQ, Recipe, Article, Event, Job, Breadcrumb w SERP, z wyraźnym zastrzeżeniem „orientacyjnie — Google nie gwarantuje wyświetlenia”; status kwalifikacji z walidatora (F-SCH-02): ✔ spełnia wymagane / ⚠ brakuje zalecanych / ✖ brakuje wymaganych (źródło/priorytet/koszt/uwagi: [Z]; Rich Results Test [W]; 4; M; Bazuje na walidatorze; makieta to nasza interpretacja, nie render Google (data reguł widoczna)) |
+| F-SCH-05 | ✅ | 1.0.1 | D-106. **Podgląd „jak może wyglądać w Google” (przybliżenie):** makiety wyników rozszerzonych dla Product (cena/oceny/dostępność), FAQ, Recipe, Article, Event, Job, Breadcrumb w SERP, z wyraźnym zastrzeżeniem „orientacyjnie — Google nie gwarantuje wyświetlenia”; status kwalifikacji z walidatora (F-SCH-02): ✔ spełnia wymagane / ⚠ brakuje zalecanych / ✖ brakuje wymaganych (źródło/priorytet/koszt/uwagi: [Z]; Rich Results Test [W]; 4; M; Bazuje na walidatorze; makieta to nasza interpretacja, nie render Google (data reguł widoczna)) Od 1.4.1 bez makiety FAQ (Google wycofał wynik FAQ 2026-05-07, D-157). |
 | F-SCH-06 | ✅ | 1.0.1 | D-106. **Graf encji (wizualny):** diagram powiązań `@id` (Organization → WebSite → WebPage → Article → Person…), kliknięcie węzła → karta; wykrywanie osieroconych encji, pętli i brakujących `@id`; „encja główna strony” (mainEntity/about) wskazana (źródło/priorytet/koszt/uwagi: [Z]; SQ Schema [P]; 3; M; Mały SVG własny, bez bibliotek; limit węzłów) |
 | F-SCH-07 | ✅ | 1.0.1 | D-106. **Dane strukturalne vs treść strony — wyjaśnione po ludzku:** per encja lista „zgodne / niezgodne / nie widać na stronie” (np. cena w danych ≠ cena w DOM, FAQ bez widocznych pytań) z podświetleniem fragmentu na stronie i zaleceniem w prostym języku (bez żargonu), plus podsumowanie na górze zakładki: „Wykryto 4 encje, 2 kwalifikują się do wyników rozszerzonych, 1 błąd, 3 ostrzeżenia” (źródło/priorytet/koszt/uwagi: [Z]; 5; M; Rozszerza F-SCH-02 (zgodność z treścią już jest w S12) o prezentację) |
 | F-SOC-01 | ✅ | 0.1.2 |  |
@@ -109,11 +112,12 @@ Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) �
 | F-HTTP-06 | ✅ | 0.6.0 / 1.4.0 | ADV: badge przy nawigacji (D-81); bez ADV: „NI” / „CSR” po analizie, opcja w Ustawieniach, domyślnie wyłączona (D-145) |
 | F-HTTP-07 | ✅ | 1.4.0 | „jak bot” z UA Googlebota (smartfon / komputer), Bingbota, GPTBota: sesyjna reguła DNR na czas jednego pobrania, opcjonalne `declarativeNetRequestWithHostAccess`; IP i TLS nadal użytkownika (D-143) |
 | F-IDX-01 | ✅ | 0.1.3 |  |
-| F-IDX-02 | ✅ | 0.5.0 | hreflang |
+| F-IDX-02 | ✅ | 0.5.0 / 1.6.0 | hreflang; od 1.6.0: spójność `<html lang>` / kod hreflang strony / `Content-Language` / `og:locale`, heurystyka języka treści, hreflang z mapy witryny (`xhtml:link`), macierz zwrotności N × N, lista żądań przed kliknięciem (D-202) |
 | F-IDX-03 | ✅ | 0.1.3 |  |
 | F-IDX-04 | ✅ | 0.1.3 |  |
 | F-IDX-05 | ✅ | 0.1.3 |  |
-| F-IDX-06 | ✅ | 0.1.3 / 0.2.0 | udział treści bez JS dokładnie od 0.2.0 |
+| F-IDX-06 | ✅ | 0.1.3 / 0.2.0 / 1.4.1 / 1.6.0 | udział treści bez JS dokładnie od 0.2.0; od 1.4.1 lista 28 botów przejrzana 2026-12-22 z adresem dokumentacji przy każdym, zdanie podsumowania nad tabelą (D-157); od 1.6.0 trzy decyzje (wyszukiwanie AI / na żądanie / trenowanie), jedna tabela botów w karcie robots.txt, „Co widzi bot bez JS” i „Pobierz jak GPTBot” z karty, `llms.txt` tylko informacyjnie (D-198, D-201) |
+| F-IDX-07 | ✅ | 1.6.0 | nowa: sygnały cytowalności i ekstrahowalności z DOM jako wskazówki ze źródłem (Google / heurystyka), bez oceny i bez wpływu na audyt (D-200) |
 | F-CNT-01 | ✅ | 0.1.4 |  |
 | F-CNT-02 | ✅ | 0.1.4 |  |
 | F-CNT-03 | ✅ | 1.4.0 | przełącznik „grupuj odmiany” w n-gramach, lekki stemmer sufiksowy PL (zachowawczy), EN — liczba mnoga (D-139) |
@@ -141,7 +145,7 @@ Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) �
 | F-NET-05 | ✅ | 0.3.0 | korelacja heurystyczna z poziomem pewności |
 | F-NET-06 | ✅ | 0.3.0 | korelacja heurystyczna z poziomem pewności |
 | F-NET-07 | ⛔ | — | poza zakresem v1.x (D-148): jak F-SSR-11 — `debugger` (O-1) |
-| F-CWV-01 | ✅ | 0.4.0 | dane jednej sesji (nie CrUX) |
+| F-CWV-01 | ✅ | 0.4.0 / 1.6.0 | dane jednej sesji (nie CrUX); od 1.6.0 etykieta kontekstu, ocena „w tej sesji”, rozbicie LCP, wskazówki dla elementu LCP, INP z licznikiem interakcji (D-207) |
 | F-CWV-02 | ✅ | 0.4.0 | dane jednej sesji (nie CrUX) |
 | F-CWV-03 | ✅ | 0.4.0 | dane jednej sesji (nie CrUX) |
 | F-CWV-04 | ✅ | 0.4.0 / 1.4.0 | PageSpeed Insights (adres strony) i CrUX Vis (origin) — linki na kliknięcie (D-146) |
@@ -161,9 +165,11 @@ Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) �
 | F-CRL-03 | ⛔ | — | mini-crawler poza zakresem (D-94, D-148): crawling / scrapowanie to IonScrape |
 | F-EXP-01 | ✅ | 0.1.2 |  |
 | F-EXP-02 | ✅ | 0.1.2 |  |
-| F-EXP-03 | ✅ | 0.5.0 |  |
+| F-EXP-03 | ✅ | 0.5.0 / 1.4.1 / 1.5.0 / 1.6.0 | od 1.4.1 reguły bez danych jednym zdaniem, pokrycie obok wyniku (D-156); od 1.5.0 szablony — F-EXP-06; od 1.6.0 w raporcie dla developera linki do oficjalnej dokumentacji przy regułach, lista z datą (D-204) |
 | F-EXP-04 | ✅ | 0.1.2 |  |
-| F-EXP-05 | ✅ | 0.5.0 |  |
+| F-EXP-05 | ✅ | 0.5.0 / 1.4.1 | od 1.4.1 migawka v2: zakres danych, pokrycie, wyniki reguł; porównanie wyniku na wspólnych regułach (D-154) |
+| F-EXP-06 | ✅ | 1.5.0 | nowa: raport „Dla klienta” (≤ 2 strony A4, wykonawca i logo z Ustawień, klient, komentarz, zalecenia wg priorytetu, „Nie sprawdzono”) i „Dla developera”; druk / PDF, .html, .md (D-173, D-174) |
+| F-EXP-07 | ✅ | 1.5.0 | nowa: porównanie dowolnych dwóch migawek / migawki z bieżącą analizą — przed / po (diff słów, reguły poprawione / pogorszone, wynik na wspólnych regułach) i dwa adresy obok siebie; eksport druk / .html / .md / .xlsx (D-175) |
 | F-A11Y-01 | ✅ | 0.5.0 | heurystyki SEO-owe, bez axe-core (kontrast, fokus — nie) |
 | F-CFG-01 | ✅ | 0.5.0 |  |
 | F-CFG-02 | ✅ | 0.5.0 |  |
@@ -178,6 +184,7 @@ Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) �
 | F-UI-04 | **Pozycje menu PPM (id z prefiksem `ion-seo-`):** `ion-seo-analyze-page` „Analizuj stronę" · `ion-seo-ssr-element` „SSR vs CSR dla tego elementu" · `ion-seo-element-source` „Skąd pochodzi ten element (AJAX)" · `ion-seo-trace-link` „Śledź przekierowania linku" (kontekst `link`) · `ion-seo-check-link` „Sprawdź ten link" · `ion-seo-check-image` „Sprawdź ten obraz" (kontekst `image`) · `ion-seo-ngrams-selection` „N-gramy z zaznaczenia" · `ion-seo-analyze-selection` „Analizuj zaznaczony tekst" (kontekst `selection`) · `ion-seo-pick` „Wskaż element na stronie" | [Z] na wzór [IS] | 5 | S | `info.selectionText`, `info.linkUrl`, `info.srcUrl` przychodzą z menu **bez** content scriptu, więc akcje z zaznaczenia, linku i obrazu działają zawsze | AT |
 | F-UI-05 | **Bramka prywatności przy pierwszym uruchomieniu** („Rozumiem i akceptuję") + **baner zgody na domenę** („Zezwól" → `chrome.permissions.request`) + **Whitelist Manager** w Ustawieniach | [IS] popup.js, options | 5 | S | Zgody dotyczą dokładnego hosta (`www` i bez `www` to dwie domeny). Prosimy od razu o oba warianty i http+https | `permissions` |
 | F-UI-06 | **Proaktywne wstrzyknięcie** content scriptu na zatwierdzonych domenach po `tabs.onUpdated: complete`, tak żeby PPM „dla tego elementu" i badge działały od razu | [IS] injectIfApproved | 4 | S | Tylko ZD | ZD · `scripting` |
+| F-UI-07 | **Podpowiedzi elementów klikalnych (v1.5.1):** po najechaniu myszą i po fokusie z klawiatury krótki opis „co się stanie” (prośba o zgodę Chrome, domena żądania, skrót klawiszowy przy symbolach); Esc chowa, dotyk nie pokazuje; jeden dymek + delegacja zdarzeń, `aria-describedby` bez podwójnego czytania; tylko strony wtyczki | Polecenie właściciela 2026-12-22 | 4 | S | Strona analizowana nie może wykryć wtyczki — nic w content scriptach | — |
 | F-PCK-01 | **Picker elementów:** hover-highlight, klik wybiera element, Esc anuluje, strzałki ↑/↓ przechodzą do rodzica/dziecka; po wyborze karta elementu w panelu (F-PCK-04) | [IS] overlay.js | 5 | S | Strony przechwytujące klik (`capture` na `document`): picker słucha w fazie capture na `window` i używa `stopImmediatePropagation` | AT · `scripting` |
 | F-PCK-02 | **Selektor CSS i XPath** wybranego elementu (stabilne `#id` → klasy → `nth-of-type`), przez otwarty Shadow DOM w zapisie `host >>> element` | [IS] selectorEngine.js | 4 | S | Zamknięte shadow rooty niedostępne; XPath nie przechodzi przez shadow | — |
 | F-PCK-03 | **Ramki (`<iframe>`)**: wybór ramki w panelu; ramka z innej domeny wymaga zgody na TĘ domenę | [IS] shared/frames.js | 3 | S | Jak w IonScrape | ZD+ |
@@ -198,6 +205,8 @@ Legenda: ✅ wdrożone (wersja) · 🟡 częściowo (czego brak — w uwagach) �
 | F-OVR-03 | **Podgląd snippetu SERP** desktop/mobile z obcięciem w px (`OffscreenCanvas.measureText`, Arial 20/14 px) | SF SERP Snippet [W] | 4 | S | Przybliżenie, oznaczone „szacunkowo" | — |
 | F-OVR-04 | **Wykrycie CMS i frameworka renderowania** (meta generator, `__NEXT_DATA__`, `self.__next_f`, `__NUXT__`, `ng-version`, `data-reactroot`, Shopify, WooCommerce, PrestaShop) | SA CMS detection [P]; frameworki [Z] | 4 | S | Sygnatury w `shared/seo/signatures.js`, aktualizowane z wydaniem | AT |
 | F-OVR-05 | **Audyt on-page (~40 reguł)** ze statusem OK/ostrzeżenie/błąd, wagą i skokiem do elementu; progi z Ustawień | SQ Audit [P], SA 40+ [P] | 5 | M | — | AT |
+| F-OVR-06 | **Konfigurowalny Przegląd (v1.4.3, zlecenie właściciela):** każda sekcja (wynik audytu, indeksowalność i HTTP, meta, nagłówki, szybkie wskaźniki, dane strukturalne, CMS, SSR vs CSR, CWV, podgląd w Google, Do poprawy, Problemy, Raport) do włączenia / wyłączenia i przestawienia (przeciąganie i ↑ ↓ z klawiatury), zestawy Minimalny / Audytor SEO / Developer / Content, „Przywróć domyślne”, lustro w Ustawieniach | — | 4 | M | Układ w `storage.local`, domyślny = wygląd sprzed 1.4.3; ukryte sekcje bez obliczeń; karty wyłączonych modułów znikają; stan krytyczny przy ukrytej indeksowalności → pasek ostrzeżenia | AT |
+| F-OVR-07 | **„Pełny audyt” jednym kliknięciem (v1.5.0):** HTTP + robots.txt, SSR vs CSR, wydajność i zasoby po kolei; tylko po kliknięciu, tylko domena karty, lista żądań przy przycisku, kroki z danymi pomijane, „Anuluj” i licznik | Przegląd funkcjonalności 2026-12 (F-02 c) | 4 | M | Nie może stać się automatem (D-32, D-44) | `activeTab` |
 
 ### 2.2 HDR — Nagłówki
 
@@ -261,6 +270,7 @@ Ograniczenie bazowe: bez `webRequest` wtyczka **nie widzi** nagłówków ani hop
 | F-IDX-04 | **Sitemap:** wykrycie (`Sitemap:` w robots.txt, `/sitemap.xml`, `/sitemap_index.xml`), czy URL jest w sitemapie, `lastmod`, liczba URL | SA [P] | 4 | M | Duże/gzip sitemapy parsuje panel (`DecompressionStream`, `DOMParser`) | AT (same-origin) |
 | F-IDX-05 | **Higiena URL:** parametry, wielkie litery, `//`, trailing slash vs canonical, polskie znaki | [Z] | 3 | S | — | — |
 | F-IDX-06 | **Gotowość na boty AI (GEO):** GPTBot/ClaudeBot/PerplexityBot/Google-Extended w robots.txt, `/llms.txt`, **% treści i linków dostępnych bez JS** (F-SSR-07) | [Z]; Vercel: główne crawlery AI nie renderują JS [P] | 5 | S | Lista botów w `shared/seo/bots.js` | AT |
+| F-IDX-07 | **Sygnały cytowalności i ekstrahowalności (v1.6.0):** kontrolki fragmentów (`nosnippet`, `max-snippet`, `data-nosnippet` — źródło: Google), zwięzły akapit pod H1, nagłówki-pytania, listy i tabele, data i autor widoczne vs dane strukturalne, `sameAs` (heurystyki) — wskazówki, bez wyniku liczbowego | Zlecenie v1.6.0; Google „gen-ai-controls” [P] | 4 | M | Brak opublikowanych czynników cytowania przez AI — dlatego źródło przy każdej wskazówce i brak oceny | AT |
 
 ### 2.8 CNT — Treść
 
@@ -357,6 +367,8 @@ Kategorie WD pochodzą z briefu. Szczegóły funkcji są [W], bo help-page zwró
 | F-EXP-02 | **XLSX wieloarkuszowy** „raport strony" | [Z]; [IS] lib/xlsx | 4 | S | SheetJS już zwendorowany w IonScrape (Apache-2.0) | `downloads` |
 | F-EXP-03 | **Raport HTML do druku/PDF** (`window.print()` w karcie rozszerzenia) | SQ PDF [P]; SA PDF [P] | 3 | M | — | — |
 | F-EXP-04 | **Kopiuj jako Markdown** (podsumowanie + problemy) do briefu, maila lub LLM | [Z] | 4 | S | — | — |
+| F-EXP-06 | **Szablony raportu „Dla klienta” / „Dla developera”** (v1.5.0): nagłówek wykonawcy z logo, klient / projekt, komentarz, zalecenia pogrupowane wg priorytetu z „dlaczego” i „co zrobić”, sekcja „Nie sprawdzono” | Przegląd funkcjonalności 2026-12 (F-04) | 5 | L | Logo tylko lokalnie (PNG / JPEG / WebP ≤ 200 KB); raport dla klienta nie może brzmieć jak opinia prawna (zastrzeżenie przy ciasteczkach) | `downloads` |
+| F-EXP-07 | **Porównanie przed / po i dwóch adresów** (v1.5.0): dwie migawki obok siebie, diff słów, wynik na wspólnych regułach, eksport | Przegląd funkcjonalności 2026-12 (F-02 b, F-07) | 4 | M | Porównuje zapisane skróty — bez żądań | `downloads` |
 | F-EXP-05 | **Migawki strony w czasie i porównanie** (title, meta, H1, canonical, schema, % CSR) | [Z]; [IS] diff.js, history.js | 4 | M | Budżet `storage.local` ~10 MB bez `unlimitedStorage` [IS], więc retencja i przycinanie | — |
 
 ### 4.5 A11Y i CFG

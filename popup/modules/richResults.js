@@ -79,7 +79,9 @@
     const box = els.schemaRich;
     box.textContent = '';
     els.schemaRrt.href = RRT_URL + encodeURIComponent(a.scan.url);
-    els.richMeta.textContent = t('richMeta', r.rulesDate, r.rulesVersion, r.vocabVersion ? t('richVocabOn', r.vocabVersion) : t('richVocabOff'), r.visibleChecked ? t('richVisibleOn') : t('richVisibleOff'));
+    els.richMeta.textContent = t('richMeta', IonSEO.RichResults.RULES_REVIEWED, r.rulesVersion, r.vocabVersion ? t('richVocabOn', r.vocabVersion) : t('richVocabOff'), r.visibleChecked ? t('richVisibleOn') : t('richVisibleOff'));
+    // v1.4.1 (D-157): ostrzeżenie, gdy przegląd reguł jest starszy niż RULES_STALE_MONTHS.
+    if (IonSEO.RichResults.isStale()) box.appendChild(P.el('p', 'ion-finding warning', t('richRulesStale', IonSEO.RichResults.RULES_STALE_MONTHS)));
     P.show(els.btnRichVocab, !r.vocabVersion);
     P.renderFindings(els.richFindings, r.findings);
     if (!r.nodes.length) {
@@ -111,6 +113,7 @@
       const actions = P.el('div', 'ion-actions');
       if (nodeIds(n).length) {
         const btn = P.el('button', 'ion-btn secondary', t('btnRichShow'));
+        P.tip(btn, 'tipRichShow');
         btn.type = 'button';
         btn.addEventListener('click', () => showNode(n));
         actions.appendChild(btn);
@@ -168,14 +171,18 @@
   // Zgodność z widoczną treścią: odczyt bloków tekstu (DOM karty, bez sieci).
   P.richCheckVisible = async function richCheckVisible() {
     if (!state.analysis) return false;
-    els.richStatus.textContent = t('richVisibleRunning');
+    // v1.5.0 (D-180): jeden przycisk na górze Schema — status przy nim i w karcie wyników rozszerzonych.
+    const say = (text) => {
+      for (const el of [els.richStatus, els.schemaStatus]) if (el) el.textContent = text;
+    };
+    say(t('richVisibleRunning'));
     const tx = state.text || (P.scanText ? await P.scanText() : null);
     if (!tx) {
-      els.richStatus.textContent = t('richVisibleFailed');
+      say(t('richVisibleFailed'));
       return false;
     }
     P.rebuildAnalysis();
-    els.richStatus.textContent = t('richVisibleDone');
+    say(t('richVisibleDone'));
     return true;
   };
 

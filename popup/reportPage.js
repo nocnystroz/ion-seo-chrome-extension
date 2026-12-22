@@ -18,9 +18,9 @@
     document.documentElement.lang = settings.lang;
     const style = document.createElement('style');
     style.textContent = IonSEO.ReportHtml.CSS + `
-      .ion-report-bar { position: sticky; top: 0; display: flex; gap: 8px; align-items: center; padding: 8px 22px; background: #f3f4fb; border-bottom: 1px solid #d9dcf3; font: 13px sans-serif; }
-      .ion-report-bar button { font: 600 13px sans-serif; padding: 5px 12px; border-radius: 6px; border: 1px solid #4338ca; background: #4338ca; color: #fff; cursor: pointer; }
-      .ion-report-bar button + button { background: #fff; color: #3730a3; }`;
+      .ion-report-bar { position: sticky; top: 0; display: flex; gap: 8px; align-items: center; padding: 8px 22px; background: #eef5ef; border-bottom: 1px solid #cfe3d2; font: 13px sans-serif; }
+      .ion-report-bar button { font: 600 13px sans-serif; padding: 5px 12px; border-radius: 6px; border: 1px solid #237b23; background: #237b23; color: #fff; cursor: pointer; }
+      .ion-report-bar button + button { background: #fff; color: #0d4a24; }`;
     document.head.appendChild(style);
     IonSEO.applyStrings(document.body);
     const status = document.getElementById('report-page-status');

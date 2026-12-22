@@ -127,7 +127,10 @@
     },
     {
       id: 'http-status', cat: 'indexing', weight: 3, titleKey: 'arHttpStatus',
-      check: ({ http }) => {
+      check: ({ a, http }) => {
+        // v1.4.1 (F-01): bez „Sprawdź HTTP” — status nawigacji ze skanu (bez sieci).
+        const navOnly = a && a.scan && a.scan.nav && a.scan.nav.responseStatus;
+        if ((!http || !http.doc) && navOnly) return navOnly >= 400 ? fail(['adValue', navOnly]) : pass(['adValue', navOnly]);
         if (!http || !http.doc) return na('adNeedHttp');
         const d = http.doc;
         const status = (d.nav && d.nav.responseStatus) || (d.ok ? d.status : null);
@@ -318,5 +321,16 @@
     return RULES.filter((r) => !r.profiles || r.profiles.includes(profile));
   }
 
-  IonSEO.AuditRules = { VERSION, CATEGORIES, RULES, forProfile, shortType };
+  /*
+   * v1.5.0 (U-10, F-04, D-172): teksty reguły wyprowadzone z titleKey `arXxx`:
+   *   apXxx — nazwa jako PROBLEM (status fail / warn; te same podstawienia co arXxx),
+   *   awXxx — „dlaczego to ważne”, afXxx — „co zrobić” (raport dla klienta / developera).
+   * tests/v150.test.js pilnuje, że każda reguła ma komplet w PL i EN.
+   */
+  function adviceKeys(titleKey) {
+    const m = /^ar([A-Z][A-Za-z0-9]*)$/.exec(String(titleKey || ''));
+    return m ? { problem: `ap${m[1]}`, why: `aw${m[1]}`, fix: `af${m[1]}` } : null;
+  }
+
+  IonSEO.AuditRules = { VERSION, CATEGORIES, RULES, forProfile, shortType, adviceKeys };
 })(typeof window !== 'undefined' ? window : self);

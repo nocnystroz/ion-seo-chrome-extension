@@ -10,6 +10,7 @@
 
   const MAX_ENTRIES = 50000; // limit protokołu sitemaps.org na plik
   const MAX_FILES = 25; // ile plików sitemap pobieramy w jednym sprawdzeniu
+  const MAX_ALTERNATES = 60; // v1.6.0: wersje językowe (xhtml:link) zapamiętane przy jednym wpisie
 
   function candidates(origin, robots) {
     const out = [];
@@ -41,9 +42,11 @@
 
   /*
    * parse(text, DOMParserCtor) → { kind:'urlset'|'index'|'text'|'invalid'|'empty',
-   *   entries:[{loc, lastmod}], truncated, error }
+   *   entries:[{loc, lastmod, alternates?:[{hreflang, href}]}], truncated, error }
    */
-  function parse(text, DOMParserCtor) {
+  function parse(text, DOMParserCtor, opts = {}) {
+    // v1.6.0: wersje językowe zapamiętujemy tylko przy wpisie analizowanego adresu (opts.alternatesFor) — duże mapy bez narzutu pamięci.
+    const altKey = opts.alternatesFor ? looseKey(opts.alternatesFor) : null;
     const src = String(text || '').replace(/^\ufeff/, '').trim();
     if (!src) return { kind: 'empty', entries: [], truncated: false, error: null };
     if (src.startsWith('<')) {
@@ -65,7 +68,19 @@
           truncated = true;
           break;
         }
-        entries.push({ loc, lastmod: childText(el, 'lastmod') || null });
+        const entry = { loc, lastmod: childText(el, 'lastmod') || null };
+        // v1.6.0 (F-09 c): wersje językowe z <xhtml:link rel="alternate" hreflang> przy wpisie.
+        if (kind === 'urlset' && altKey && looseKey(loc) === altKey) {
+          const alt = [];
+          for (const c of el.children) {
+            if (c.localName !== 'link' || alt.length >= MAX_ALTERNATES) continue;
+            const rel = String(c.getAttribute('rel') || '').toLowerCase();
+            const hl = c.getAttribute('hreflang');
+            if (rel.split(/\s+/).includes('alternate') && hl) alt.push({ hreflang: String(hl).slice(0, 40), href: String(c.getAttribute('href') || '').slice(0, 2000) });
+          }
+          if (alt.length) entry.alternates = alt;
+        }
+        entries.push(entry);
       }
       return { kind, entries, truncated, error: null };
     }
@@ -107,5 +122,5 @@
     return variant ? { match: 'variant', entry: variant } : { match: null, entry: null };
   }
 
-  IonSEO.Sitemap = { MAX_ENTRIES, MAX_FILES, candidates, parse, find, looseKey };
+  IonSEO.Sitemap = { MAX_ENTRIES, MAX_FILES, MAX_ALTERNATES, candidates, parse, find, looseKey };
 })(typeof window !== 'undefined' ? window : self);

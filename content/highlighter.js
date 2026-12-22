@@ -34,11 +34,13 @@
     nofollow: '#d35400', external: '#1f618d', noanchor: '#c0392b', uncrawlable: '#6c3483',
     noalt: '#c0392b', broken: '#7b241c', oversized: '#d35400', heavy: '#6c3483',
     error: '#c0392b', warning: '#d35400', info: '#1f618d',
-    pulse: '#4338ca', default: '#4338ca',
+    pulse: '#0d4a24', default: '#0d4a24', // v1.4.2 (D-162): ton marki ion301 (mid), ciemniejszy od zieleni SSR/H4 #1e8449
     // v0.2.0: klasy pochodzenia SSR vs CSR (01 §6.2; SSR-usunięty jest tylko na liście w panelu)
     ssr: '#1e8449', 'ssr-modified': '#d35400', 'ssr-streamed': '#7d9b16', 'js-data-only': '#b7950b', 'csr-added': '#1f618d',
     // v0.4.0: wydajność (element LCP, źródła CLS); v0.5.0: obrysy narzędzi (F-DEV-02)
-    lcp: '#8e44ad', cls: '#d35400', landmark: '#4338ca', table: '#1f618d', hidden: '#7f8c8d', a11y: '#c0392b',
+    lcp: '#8e44ad', cls: '#d35400', landmark: '#0d4a24', table: '#1f618d', hidden: '#7f8c8d', a11y: '#c0392b',
+    // v1.5.0 (F-12): tekst alt na obrazach — jest (niebieski), pusty / dekoracyjny (szary, biały 5,7:1), brak = noalt (czerwony)
+    alt: '#1f618d', altempty: '#5d6d7e',
   };
   const MAX_LEGEND = 8;
 
@@ -60,7 +62,7 @@
     .legend .head { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 2px; }
     .legend .close { pointer-events: auto; cursor: pointer; margin-left: auto; min-width: 24px; min-height: 24px; padding: 0 6px;
       border: 1px solid #999; border-radius: 4px; background: #fff; color: #222; font: 600 12px/22px inherit; }
-    .legend .close:hover, .legend .close:focus-visible { background: #4338ca; color: #fff; outline: none; }
+    .legend .close:hover, .legend .close:focus-visible { background: #0d4a24; color: #fff; outline: none; }
     .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; background: var(--c); border-radius: 2px; }`;
 
   let host = null;

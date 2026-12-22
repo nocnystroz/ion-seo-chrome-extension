@@ -40,7 +40,7 @@
       ['sumFrameworks', a.frameworks.map((f) => f.name).join(', ')],
       ['sumLinks', t('sumLinksValue', L.total, L.internal, L.external, L.uncrawlable, L.nofollow)],
       ['sumImages', t('sumImagesValue', I.total, I.noAlt)],
-      ['sumSchema', a.schema.types.map((x) => `${x.type} ×${x.count}`).join(', ')],
+      ['sumSchema', P.schemaSummaryText ? P.schemaSummaryText(a.schema) : a.schema.types.map((x) => `${x.type} ×${x.count}`).join(', ')],
       ['sumSsr', P.ssrSummaryText()],
     ];
     return rows.map(([key, value]) => ({ field: t(key), value }));
@@ -389,6 +389,7 @@
         btn.type = 'button';
         btn.dataset.export = bar.dataset.exportBar;
         btn.dataset.format = fmt;
+        P.tip(btn, 'tipExportFormat', t(FORMAT_KEYS[fmt]));
         btn.addEventListener('click', () => P.exportTable(bar.dataset.exportBar, fmt));
         bar.appendChild(btn);
       }

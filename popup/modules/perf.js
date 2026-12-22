@@ -68,6 +68,7 @@
       }
       state.perf = { tabId, url: state.scan ? state.scan.url : res.url, result: res, analysis: IonSEO.Perf.analyze(res), at: Date.now() };
       render();
+      if (P.refreshOverviewItem) P.refreshOverviewItem('cwv'); // v1.4.3: wiersz CWV w Przeglądzie (jeśli włączony)
       els.perfStatus.textContent = t('perfDone', Math.round(res.sinceMs / 100) / 10);
       return state.perf;
     })();
@@ -87,7 +88,8 @@
     tile.appendChild(P.el('div', 'ion-cwv-name', name));
     tile.appendChild(P.el('div', 'ion-cwv-value', m ? fmt(name, m.value) : '—'));
     const badge = P.el('div', 'ion-cwv-rating');
-    if (rating) badge.appendChild(P.el('span', `ion-badge ${RATING_CLS[rating]}`, t(RATING_KEYS[rating])));
+    // v1.6.0 (F-05 a): ocena słownie „w tej sesji” — to pomiar na tym urządzeniu, nie u użytkowników.
+    if (rating) badge.appendChild(P.el('span', `ion-badge ${RATING_CLS[rating]}`, t('cwvRatingSession', t(RATING_KEYS[rating]))));
     else badge.appendChild(P.el('span', 'ion-muted', name === 'INP' ? t('cwvNoInteraction') : t('cwvNotMeasured')));
     tile.appendChild(badge);
     const th = IonSEO.Perf.THRESHOLDS[name];
@@ -109,24 +111,44 @@
     return '';
   }
 
-  function simpleTable(container, heads, rows) {
-    container.textContent = '';
-    if (!rows.length) {
-      container.appendChild(P.el('p', 'ion-muted', t('tableEmpty')));
-      return;
-    }
-    const wrap = P.el('div', 'ion-table-wrap');
-    const tbl = P.el('table', 'ion-table');
-    const tr = P.el('tr');
-    for (const h of heads) tr.appendChild(P.el('th', null, t(h)));
-    tbl.appendChild(tr);
-    for (const r of rows) {
-      const row = P.el('tr');
-      r.forEach((v, i) => row.appendChild(P.el('td', i === 0 ? 'ion-col-url' : null, v)));
-      tbl.appendChild(row);
-    }
-    wrap.appendChild(tbl);
-    container.appendChild(wrap);
+  // v1.6.0 (F-05 b): pasek 4 części LCP (suma ≈ wartość LCP) z legendą słowną (kolor nie jest jedynym nośnikiem).
+  const PART_KEYS = { timeToFirstByte: 'lcpPartTtfb', resourceLoadDelay: 'lcpPartDelay', resourceLoadDuration: 'lcpPartLoad', elementRenderDelay: 'lcpPartRender' };
+  function renderLcpParts(m) {
+    const box = P.qs('#perf-lcp-parts');
+    if (!box) return;
+    box.textContent = '';
+    const lp = IonSEO.Perf.lcpParts(m);
+    if (!lp) return;
+    const wrap = P.el('div', 'ion-lcp-parts');
+    wrap.appendChild(P.el('div', 'ion-subtitle', t('lcpPartsTitle', fmt('LCP', lp.total))));
+    const bar = P.el('div', 'ion-lcp-bar');
+    bar.setAttribute('aria-hidden', 'true');
+    lp.parts.forEach((x, i) => {
+      const seg = P.el('span', `p${i}`);
+      seg.style.width = `${Math.round(x.share * 1000) / 10}%`;
+      bar.appendChild(seg);
+    });
+    const legend = P.el('ul', 'ion-lcp-legend');
+    lp.parts.forEach((x, i) => {
+      const li = P.el('li');
+      li.dataset.part = x.key;
+      const sw = P.el('i', `p${i}`);
+      sw.setAttribute('aria-hidden', 'true');
+      li.append(sw, document.createTextNode(`${t(PART_KEYS[x.key])}: ${fmt('TTFB', x.value)} (${Math.round(x.share * 100)}%)`));
+      legend.appendChild(li);
+    });
+    wrap.append(bar, legend);
+    wrap.appendChild(P.el('p', 'ion-muted', t('lcpPartsHint')));
+    box.appendChild(wrap);
+  }
+
+  // v1.6.0 (F-05 d): INP wymaga interakcji — instrukcja z licznikiem zamiast samego „brak interakcji”.
+  function renderInpHint(m, result) {
+    const box = P.qs('#perf-inp-hint');
+    if (!box) return;
+    box.textContent = '';
+    const n = result && typeof result.interactions === 'number' ? result.interactions : 0;
+    box.appendChild(P.el('p', 'ion-inp-hint ion-muted', m ? t('inpHintMeasured', n) : t('inpHintNone', n)));
   }
 
   function render() {
@@ -138,6 +160,8 @@
     for (const name of IonSEO.Perf.METRICS) tiles.appendChild(metricTile(name, A.metrics[name]));
     els.perfMetrics.textContent = '';
     els.perfMetrics.appendChild(tiles);
+    renderLcpParts(A.metrics.LCP);
+    renderInpHint(A.metrics.INP, p.result);
     P.renderFindings(els.perfFindings, A.findings);
     els.btnPerfLcp.disabled = !p.result.lcpId;
     els.btnPerfCls.disabled = !(p.result.clsIds || []).length;
@@ -146,10 +170,7 @@
     for (const [k, v] of [['resCount', R.count], ['resBytes', kb(R.bytes)], ['resUnknown', R.unknownSize], ['resCached', R.cached], ['resBlocking', R.blocking.length], ['resThirdHosts', R.thirdParty.length]]) {
       els.perfResChips.appendChild(P.el('span', `ion-chip${v ? '' : ' zero'}`, `${t(k)}: ${v}`));
     }
-    simpleTable(els.perfResTypes, ['colType', 'colCount', 'colSize', 'resUnknown'], R.byType.map((r) => [t(TYPE_KEYS[r.type]), r.count, kb(r.bytes), r.unknown]));
-    simpleTable(els.perfBlocking, ['colUrl', 'colType', 'colSize', 'colDuration'], R.blocking.map((r) => [IonSEO.NetRecords.redactUrl(r.url), t(TYPE_KEYS[r.type]), r.bytes === null ? t('resSizeUnknown') : kb(r.bytes), `${r.duration} ms`]));
-    simpleTable(els.perfThird, ['colHost', 'colCount', 'colSize', 'resUnknown'], R.thirdParty.map((r) => [r.host, r.count, kb(r.bytes), r.unknown]));
-    simpleTable(els.perfLargest, ['colUrl', 'colType', 'colSize'], R.largest.map((r) => [IonSEO.NetRecords.redactUrl(r.url), t(TYPE_KEYS[r.type]), kb(r.bytes) + (r.cached ? ` (${t('resFromCache')})` : '')]));
+    // v1.5.0 (U-13, D-179): szczegóły zasobów tylko w widoku Zasoby (tu skrót + przejście).
   }
 
   // Rekordy do eksportu (exports.js: TABLES.perf / TABLES.resources).
@@ -231,6 +252,11 @@
     P.bindBusy(els.btnPerfMeasure, () => P.perfMeasure());
     els.btnPerfLcp.addEventListener('click', () => highlight('lcp'));
     els.btnPerfCls.addEventListener('click', () => highlight('cls'));
+    // v1.5.0 (U-13): tabele zasobów → widok Zasoby (przycisk ukryty, gdy moduł Zasoby wyłączony).
+    if (els.btnPerfResOpen) {
+      els.btnPerfResOpen.addEventListener('click', () => P.switchView('resources'));
+      if (P.viewEnabled && !P.viewEnabled('resources')) P.show(els.btnPerfResOpen, false);
+    }
     setToggles(null);
   };
 })();

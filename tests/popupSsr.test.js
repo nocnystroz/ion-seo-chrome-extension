@@ -48,10 +48,14 @@ module.exports = async function run() {
     assertTrue(stages.some((x) => /pobieranie surowego HTML \(jak użytkownik\) \(\d+,\d s\)/.test(x)) && /Gotowe: .* Czas: \d+,\d s\./.test(statusEl.textContent), 'etap z czasem od startu; na końcu łączny czas', statusEl.textContent);
     assertDeepEqual(browser.fetchLog.map((f) => [f.from, f.url, f.init.credentials]), [['https://sklep.test', url, 'include']], 'jedno żądanie: dokument z content scriptu, ta sama domena, „jak użytkownik”');
     assertTrue(doc.getElementById('ssr-source').textContent.includes('ponowne pobranie „jak użytkownik”'), 'etykieta źródła surowego HTML');
-    assertTrue(doc.getElementById('ssr-warnings').textContent.includes('Re-fetch ≠ oryginał'), 'ostrzeżenie o rozbieżności re-fetcha zawsze widoczne');
+    assertTrue(doc.getElementById('ssr-warnings').textContent.includes('Ponowne pobranie ≠ oryginał'), 'ostrzeżenie o rozbieżności re-fetcha zawsze widoczne');
     const chips = [...doc.querySelectorAll('#ssr-chips .ion-chip')].map((c) => c.textContent);
     assertTrue(chips.includes('CSR (dodany przez JS): 10') && chips.includes('SSR zmieniony przez JS: 1'), 'liczniki klas', chips.join(' | '));
     assertTrue(doc.getElementById('ssr-metrics').textContent.includes('100%'), 'metryka: 100% słów tylko po JS');
+    assertEqual(doc.getElementById('ssr-filter-origin').value, 'diff', 'v1.4.1 (U-07): domyślny filtr „tylko różnice”');
+    assertEqual(doc.querySelectorAll('#ssr-table tbody tr').length, Math.min(100, P.state.ssr.result.items.filter((x) => x.origin !== 'ssr').length), 'filtr „tylko różnice”: bez elementów klasy SSR');
+    doc.getElementById('ssr-filter-origin').value = 'all';
+    doc.getElementById('ssr-filter-origin').dispatchEvent(new doc.defaultView.Event('change'));
     const rows = [...doc.querySelectorAll('#ssr-table tbody tr')];
     assertTrue(rows.length === P.state.ssr.result.items.length && rows.some((r) => r.textContent.includes('Kurtki przeciwdeszczowe') && r.children[0].textContent === 'CSR'), 'tabela elementów z klasą');
     doc.getElementById('ssr-filter-origin').value = 'ssr-modified';
@@ -83,7 +87,7 @@ module.exports = async function run() {
     assertTrue(doc.getElementById('ssr-bot').textContent.includes('wysokie') && doc.getElementById('ssr-bot').textContent.includes('H1 jest dostępny dopiero po JS.'), 'raport bota: ryzyko wysokie z powodami');
     doc.getElementById('btn-bot-copy-md').click();
     assertTrue(await waitFor(() => copied.length), 'raport bota → schowek');
-    assertTrue(copied.at(-1).startsWith(`# Co widzi bot bez JS — ${url}`) && copied.at(-1).includes('| Title | Sklep |') && copied.at(-1).includes('Re-fetch ≠ oryginał'), 'Markdown: tabela bez JS / po JS i źródło z ostrzeżeniem');
+    assertTrue(copied.at(-1).startsWith(`# Co widzi bot bez JS — ${url}`) && copied.at(-1).includes('| Title | Sklep |') && copied.at(-1).includes('Ponowne pobranie ≠ oryginał'), 'Markdown: tabela bez JS / po JS i źródło z ostrzeżeniem');
     doc.getElementById('btn-bot-md').click();
     assertTrue(await waitFor(() => browser.stats.downloads.some((d) => d.filename.includes('bot-bez-js') && d.filename.endsWith('.md'))), 'raport bota → plik .md (chrome.downloads)');
     doc.querySelector('[data-export-bar="ssr"] [data-format="csv"]').click();

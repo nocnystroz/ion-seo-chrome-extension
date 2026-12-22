@@ -9,13 +9,14 @@
 <body>
   <!-- Raport do druku / PDF (F-EXP-03). Dane: storage.session „ionseo_report” z panelu. -->
   <div class="ion-no-print ion-report-bar">
-    <button id="btn-print" type="button" data-str="rpPrint"></button>
-    <button id="btn-download" type="button" data-str="rpDownloadHtml"></button>
+    <button id="btn-print" type="button" data-str="rpPrint" data-tip="tipRpPrint"></button>
+    <button id="btn-download" type="button" data-str="rpDownloadHtml" data-tip="tipDownloadHtml"></button>
     <span id="report-page-status" role="status"></span>
   </div>
   <main id="report-root"></main>
   <script src="../shared/messaging.js"></script>
   <script src="../shared/strings.js"></script>
+  <script src="../shared/tooltip.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/export/download.js"></script>
   <script src="../shared/export/reportHtml.js"></script>

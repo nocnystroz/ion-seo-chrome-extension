@@ -118,7 +118,7 @@ module.exports = async function run() {
     const cf = SV.compliance(list[1], rich);
     assertTrue(cf.some((c) => c.status === 'missing' && c.msgKey === 'schCmpQuestion') && cf.some((c) => c.msgKey === 'schCmpAnswer'), 'FAQ: pytanie i odpowiedź niewidoczne');
     assertEqual(SV.compliance({ source: 'Microdata', el: 'e1' }, rich)[0].status, 'dom', 'Microdata/RDFa: dane w elementach strony');
-    assertDeepEqual(SV.summary(list, rich), { entities: 2, eligible: 2, errors: rich.counts.error, warnings: rich.counts.warning }, 'podsumowanie: encje, kwalifikujące się, błędy, ostrzeżenia');
+    assertDeepEqual(SV.summary(list, rich), { entities: 2, eligible: 1, errors: rich.counts.error, warnings: rich.counts.warning }, 'podsumowanie: encje, kwalifikujące się (FAQ wycofane — nie kwalifikuje się), błędy, ostrzeżenia');
   }
 
   suite('schemaView — graf @id (F-SCH-06)');
@@ -146,7 +146,7 @@ module.exports = async function run() {
     const pressed = () => [...doc.querySelectorAll('#schema-view-switch [aria-pressed="true"]')].map((b) => b.dataset.schemaView);
     assertDeepEqual(pressed(), ['cards'], 'domyślnie widok Karty');
     assertTrue(!doc.getElementById('schema-cards').closest('.ion-sch-pane').classList.contains('ion-hidden') && doc.getElementById('schema-jsonld').closest('.ion-sch-pane').classList.contains('ion-hidden'), 'Karty widoczne, Drzewo ukryte');
-    assertTrue(doc.getElementById('schema-summary').textContent.includes('Wykryto') && /encji/.test(doc.getElementById('schema-summary').textContent), 'podsumowanie na górze zakładki');
+    assertTrue(doc.getElementById('schema-summary').textContent.includes('Encje: ') && /kwalifikują się do wyników rozszerzonych: \d/.test(doc.getElementById('schema-summary').textContent), 'podsumowanie na górze zakładki');
     const prodCard = [...doc.querySelectorAll('#schema-cards .ion-sch-card')].find((c) => c.textContent.includes('onerror'));
     assertTrue(prodCard && !prodCard.querySelector('img') && prodCard.querySelector('.ion-sch-title').textContent.startsWith('<img'), 'wstrzyknięty <img onerror> w nazwie = tekst, nie element');
     assertEqual(images.length, 0, 'zero new Image() przed kliknięciem');
@@ -164,9 +164,12 @@ module.exports = async function run() {
     const target = [...doc.querySelectorAll('#schema-cards .ion-sch-card')].find((c) => c.classList.contains('ion-flash'));
     assertTrue(target && target.querySelector('.ion-sch-title').textContent === 'But', 'klik w węzeł → mignięcie właściwej karty');
     const cmp = prodCard.querySelector('.ion-sch-cmp');
-    assertTrue(cmp && cmp.textContent.includes('Nie sprawdzono'), 'zgodność: „nie sprawdzono” + przycisk');
-    [...cmp.querySelectorAll('button')].find((b) => b.textContent === 'Sprawdź zgodność z widoczną treścią' || /zgodno/i.test(b.textContent)).click();
-    assertTrue(await waitFor(() => P.state.analysis.rich.visibleChecked), 'przycisk w karcie uruchamia sprawdzenie zgodności');
+    // v1.5.0 (D-180): jeden przycisk na górze widoku Schema zamiast przycisku w każdej karcie encji.
+    assertTrue(cmp && cmp.textContent.includes('Nie sprawdzono') && ![...cmp.querySelectorAll('button')].some((b) => /zgodno/i.test(b.textContent)), 'zgodność: „nie sprawdzono” bez przycisku w karcie');
+    const topBtn = doc.getElementById('btn-rich-visible');
+    assertTrue(topBtn && topBtn.closest('.ion-card') === doc.getElementById('schema-summary').closest('.ion-card') && doc.querySelectorAll('#view-schema button').length === [...doc.querySelectorAll('#view-schema button')].filter((b) => b.id !== 'btn-rich-visible' && !/zgodno/i.test(b.textContent)).length + 1, 'jeden przycisk „Sprawdź zgodność” — w pierwszej karcie Schema');
+    topBtn.click();
+    assertTrue(await waitFor(() => P.state.analysis.rich.visibleChecked), 'przycisk na górze uruchamia sprawdzenie zgodności');
     const faqCard = [...doc.querySelectorAll('#schema-cards .ion-sch-card')].find((c) => c.textContent.includes('Jak dobrać rozmiar?'));
     assertTrue(/Pytania „jak dobrać rozmiar\?” nie widać na stronie/i.test(faqCard.textContent), 'FAQ: zdanie po ludzku o niewidocznym pytaniu');
     // Przełącznik zapamiętany.

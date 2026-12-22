@@ -3,6 +3,7 @@
  * Generuje grafiki do Chrome Web Store (D-98) do docs/cws/assets/:
  *   screenshots/<pl|en>/0N-*.png  — 5 zrzutów 1280×800 (limit CWS; v1.1.0: 04 = Zasoby): prawdziwy panel wtyczki
  *                                   (Chromium + załadowana paczka) obok strony demo
+ *   docs/screenshots/overview-customize.png — v1.4.3: tryb „Dostosuj” Przeglądu (EN, do README; poza CWS)
  *   promo-small-440x280.png, promo-marquee-1400x560.png — kafelki (HTML → PNG; po angielsku,
  *   bo CWS nie lokalizuje kafelków)
  *
@@ -35,6 +36,8 @@ const exe = process.env.CHROMIUM_PATH || (() => { const base = path.join(process
 const HOST = 'przyklad.test'; // fikcyjna domena → 127.0.0.1 (--host-resolver-rules)
 const PHOTO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="90"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9bb"/><stop offset="1" stop-color="#577"/></linearGradient></defs><rect width="240" height="90" fill="url(#g)"/></svg>';
 const ICON = fs.readFileSync(path.join(ROOT, 'icons', 'icon128.png')).toString('base64');
+// v1.4.2 (D-161): logo ion301 z paczki (assets/brand/) — kafelki CWS w barwach marki (D-160).
+const LOGO = fs.readFileSync(path.join(ROOT, 'assets', 'brand', 'ion301-logo.svg')).toString('base64');
 
 // ---------- strona demo (PL/EN) ----------
 const T = {
@@ -133,6 +136,18 @@ async function shots(ctx, sw, extId, port, lang) {
   };
   // 1. Przegląd
   await snap('01-przeglad.png', () => panel.evaluate((v) => window.IonPanel.switchView(v), 'overview'));
+  // v1.4.3 (D-166): tryb „Dostosuj” Przeglądu — dodatkowy zrzut do README (poza limitem 5 zrzutów CWS).
+  if (lang === 'en') {
+    await panel.click('#btn-overview-customize');
+    await panel.evaluate(() => document.getElementById('overview-customize').scrollIntoView({ block: 'start' }));
+    await panel.waitForTimeout(400);
+    await target.bringToFront();
+    const file = path.join(ROOT, 'docs', 'screenshots', 'overview-customize.png');
+    await compose(ctx, await target.screenshot(), await panel.screenshot(), file);
+    console.log('  docs/screenshots/overview-customize.png');
+    await panel.click('#btn-overview-customize-done');
+    await panel.evaluate(() => window.scrollTo(0, 0));
+  }
   // 2. SSR vs CSR z nakładką klas na stronie
   await snap('02-ssr-vs-csr.png', async () => {
     await panel.evaluate((v) => window.IonPanel.switchView(v), 'render');
@@ -173,10 +188,11 @@ async function promo(ctx) {
   const tile = async (w, h, file, big) => {
     const p = await ctx.newPage();
     await p.setViewportSize({ width: w, height: h });
-    await p.setContent(`<html><body style="margin:0;width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;gap:${big ? 48 : 22}px;background:linear-gradient(135deg,#312e81,#3730a3 55%,#4338ca);font-family:system-ui,sans-serif;color:#fff">
+    await p.setContent(`<html><body style="margin:0;width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;gap:${big ? 48 : 22}px;background:linear-gradient(135deg,#08351a,#0d4a24 60%,#14602e);border-bottom:${big ? 8 : 5}px solid #3cb538;box-sizing:border-box;font-family:system-ui,sans-serif;color:#fff">
 <img src="data:image/png;base64,${ICON}" style="width:${big ? 200 : 104}px;height:${big ? 200 : 104}px">
 <div><div style="font-size:${big ? 96 : 46}px;font-weight:800;letter-spacing:-1px">Ion SEO</div>
-<div style="font-size:${big ? 36 : 18}px;opacity:.92;max-width:${big ? 760 : 250}px;line-height:1.25">${big ? 'On-page SEO, SSR vs CSR and AJAX map in a side panel · 100% local' : 'SEO side panel · 100% local'}</div></div></body></html>`);
+<div style="font-size:${big ? 36 : 18}px;opacity:.92;max-width:${big ? 760 : 250}px;line-height:1.25">${big ? 'On-page SEO, SSR vs CSR and AJAX map in a side panel · 100% local' : 'SEO side panel · 100% local'}</div>
+<div style="display:flex;align-items:center;gap:${big ? 14 : 8}px;margin-top:${big ? 26 : 12}px;font-size:${big ? 26 : 13}px;opacity:.85">by <img src="data:image/svg+xml;base64,${LOGO}" alt="ion301" style="height:${big ? 40 : 20}px;width:auto"></div></div></body></html>`);
     await p.screenshot({ path: path.join(OUT, file) });
     await p.close();
     console.log(`  ${file}`);

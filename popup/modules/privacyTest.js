@@ -154,18 +154,13 @@
     els.tstItems.textContent = '';
     if (!hasBefore) return;
     const tt = P.consentTestTableRows();
-    const wrapT = P.el('div', 'ion-table-wrap');
-    const tbl = P.el('table', 'ion-table');
-    const head = P.el('tr');
-    for (const c of tt.columns) head.appendChild(P.el('th', null, c.label));
-    tbl.appendChild(head);
-    for (const r of tt.rows) {
-      const tr = P.el('tr');
-      for (const c of tt.columns) tr.appendChild(P.el('td', null, String(r[c.key])));
-      tbl.appendChild(tr);
-    }
-    wrapT.appendChild(tbl);
-    els.tstTable.appendChild(wrapT);
+    // v1.6.0 (U-03): metryka w 1. linii, wartości kroków w 2. linii (wąski panel); w pełnej karcie zwykła tabela.
+    const cols = tt.columns.map((c, i) => ({ label: c.label, role: i === 0 ? 'primary' : undefined }));
+    cols.splice(1, 0, { labelKey: 'colTstLine', role: 'secondary', listOnly: true });
+    els.tstTable.appendChild(P.listTable(cols, tt.rows.map((r) => {
+      const vals = tt.columns.map((c) => String(r[c.key]));
+      return { cells: [vals[0], tt.columns.slice(1).map((c, i) => `${c.label}: ${vals[i + 1]}`).join(' · ')].concat(vals.slice(1)) };
+    })));
     const items = P.consentTestItems();
     for (const step of STEPS) {
       const list = items.filter((x) => x.step === step);
@@ -365,10 +360,12 @@
       const li = P.el('li', 'ion-snap');
       li.appendChild(P.el('span', 'ion-wrap-anywhere', `${new Date(s.at).toLocaleString()} · ${s.url} · ${t('prvLevelRisk')}: ${s.counts.risk} · ${t('prvLevelHint')}: ${s.counts.hint}`));
       const cmp = P.el('button', 'ion-btn secondary ion-btn-small', t('btnSnapCompare'));
+      P.tip(cmp, 'tipSnapCompare');
       cmp.type = 'button';
       cmp.dataset.prvSnapCompare = s.id;
       cmp.addEventListener('click', () => P.privacySnapCompare(s.id));
       const del = P.el('button', 'ion-btn secondary ion-btn-small', t('btnSnapDelete'));
+      P.tip(del, 'tipSnapDelete');
       del.type = 'button';
       del.dataset.prvSnapDelete = s.id;
       del.setAttribute('aria-label', `${t('btnSnapDelete')}: ${new Date(s.at).toLocaleString()}`);

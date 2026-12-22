@@ -288,6 +288,8 @@
       const ul = P.el('ul', 'ion-findings');
       for (const it of list) ul.appendChild(itemNode(it));
       card.appendChild(ul);
+      // v1.4.1 (3.6): pusta karta obszaru dostaje zdanie zamiast samego tytułu.
+      if (!list.length) card.appendChild(P.el('p', 'ion-muted ion-prv-empty', t(area === 'banner' ? 'prvAreaBannerNone' : 'prvAreaEmpty')));
       els.prvAreas.appendChild(card);
     }
     renderTrackers(R);

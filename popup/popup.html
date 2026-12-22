@@ -22,7 +22,7 @@
         <li data-str="privacyControl"></li>
       </ul>
       <p class="ion-muted" data-str="privacyMore"></p>
-      <button id="btn-privacy-accept" class="ion-btn" type="button" data-str="privacyAccept"></button>
+      <button id="btn-privacy-accept" class="ion-btn" type="button" data-str="privacyAccept" data-tip="tipPrivacyAccept"></button>
     </div>
   </template>
 
@@ -31,25 +31,25 @@
 
     <!-- v1.0.1 (UX-2): pasek narzędzi + mega menu (launcher); v1.2.0 (D-122): dawne zakładki usunięte. -->
     <div id="nav-bar" class="ion-navbar">
-      <button id="btn-launcher" class="ion-nav-launch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="launcher"><span class="ion-nav-burger" aria-hidden="true">☰</span> <span data-str="navTools"></span></button>
+      <button id="btn-launcher" class="ion-nav-launch" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="launcher" data-tip="tipLauncher"><span class="ion-nav-burger" aria-hidden="true">☰</span> <span data-str="navTools"></span></button>
       <div id="nav-crumb" class="ion-nav-crumb"></div>
-      <button id="btn-nav-analyze" class="ion-icon-btn" type="button" data-str-title="navAnalyze" data-str-aria-label="navAnalyze"></button>
-      <button id="btn-nav-palette" class="ion-icon-btn" type="button" data-str-title="navPalette" data-str-aria-label="navPalette"></button>
+      <button id="btn-nav-analyze" class="ion-icon-btn" type="button" data-str-aria-label="navAnalyze" data-tip="tipNavAnalyze"></button>
+      <button id="btn-nav-palette" class="ion-icon-btn" type="button" data-str-aria-label="navPalette" data-tip="tipNavPalette"></button>
     </div>
     <div id="nav-sub" class="ion-subnav" role="tablist" data-str-aria-label="navSubLabel"></div>
     <div id="overlay-bar" class="ion-overlay-bar ion-hidden" role="status">
       <span id="overlay-bar-text"></span>
-      <button id="btn-overlay-off" class="ion-btn secondary ion-btn-small" type="button" data-str="overlayOff"></button>
+      <button id="btn-overlay-off" class="ion-btn secondary ion-btn-small" type="button" data-str="overlayOff" data-tip="tipOverlayOff"></button>
     </div>
     <!-- v1.1.0 (F-DEV-06): wskaźnik „JS wyłączony na tej karcie” -->
     <div id="jsoff-bar" class="ion-overlay-bar ion-jsoff-bar ion-hidden" role="status">
       <span data-str="jsOffActive"></span>
-      <button id="btn-jsoff-bar-on" class="ion-btn secondary ion-btn-small" type="button" data-str="btnJsOn"></button>
+      <button id="btn-jsoff-bar-on" class="ion-btn secondary ion-btn-small" type="button" data-str="btnJsOn" data-tip="tipJsOn"></button>
     </div>
     <div id="launcher" class="ion-launcher ion-hidden" role="dialog" aria-modal="true" data-str-aria-label="navTools">
       <div class="ion-launcher-head">
         <input id="launcher-search" type="search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="launcher-results" data-str-placeholder="launcherSearch" data-str-aria-label="launcherSearch" />
-        <button id="btn-launcher-close" class="ion-icon-btn" type="button" data-str-title="launcherClose" data-str-aria-label="launcherClose">✕</button>
+        <button id="btn-launcher-close" class="ion-icon-btn" type="button" data-str-aria-label="launcherClose" data-tip="tipLauncherClose">✕</button>
       </div>
       <div id="launcher-results" class="ion-launcher-body" role="listbox" data-str-aria-label="navTools"></div>
       <p class="ion-muted ion-launcher-foot" data-str="launcherFoot"></p>
@@ -59,7 +59,13 @@
     <div id="scope-bar" class="ion-banner info ion-hidden" role="status">
       <div class="ion-banner-text"><span id="scope-text"></span>
         <p class="ion-muted" data-str="scopeHint"></p></div>
-      <div class="ion-banner-actions"><button id="btn-scope-clear" class="ion-btn secondary" type="button" data-str="btnScopeClear"></button></div>
+      <div class="ion-banner-actions"><button id="btn-scope-clear" class="ion-btn secondary" type="button" data-str="btnScopeClear" data-tip="tipScopeClear"></button></div>
+    </div>
+
+    <!-- v1.4.1 (F-03, D-155): strona zmieniła się po analizie -->
+    <div id="changed-bar" class="ion-banner warn ion-hidden" role="status">
+      <div class="ion-banner-text"><span id="changed-text"></span></div>
+      <div class="ion-banner-actions"><button id="btn-changed-reanalyze" class="ion-btn" type="button" data-str="btnReanalyze" data-tip="tipChangedReanalyze"></button></div>
     </div>
 
     <div id="menu-notice" class="ion-banner info ion-hidden" role="status">
@@ -82,14 +88,26 @@
           <li data-str="introStep2"></li>
           <li data-str="introStep3"></li>
         </ol>
-        <button id="btn-intro-close" class="ion-btn secondary ion-btn-small" type="button" data-str="introClose"></button>
+        <!-- v1.6.0 (U-17, D-205): wybór zestawu narzędzi — domyślnie „Wszystkie” (bez zmian, D-187) -->
+        <div id="intro-preset" class="ion-intro-preset">
+          <div data-str="introPresetLabel"></div>
+          <div class="ion-seg" role="group" data-str-aria-label="introPresetLabel">
+            <button id="btn-intro-preset-all" class="ion-btn secondary ion-btn-small" type="button" data-preset="all" aria-pressed="true" data-str="presetAll" data-tip="tipIntroPresetAll"></button>
+            <button id="btn-intro-preset-onpage" class="ion-btn secondary ion-btn-small" type="button" data-preset="onpage" aria-pressed="false" data-str="presetOnpage" data-tip="tipIntroPresetOnpage"></button>
+            <button id="btn-intro-preset-technical" class="ion-btn secondary ion-btn-small" type="button" data-preset="technical" aria-pressed="false" data-str="presetTechnical" data-tip="tipIntroPresetTechnical"></button>
+          </div>
+          <p id="intro-preset-status" class="ion-muted" role="status" data-str="introPresetHint"></p>
+        </div>
+        <button id="btn-intro-close" class="ion-btn secondary ion-btn-small" type="button" data-str="introClose" data-tip="tipIntroClose"></button>
       </div>
       <div class="ion-card">
         <div class="ion-card-head">
           <div class="ion-card-title" data-str="overviewTitle"></div>
           <div class="ion-actions ion-actions-tight">
-            <button id="btn-analyze" class="ion-btn" type="button" data-str="btnAnalyze"></button>
-            <button id="btn-overview-http" class="ion-btn secondary" type="button" data-str="btnHttpCheck"></button>
+            <button id="btn-analyze" class="ion-btn" type="button" data-str="btnAnalyze" data-tip="tipNavAnalyze"></button>
+            <button id="btn-overview-http" class="ion-btn secondary" type="button" data-str="btnHttpCheck" data-tip="tipHttpCheck"></button>
+            <!-- v1.4.3 (D-166): tryb „Dostosuj” — układ kart Przeglądu -->
+            <button id="btn-overview-customize" class="ion-btn secondary" type="button" aria-expanded="false" aria-controls="overview-customize" data-str="btnOverviewCustomize" data-tip="tipOverviewCustomize"></button>
           </div>
         </div>
         <div id="analyze-status" class="ion-muted" role="status"></div>
@@ -100,34 +118,56 @@
           <dd id="overview-access">—</dd>
         </dl>
       </div>
+      <!-- v1.4.3 (D-166…D-169): edytor układu Przeglądu (ten sam komponent co w Ustawieniach) -->
+      <div id="overview-customize" class="ion-card ion-ov-customize ion-hidden" role="region" aria-labelledby="overview-customize-title">
+        <div class="ion-ov-head">
+          <h2 id="overview-customize-title" class="ion-ov-title" data-str="ovCustomizeTitle"></h2>
+          <button id="btn-overview-customize-done" class="ion-btn ion-btn-small" type="button" data-str="ovDone" data-tip="tipOverviewDone"></button>
+        </div>
+        <p class="ion-muted" data-str="ovCustomizeHint"></p>
+        <div id="overview-editor"></div>
+      </div>
       <div id="overview-results" class="ion-hidden">
-        <div class="ion-card">
+        <!-- v1.4.3 (D-168): stan krytyczny przy ukrytej karcie „Indeksowalność i HTTP” -->
+        <div id="overview-critical" class="ion-banner warn ion-hidden" role="status">
+          <div class="ion-banner-text"><span id="overview-critical-text"></span></div>
+          <div class="ion-banner-actions"><button id="btn-overview-critical-show" class="ion-btn secondary ion-btn-small" type="button" data-str="ovCriticalShow" data-tip="tipCriticalShow"></button></div>
+        </div>
+        <p id="overview-empty" class="ion-muted ion-hidden" data-str="ovAllHidden"></p>
+        <div class="ion-card" data-ov-seg="rows">
           <div class="ion-card-title" data-str="summaryTitle"></div>
           <dl id="overview-summary" class="ion-dl ion-wrap-anywhere"></dl>
         </div>
-        <div class="ion-card">
+        <div class="ion-card" data-ov="serp">
           <div class="ion-card-title" data-str="serpTitle"></div>
           <p class="ion-muted" data-str="serpHint"></p>
           <div id="serp-preview" class="ion-serp"></div>
         </div>
         <!-- v1.0.1 (UX-4, IA-02): „Do poprawy” = reguły audytu fail/warn z przejściem do zakładki -->
-        <div class="ion-card" id="overview-todo-card">
+        <div class="ion-card" id="overview-todo-card" data-ov="todo">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="todoTitle"></div>
-            <button id="btn-todo-all" class="ion-btn secondary ion-btn-small" type="button" data-str="todoAllRules"></button>
+            <button id="btn-todo-all" class="ion-btn secondary ion-btn-small" type="button" data-str="todoAllRules" data-tip="tipTodoAll"></button>
           </div>
+          <!-- v1.5.0 (U-09, D-178): jedna lista problemów — pełna, z filtrem; karta „Problemy” domyślnie ukryta -->
+          <label class="ion-inline ion-todo-filter"><span data-str="todoFilterLabel"></span>
+            <select id="todo-filter">
+              <option value="all" data-str="todoFilterAll"></option>
+              <option value="fail" data-str="todoFilterFail"></option>
+              <option value="high" data-str="todoFilterHigh"></option>
+            </select></label>
           <div id="overview-todo"></div>
         </div>
-        <div class="ion-card">
+        <div class="ion-card" data-ov="findings">
           <div class="ion-card-title" data-str="findingsTitle"></div>
           <div id="overview-findings"></div>
         </div>
-        <div class="ion-card">
+        <div class="ion-card" data-ov="report">
           <div class="ion-card-title" data-str="reportTitle"></div>
           <p class="ion-muted" data-str="reportHint"></p>
           <div class="ion-actions ion-export-bar" data-export-bar="report" data-formats="xlsx,md"></div>
           <div class="ion-actions">
-            <button id="btn-copy-summary-md" class="ion-btn secondary" type="button" data-str="btnCopySummaryMd"></button>
+            <button id="btn-copy-summary-md" class="ion-btn secondary" type="button" data-str="btnCopySummaryMd" data-tip="tipCopySummaryMd"></button>
           </div>
           <div id="export-status" class="ion-muted" role="status"></div>
         </div>
@@ -152,8 +192,22 @@
           <div id="audit-score" class="ion-score"></div>
           <div id="audit-cats" class="ion-chips"></div>
           <p class="ion-muted" data-str="auditHint"></p>
+          <!-- v1.5.0 (F-02 c, D-176): „Pełny audyt” — tylko po kliknięciu, żądania tylko do domeny karty, lista żądań przed kliknięciem -->
+          <div class="ion-full-audit">
+            <div class="ion-actions">
+              <button id="btn-full-audit" class="ion-btn" type="button" data-str="btnFullAudit" data-tip="tipFullAudit"></button>
+            </div>
+            <p id="full-audit-steps" class="ion-muted"></p>
+            <details id="full-audit-requests">
+              <summary id="full-audit-req-summary"></summary>
+              <ul id="full-audit-req-list" class="ion-plain-list"></ul>
+              <p class="ion-muted" data-str="faReqNote"></p>
+            </details>
+            <div id="full-audit-status" class="ion-muted" role="status"></div>
+          </div>
           <div class="ion-actions">
             <select id="audit-filter" data-str-aria-label="ariaFilter">
+              <option value="problems" data-str="auditFilterProblems" selected></option>
               <option value="all" data-str="filterAll"></option>
               <option value="fail" data-str="auditFail"></option>
               <option value="warn" data-str="auditWarn"></option>
@@ -181,11 +235,22 @@
         <div class="ion-card">
           <div class="ion-card-title" data-str="reportCardTitle"></div>
           <p class="ion-muted" data-str="reportCardHint"></p>
+          <!-- v1.5.0 (F-04): szablon, odbiorca i komentarz (storage.session); wykonawca i logo — Ustawienia -->
+          <label class="ion-field-row"><span data-str="rpTemplateLabel"></span>
+            <select id="report-template">
+              <option value="dev" data-str="rpTemplateDev"></option>
+              <option value="client" data-str="rpTemplateClient"></option>
+            </select></label>
+          <label class="ion-field-row"><span data-str="rpClientLabel"></span>
+            <input id="report-client" type="text" autocomplete="off" data-str-placeholder="rpClientPlaceholder" /></label>
+          <label class="ion-field-row ion-field-col"><span data-str="rpCommentLabel"></span>
+            <textarea id="report-comment" rows="3" data-str-placeholder="rpCommentPlaceholder"></textarea></label>
+          <p class="ion-muted"><span id="report-brand-note"></span> <button id="btn-report-brand" class="ion-btn secondary ion-btn-small" type="button" data-str="rpBrandEdit" data-tip="tipReportBrand"></button></p>
           <div class="ion-actions">
-            <button id="btn-report-open" class="ion-btn" type="button" data-str="btnReportOpen"></button>
-            <button id="btn-report-html" class="ion-btn secondary" type="button" data-str="btnReportHtml"></button>
-            <button id="btn-report-md" class="ion-btn secondary" type="button" data-str="btnMdDownload"></button>
-            <button id="btn-report-copy" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown"></button>
+            <button id="btn-report-open" class="ion-btn" type="button" data-str="btnReportOpen" data-tip="tipReportOpen"></button>
+            <button id="btn-report-html" class="ion-btn secondary" type="button" data-str="btnReportHtml" data-tip="tipDownloadHtml"></button>
+            <button id="btn-report-md" class="ion-btn secondary" type="button" data-str="btnMdDownload" data-tip="tipDownloadMd"></button>
+            <button id="btn-report-copy" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown" data-tip="tipCopyMd"></button>
           </div>
           <div id="report-status" class="ion-muted" role="status"></div>
         </div>
@@ -193,11 +258,32 @@
           <div class="ion-card-title" data-str="snapTitleCard"></div>
           <p class="ion-muted" data-str="snapHint"></p>
           <div class="ion-actions">
-            <button id="btn-snap-save" class="ion-btn" type="button" data-str="btnSnapSave"></button>
+            <button id="btn-snap-save" class="ion-btn" type="button" data-str="btnSnapSave" data-tip="tipSnapSave"></button>
           </div>
           <div id="snap-status" class="ion-muted" role="status"></div>
           <div id="snap-list"></div>
           <div id="snap-diff"></div>
+        </div>
+        <!-- v1.5.0: porównanie przed / po wdrożeniu i dwóch adresów (F-02 b, F-07) — tylko zapisane skróty, bez żądań -->
+        <div class="ion-card" id="cmp-card">
+          <div class="ion-card-title" data-str="cmpTitle"></div>
+          <p class="ion-muted" data-str="cmpHint"></p>
+          <label class="ion-field-row"><span data-str="cmpA"></span>
+            <select id="cmp-a"></select></label>
+          <label class="ion-field-row"><span data-str="cmpB"></span>
+            <select id="cmp-b"></select></label>
+          <label class="ion-www-row"><input type="checkbox" id="cmp-only-changes" checked /> <span data-str="cmpOnlyChanges"></span></label>
+          <div class="ion-actions">
+            <button id="btn-cmp-run" class="ion-btn" type="button" data-str="btnCmpRun" data-tip="tipCmpRun"></button>
+          </div>
+          <div id="cmp-status" class="ion-muted" role="status"></div>
+          <div id="cmp-output"></div>
+          <div class="ion-actions ion-hidden" id="cmp-export">
+            <button id="btn-cmp-open" class="ion-btn secondary" type="button" data-str="btnReportOpen" data-tip="tipReportOpen"></button>
+            <button id="btn-cmp-html" class="ion-btn secondary" type="button" data-str="btnReportHtml" data-tip="tipDownloadHtml"></button>
+            <button id="btn-cmp-md" class="ion-btn secondary" type="button" data-str="btnMdDownload" data-tip="tipDownloadMd"></button>
+            <button id="btn-cmp-xlsx" class="ion-btn secondary" type="button" data-str="btnCmpXlsx" data-tip="tipXlsx"></button>
+          </div>
         </div>
       </div>
     </section>
@@ -210,9 +296,9 @@
           <div class="ion-card-title" data-str="headingsTitle"></div>
           <div id="headings-counts" class="ion-chips"></div>
           <div class="ion-actions">
-            <button id="btn-headings-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
-            <button id="btn-headings-copy-md" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown"></button>
-            <button id="btn-headings-copy-tsv" class="ion-btn secondary" type="button" data-str="btnCopyTsv"></button>
+            <button id="btn-headings-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn" data-tip="tipHighlight"></button>
+            <button id="btn-headings-copy-md" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown" data-tip="tipCopyMd"></button>
+            <button id="btn-headings-copy-tsv" class="ion-btn secondary" type="button" data-str="btnCopyTsv" data-tip="tipHeadingsTsv"></button>
           </div>
           <div id="headings-status" class="ion-muted" role="status"></div>
           <div id="headings-findings"></div>
@@ -244,7 +330,7 @@
                 <option value="uncrawlable" data-str="hlUncrawlable"></option>
                 <option value="broken" data-str="hlBroken"></option>
               </select></label>
-            <button id="btn-links-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
+            <button id="btn-links-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn" data-tip="tipHighlight"></button>
           </div>
           <div id="links-status" class="ion-muted" role="status"></div>
         </div>
@@ -292,14 +378,14 @@
             </select>
             <label class="ion-inline"><span data-str="queueConcurrency"></span>
               <select id="lst-concurrency"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
-            <button id="btn-lst-run" class="ion-btn" type="button" data-str="btnLstRun"></button>
-            <button id="btn-lst-stop" class="ion-btn danger ion-hidden" type="button" data-str="btnStop"></button>
+            <button id="btn-lst-run" class="ion-btn" type="button" data-str="btnLstRun" data-tip="tipLstRun"></button>
+            <button id="btn-lst-stop" class="ion-btn danger ion-hidden" type="button" data-str="btnStop" data-tip="tipStop"></button>
           </div>
           <div id="lst-status" class="ion-muted" role="status"></div>
           <div id="lst-permission" class="ion-banner warn ion-hidden">
             <div class="ion-banner-text"><span id="lst-permission-text"></span>
               <p class="ion-muted" data-str="permHint"></p></div>
-            <div class="ion-banner-actions"><button id="btn-lst-allow" class="ion-btn" type="button" data-str="btnAllowAndCheck"></button></div>
+            <div class="ion-banner-actions"><button id="btn-lst-allow" class="ion-btn" type="button" data-str="btnAllowAndCheck" data-tip="tipAllowCheck"></button></div>
           </div>
           <div id="lst-output" class="ion-hidden">
             <div id="lst-chips" class="ion-chips"></div>
@@ -323,6 +409,7 @@
           <div class="ion-actions">
             <label class="ion-inline"><input id="dup-ignore-tracking" type="checkbox" checked /> <span data-str="dupIgnoreTracking"></span></label>
             <select id="dup-filter" data-str-aria-label="ariaFlags">
+              <option value="flagged" data-str="dupFilterFlagged" selected></option>
               <option value="all" data-str="filterAll"></option>
               <option value="diffAnchors" data-str="dupFlagDiffAnchors"></option>
               <option value="mixedRel" data-str="dupFlagMixedRel"></option>
@@ -353,12 +440,14 @@
           <div class="ion-actions">
             <label class="ion-inline"><span data-str="hlLabel"></span>
               <select id="images-hl-kind">
+                <!-- v1.5.0 (F-12, D-181): tekst alt wypisany na każdym obrazie -->
+                <option value="alttext" data-str="imgHlAltText"></option>
                 <option value="noalt" data-str="imgIssueNoAlt"></option>
                 <option value="broken" data-str="imgIssueBroken"></option>
                 <option value="oversized" data-str="imgIssueOversized"></option>
                 <option value="heavy" data-str="imgIssueHeavy"></option>
               </select></label>
-            <button id="btn-images-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
+            <button id="btn-images-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn" data-tip="tipHighlight"></button>
           </div>
           <div id="images-status" class="ion-muted" role="status"></div>
         </div>
@@ -385,7 +474,7 @@
         <div class="ion-card">
           <div class="ion-card-title" data-str="bgTitle"></div>
           <p class="ion-muted" data-str="bgHint"></p>
-          <button id="btn-images-bg" class="ion-btn secondary" type="button" data-str="btnScanBg"></button>
+          <button id="btn-images-bg" class="ion-btn secondary" type="button" data-str="btnScanBg" data-tip="tipImagesBg"></button>
           <div id="images-bg-status" class="ion-muted" role="status"></div>
           <div id="images-bg-table"></div>
         </div>
@@ -400,9 +489,13 @@
           <div class="ion-card-title" data-str="schemaTitle"></div>
           <div id="schema-summary" class="ion-sch-summary" role="status"></div>
           <div id="schema-view-switch" class="ion-sch-switch" role="group" data-str-aria-label="schViewLabel">
-            <button type="button" class="ion-btn secondary" data-schema-view="cards" aria-pressed="true" data-str="schViewCards"></button>
-            <button type="button" class="ion-btn secondary" data-schema-view="tree" aria-pressed="false" data-str="schViewTree"></button>
-            <button type="button" class="ion-btn secondary" data-schema-view="code" aria-pressed="false" data-str="schViewCode"></button>
+            <button type="button" class="ion-btn secondary" data-schema-view="cards" aria-pressed="true" data-str="schViewCards" data-tip="tipSchViewCards"></button>
+            <button type="button" class="ion-btn secondary" data-schema-view="tree" aria-pressed="false" data-str="schViewTree" data-tip="tipSchViewTree"></button>
+            <button type="button" class="ion-btn secondary" data-schema-view="code" aria-pressed="false" data-str="schViewCode" data-tip="tipSchViewCode"></button>
+          </div>
+          <!-- v1.5.0 (D-180): jeden przycisk zgodności z treścią na górze widoku (zamiast w każdej karcie encji) -->
+          <div class="ion-actions">
+            <button id="btn-rich-visible" class="ion-btn secondary" type="button" data-str="btnRichVisible" data-tip="tipRichVisible"></button>
           </div>
           <div id="schema-types" class="ion-chips"></div>
           <div id="schema-findings"></div>
@@ -439,9 +532,8 @@
           <p class="ion-muted" data-str="richHint"></p>
           <p id="rich-meta" class="ion-muted"></p>
           <div class="ion-actions">
-            <button id="btn-rich-vocab" class="ion-btn secondary" type="button" data-str="btnRichVocab"></button>
-            <button id="btn-rich-visible" class="ion-btn secondary" type="button" data-str="btnRichVisible"></button>
-            <a id="schema-rrt" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnRrt"></a>
+            <button id="btn-rich-vocab" class="ion-btn secondary" type="button" data-str="btnRichVocab" data-tip="tipRichVocab"></button>
+            <a id="schema-rrt" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnRrt" data-tip="tipRrt"></a>
           </div>
           <label class="ion-field-row"><span data-str="richFilterLabel"></span>
             <select id="rich-filter">
@@ -459,7 +551,7 @@
           <div id="social-findings"></div>
           <div id="social-card" class="ion-social"></div>
           <div class="ion-actions">
-            <button id="btn-og-image" class="ion-btn secondary ion-hidden" type="button" data-str="btnLoadOgImage"></button>
+            <button id="btn-og-image" class="ion-btn secondary ion-hidden" type="button" data-str="btnLoadOgImage" data-tip="tipOgImage"></button>
           </div>
           <p class="ion-muted" data-str="ogImagePrivacy"></p>
           <p id="og-image-info" class="ion-muted"></p>
@@ -477,7 +569,7 @@
       <div class="ion-card">
         <div class="ion-card-head">
           <div class="ion-card-title" data-str="httpTitle"></div>
-          <button id="btn-http-check" class="ion-btn" type="button" data-str="btnHttpCheck"></button>
+          <button id="btn-http-check" class="ion-btn" type="button" data-str="btnHttpCheck" data-tip="tipHttpCheck"></button>
         </div>
         <p class="ion-muted" data-str="httpHint"></p>
         <div id="http-status" class="ion-muted" role="status"></div>
@@ -490,7 +582,7 @@
         </div>
         <div id="adv-off">
           <p id="adv-off-text" class="ion-muted"></p>
-          <button id="btn-adv-options" class="ion-btn secondary" type="button" data-str="btnAdvOptions"></button>
+          <button id="btn-adv-options" class="ion-btn secondary" type="button" data-str="btnAdvOptions" data-tip="tipAdvOptions"></button>
         </div>
         <div id="adv-on" class="ion-hidden">
           <p class="ion-muted" data-str="advOnHint"></p>
@@ -498,7 +590,7 @@
           <div id="adv-findings"></div>
           <div id="adv-hops"></div>
           <div class="ion-actions">
-            <button id="btn-adv-refresh" class="ion-btn secondary" type="button" data-str="btnAdvRefresh"></button>
+            <button id="btn-adv-refresh" class="ion-btn secondary" type="button" data-str="btnAdvRefresh" data-tip="tipAdvRefresh"></button>
           </div>
           <div id="adv-export" class="ion-actions ion-export-bar" data-export-bar="hops"></div>
         </div>
@@ -532,7 +624,7 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="idxVerdictTitle"></div>
-            <button id="btn-idx-check" class="ion-btn" type="button" data-str="btnHttpCheck"></button>
+            <button id="btn-idx-check" class="ion-btn" type="button" data-str="btnHttpCheck" data-tip="tipHttpCheck"></button>
           </div>
           <p id="idx-partial" class="ion-muted ion-hidden" data-str="idxPartial"></p>
           <div id="idx-status" class="ion-muted" role="status"></div>
@@ -542,7 +634,7 @@
         <div id="idx-permission-card" class="ion-banner warn ion-hidden">
           <div class="ion-banner-text"><span id="idx-permission-text"></span>
             <p class="ion-muted" data-str="permHint"></p></div>
-          <div class="ion-banner-actions"><button id="btn-idx-allow" class="ion-btn" type="button" data-str="btnAllow"></button></div>
+          <div class="ion-banner-actions"><button id="btn-idx-allow" class="ion-btn" type="button" data-str="btnAllow" data-tip="tipAllowCheck"></button></div>
         </div>
         <div class="ion-card">
           <div class="ion-card-title" data-str="idxDirectivesTitle" data-gloss="noindex"></div>
@@ -559,15 +651,19 @@
           <div id="idx-hreflang"></div>
           <div id="idx-hreflang-findings"></div>
           <div class="ion-actions">
-            <button id="btn-hreflang-check" class="ion-btn secondary ion-hidden" type="button" data-str="btnHreflangCheck"></button>
+            <button id="btn-hreflang-check" class="ion-btn secondary ion-hidden" type="button" data-str="btnHreflangCheck" data-tip="tipHreflangCheck"></button>
           </div>
           <div id="hreflang-status" class="ion-muted" role="status"></div>
           <div id="hreflang-permission" class="ion-banner warn ion-hidden">
             <div class="ion-banner-text"><span id="hreflang-permission-text"></span>
               <p class="ion-muted" data-str="permHint"></p></div>
-            <div class="ion-banner-actions"><button id="btn-hreflang-allow" class="ion-btn" type="button" data-str="btnAllowAndCheck"></button></div>
+            <div class="ion-banner-actions"><button id="btn-hreflang-allow" class="ion-btn" type="button" data-str="btnAllowAndCheck" data-tip="tipAllowCheck"></button></div>
           </div>
+          <!-- v1.6.0 (F-09): lista żądań przed kliknięciem, języki strony, mapa witryny, macierz zwrotności -->
+          <details id="hreflang-requests" class="ion-raw ion-hidden"><summary id="hreflang-requests-summary"></summary><ul id="hreflang-requests-list" class="ion-plain-list ion-wrap-anywhere"></ul></details>
           <div id="idx-hreflang-return"></div>
+          <div id="idx-hreflang-matrix"></div>
+          <div id="idx-i18n"></div>
         </div>
         <div class="ion-card">
           <div class="ion-card-title" data-str="idxRobotsTitle"></div>
@@ -576,7 +672,7 @@
             <div class="ion-actions">
               <input id="robots-test-path" type="search" data-str-placeholder="robotsTestPlaceholder" data-str-aria-label="robotsTestPlaceholder" />
               <select id="robots-test-bot" data-str-aria-label="ariaBot"></select>
-              <button id="btn-robots-test" class="ion-btn secondary" type="button" data-str="btnRobotsTest"></button>
+              <button id="btn-robots-test" class="ion-btn secondary" type="button" data-str="btnRobotsTest" data-tip="tipRobotsTest"></button>
             </div>
             <div id="robots-test-result" class="ion-muted ion-wrap-anywhere" role="status"></div>
           </div>
@@ -585,13 +681,22 @@
         <div class="ion-card">
           <div class="ion-card-title" data-str="idxSitemapTitle"></div>
           <p class="ion-muted" data-str="sitemapHint"></p>
-          <button id="btn-sitemap-check" class="ion-btn secondary" type="button" data-str="btnSitemapCheck"></button>
+          <button id="btn-sitemap-check" class="ion-btn secondary" type="button" data-str="btnSitemapCheck" data-tip="tipSitemapCheck"></button>
           <div id="idx-sitemap-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
           <div id="idx-sitemap" class="ion-wrap-anywhere"></div>
         </div>
         <div class="ion-card">
           <div class="ion-card-title" data-str="idxGeoTitle"></div>
           <div id="idx-geo"></div>
+          <!-- v1.6.0 (F-06 pkt 4): „jak bot” jednym kliknięciem (ten sam przepływ co SSR vs CSR, wariant „jak bot”) -->
+          <div class="ion-actions">
+            <button id="btn-geo-nojs" class="ion-btn secondary" type="button" data-str="btnGeoNoJs" data-tip="tipGeoNoJs"></button>
+            <button id="btn-geo-gptbot" class="ion-btn secondary" type="button" data-str="btnGeoGptbot" data-tip="tipGeoGptbot"></button>
+          </div>
+          <div id="geo-bot-status" class="ion-muted" role="status"></div>
+          <div id="geo-bot-result"></div>
+          <!-- v1.6.0 (F-06 pkt 3): sygnały cytowalności i ekstrahowalności — wskazówki, nie ocena -->
+          <div id="idx-geo-signals"></div>
         </div>
         <div class="ion-card">
           <div class="ion-card-title" data-str="idxUrlTitle"></div>
@@ -609,7 +714,7 @@
             <div class="ion-card-title" data-str="contentTitle"></div>
             <select id="content-scope" data-str-aria-label="ariaScope">
               <option value="page" data-str="scopePage"></option>
-              <option value="main" data-str="scopeMain"></option>
+              <option value="main" data-str="scopeMain" selected></option>
               <option value="element" data-str="scopeElement"></option>
             </select>
           </div>
@@ -644,8 +749,8 @@
           <label class="ion-block-label" for="tfidf-input" data-str="tfidfInputLabel"></label>
           <textarea id="tfidf-input" class="ion-textarea" rows="4" data-str-placeholder="tfidfPlaceholder"></textarea>
           <div class="ion-actions">
-            <button id="btn-tfidf-run" class="ion-btn" type="button" data-str="btnTfidfRun"></button>
-            <button id="btn-tfidf-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllow"></button>
+            <button id="btn-tfidf-run" class="ion-btn" type="button" data-str="btnTfidfRun" data-tip="tipTfidfRun"></button>
+            <button id="btn-tfidf-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllow" data-tip="tipAllowCheck"></button>
           </div>
           <div id="tfidf-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
           <div id="tfidf-docs" class="ion-wrap-anywhere"></div>
@@ -666,8 +771,8 @@
           <div class="ion-card-title" data-str="mdTitle"></div>
           <p class="ion-muted" data-str="mdHint"></p>
           <div class="ion-actions">
-            <button id="btn-md-copy" class="ion-btn" type="button" data-str="btnMdCopy"></button>
-            <button id="btn-md-download" class="ion-btn secondary" type="button" data-str="btnMdDownload"></button>
+            <button id="btn-md-copy" class="ion-btn" type="button" data-str="btnMdCopy" data-tip="tipMdCopy"></button>
+            <button id="btn-md-download" class="ion-btn secondary" type="button" data-str="btnMdDownload" data-tip="tipDownloadMd"></button>
           </div>
           <div id="md-status" class="ion-muted" role="status"></div>
           <pre id="md-preview" class="ion-md-preview ion-hidden"></pre>
@@ -682,7 +787,7 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="ssrTitle" data-gloss="ssr"></div>
-            <button id="btn-ssr-run" class="ion-btn" type="button" data-str="btnSsrRun"></button>
+            <button id="btn-ssr-run" class="ion-btn" type="button" data-str="btnSsrRun" data-tip="tipSsrRun"></button>
           </div>
           <p class="ion-muted" data-str="ssrIntro"></p>
           <div class="ion-actions">
@@ -699,10 +804,10 @@
                 <option value="bingbot" data-str="ssrUaBingbot"></option>
                 <option value="gptbot" data-str="ssrUaGptbot"></option>
               </select></label>
-            <button id="btn-ssr-second" class="ion-btn secondary" type="button" data-str="btnSsrSecond"></button>
-            <button id="btn-ssr-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllow"></button>
-            <button id="btn-ssr-ua-allow" class="ion-btn ion-hidden" type="button" data-str="btnSsrUaAllow"></button>
-            <button id="btn-ssr-ua-restart" class="ion-btn secondary ion-hidden" type="button" data-str="btnAdvRestart"></button>
+            <button id="btn-ssr-second" class="ion-btn secondary" type="button" data-str="btnSsrSecond" data-tip="tipSsrSecond"></button>
+            <button id="btn-ssr-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllow" data-tip="tipAllowDomain"></button>
+            <button id="btn-ssr-ua-allow" class="ion-btn ion-hidden" type="button" data-str="btnSsrUaAllow" data-tip="tipSsrUaAllow"></button>
+            <button id="btn-ssr-ua-restart" class="ion-btn secondary ion-hidden" type="button" data-str="btnAdvRestart" data-tip="tipRestartExt"></button>
           </div>
           <p id="ssr-second-note" class="ion-muted"></p>
           <div id="ssr-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
@@ -724,7 +829,7 @@
             <div id="ssr-legend" class="ion-legend"></div>
             <div class="ion-actions">
               <label class="ion-inline"><span data-str="hlLabel"></span> <select id="ssr-hl-filter"></select></label>
-              <button id="btn-ssr-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
+              <button id="btn-ssr-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn" data-tip="tipHighlight"></button>
             </div>
             <div id="ssr-hl-status" class="ion-muted" role="status"></div>
           </div>
@@ -732,8 +837,8 @@
             <div class="ion-card-title" data-str="botTitle" data-gloss="csr"></div>
             <div id="ssr-bot"></div>
             <div class="ion-actions">
-              <button id="btn-bot-copy-md" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown"></button>
-              <button id="btn-bot-md" class="ion-btn secondary" type="button" data-str="btnMdDownload"></button>
+              <button id="btn-bot-copy-md" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown" data-tip="tipBotCopyMd"></button>
+              <button id="btn-bot-md" class="ion-btn secondary" type="button" data-str="btnMdDownload" data-tip="tipDownloadMd"></button>
             </div>
             <div id="bot-status" class="ion-muted" role="status"></div>
           </div>
@@ -763,9 +868,9 @@
             <div class="ion-card-title" data-str="ssrSourceViewTitle"></div>
             <p class="ion-muted" data-str="ssrSourceViewHint"></p>
             <div class="ion-actions">
-              <button id="btn-ssr-source" class="ion-btn secondary" type="button" data-str="btnSsrSource"></button>
+              <button id="btn-ssr-source" class="ion-btn secondary" type="button" data-str="btnSsrSource" data-tip="tipSsrSource"></button>
               <input id="ssr-source-find" type="search" data-str-placeholder="ssrFindPlaceholder" data-str-aria-label="ssrFindPlaceholder" />
-              <button id="btn-ssr-find" class="ion-btn secondary" type="button" data-str="btnSsrFind"></button>
+              <button id="btn-ssr-find" class="ion-btn secondary" type="button" data-str="btnSsrFind" data-tip="tipSsrFind"></button>
             </div>
             <div id="ssr-source-status" class="ion-muted" role="status"></div>
             <div id="ssr-source-view"></div>
@@ -773,7 +878,7 @@
           <div class="ion-card">
             <div class="ion-card-title" data-str="ssrSandboxTitle"></div>
             <p class="ion-muted" data-str="ssrSandboxHint"></p>
-            <button id="btn-ssr-sandbox" class="ion-btn secondary" type="button" data-str="btnSsrSandbox"></button>
+            <button id="btn-ssr-sandbox" class="ion-btn secondary" type="button" data-str="btnSsrSandbox" data-tip="tipSsrSandbox"></button>
             <div id="ssr-sandbox" class="ion-sandbox-wrap"></div>
           </div>
         </div>
@@ -787,13 +892,13 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="netTitle"></div>
-            <button id="btn-net-analyze" class="ion-btn" type="button" data-str="btnNetAnalyze"></button>
+            <button id="btn-net-analyze" class="ion-btn" type="button" data-str="btnNetAnalyze" data-tip="tipNetAnalyze"></button>
           </div>
           <p class="ion-muted" data-str="netIntro"></p>
           <div class="ion-actions">
-            <button id="btn-net-live" class="ion-btn secondary" type="button" data-str="btnNetLive"></button>
-            <button id="btn-net-record" class="ion-btn secondary" type="button" data-str="btnNetRecord"></button>
-            <button id="btn-net-stop" class="ion-btn danger ion-hidden" type="button" data-str="btnNetStop"></button>
+            <button id="btn-net-live" class="ion-btn secondary" type="button" data-str="btnNetLive" data-tip="tipNetLive"></button>
+            <button id="btn-net-record" class="ion-btn secondary" type="button" data-str="btnNetRecord" data-tip="tipNetRecord"></button>
+            <button id="btn-net-stop" class="ion-btn danger ion-hidden" type="button" data-str="btnNetStop" data-tip="tipNetStop"></button>
           </div>
           <p class="ion-muted" data-str="netRecordHint"></p>
           <label class="ion-www-row"><input type="checkbox" id="net-no-hooks" /> <span data-str="netNoHooks"></span></label>
@@ -809,8 +914,8 @@
               <p class="ion-muted" data-str="netReconstructIntro"></p>
               <ul id="net-reconstruct-list" class="ion-list-small"></ul>
               <div class="ion-actions">
-                <button id="btn-net-reconstruct" class="ion-btn secondary" type="button"></button>
-                <button id="btn-net-allow-origins" class="ion-btn ion-hidden" type="button" data-str="btnAllowDomains"></button>
+                <button id="btn-net-reconstruct" class="ion-btn secondary" type="button" data-tip="tipNetReconstruct"></button>
+                <button id="btn-net-allow-origins" class="ion-btn ion-hidden" type="button" data-str="btnAllowDomains" data-tip="tipAllowDomains"></button>
               </div>
             </div>
             <p id="net-stored-note" class="ion-muted"></p>
@@ -855,40 +960,39 @@
     <section id="view-perf" class="ion-view" role="tabpanel">
       <p id="perf-placeholder" class="ion-muted" data-str="needAnalysis"></p>
       <div id="perf-results" class="ion-hidden">
+        <!-- v1.6.0 (F-05 e): dane z telefonów użytkowników (PSI / CrUX Vis) na górze, przed pomiarem z tej sesji -->
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="perfExternalTitle"></div>
+          <p class="ion-muted" data-str="perfExternalHint"></p>
+          <a id="perf-psi" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnPsi" data-tip="tipPsi"></a>
+          <a id="perf-crux" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnCruxVis" data-tip="tipCrux"></a>
+        </div>
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="perfTitle" data-gloss="cwv"></div>
-            <button id="btn-perf-measure" class="ion-btn" type="button" data-str="btnPerfMeasure"></button>
+            <button id="btn-perf-measure" class="ion-btn" type="button" data-str="btnPerfMeasure" data-tip="tipPerfMeasure"></button>
           </div>
           <p class="ion-muted" data-str="perfIntro"></p>
+          <p class="ion-perf-context" data-str="perfContext"></p>
           <div id="perf-status" class="ion-muted" role="status"></div>
           <div id="perf-output" class="ion-hidden">
             <div id="perf-metrics"></div>
+            <div id="perf-lcp-parts"></div>
+            <div id="perf-inp-hint"></div>
             <div id="perf-findings"></div>
             <div class="ion-actions">
-              <button id="btn-perf-lcp" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnPerfLcp"></button>
-              <button id="btn-perf-cls" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnPerfCls"></button>
+              <button id="btn-perf-lcp" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnPerfLcp" data-tip="tipPerfLcp"></button>
+              <button id="btn-perf-cls" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnPerfCls" data-tip="tipPerfCls"></button>
             </div>
             <div id="perf-hl-status" class="ion-muted" role="status"></div>
             <div class="ion-actions ion-export-bar" data-export-bar="perf"></div>
             <div class="ion-card-title" data-str="perfResourcesTitle"></div>
             <div id="perf-res-chips" class="ion-chips"></div>
-            <div id="perf-res-types"></div>
-            <div class="ion-card-title" data-str="perfBlockingTitle"></div>
-            <div id="perf-blocking"></div>
-            <div class="ion-card-title" data-str="perfThirdTitle"></div>
-            <div id="perf-third"></div>
-            <div class="ion-card-title" data-str="perfLargestTitle"></div>
-            <div id="perf-largest"></div>
+            <!-- v1.5.0 (U-13, D-179): tabele zasobów (typy, blokujące, domeny zewnętrzne, największe) są w widoku Zasoby -->
+            <p class="ion-muted ion-perf-res-link"><span data-str="perfResMoved"></span> <button id="btn-perf-res-open" class="ion-btn secondary ion-btn-small" type="button" data-str="perfResOpen" data-tip="tipPerfResOpen"></button></p>
             <p class="ion-muted" data-str="perfTaoNote"></p>
             <div class="ion-actions ion-export-bar" data-export-bar="resources"></div>
           </div>
-        </div>
-        <div class="ion-card">
-          <div class="ion-card-title" data-str="perfExternalTitle"></div>
-          <p class="ion-muted" data-str="perfExternalHint"></p>
-          <a id="perf-psi" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnPsi"></a>
-          <a id="perf-crux" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnCruxVis" data-str-title="cruxVisHint"></a>
         </div>
       </div>
     </section>
@@ -900,7 +1004,7 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="resTitle"></div>
-            <button id="btn-res-scan" class="ion-btn" type="button" data-str="btnResScan"></button>
+            <button id="btn-res-scan" class="ion-btn" type="button" data-str="btnResScan" data-tip="tipResScan"></button>
           </div>
           <p class="ion-muted" data-str="resIntro"></p>
           <div id="res-status" class="ion-muted" role="status"></div>
@@ -940,14 +1044,14 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="cacheTitle"></div>
-            <button id="btn-cache-scan" class="ion-btn secondary" type="button" data-str="btnCacheScan"></button>
+            <button id="btn-cache-scan" class="ion-btn secondary" type="button" data-str="btnCacheScan" data-tip="tipCacheScan"></button>
           </div>
           <p class="ion-muted" data-str="cacheIntro"></p>
           <div id="cache-status" class="ion-muted" role="status"></div>
           <div id="cache-chips" class="ion-chips"></div>
           <div class="ion-actions">
-            <button id="btn-cache-headers" class="ion-btn" type="button" data-str="btnCacheHeaders"></button>
-            <button id="btn-cache-wr" class="ion-btn secondary" type="button" data-str="btnCacheWr"></button>
+            <button id="btn-cache-headers" class="ion-btn" type="button" data-str="btnCacheHeaders" data-tip="tipCacheHeaders"></button>
+            <button id="btn-cache-wr" class="ion-btn secondary" type="button" data-str="btnCacheWr" data-tip="tipCacheWr"></button>
           </div>
           <p class="ion-muted" data-str="cacheHeadersHint"></p>
           <p class="ion-muted" data-str="cacheWrHint"></p>
@@ -960,18 +1064,18 @@
           <div class="ion-card-title" data-str="cacheClearTitle"></div>
           <p class="ion-muted" data-str="cacheClearIntro"></p>
           <div class="ion-actions">
-            <button id="btn-cache-reload" class="ion-btn secondary" type="button" data-str="btnCacheReload"></button>
+            <button id="btn-cache-reload" class="ion-btn secondary" type="button" data-str="btnCacheReload" data-tip="tipCacheReload"></button>
           </div>
           <div id="cache-perm" class="ion-banner warn ion-hidden">
             <div class="ion-banner-text"><span data-str="cachePermText"></span>
               <p class="ion-muted" data-str="cachePermHint"></p></div>
-            <div class="ion-banner-actions"><button id="btn-cache-perm" class="ion-btn" type="button" data-str="btnCachePerm"></button></div>
+            <div class="ion-banner-actions"><button id="btn-cache-perm" class="ion-btn" type="button" data-str="btnCachePerm" data-tip="tipCachePerm"></button></div>
           </div>
           <fieldset id="cache-clear-opts" class="ion-fieldset">
             <legend data-str="cacheClearWhat"></legend>
           </fieldset>
           <div class="ion-actions">
-            <button id="btn-cache-clear" class="ion-btn danger" type="button" data-str="btnCacheClear"></button>
+            <button id="btn-cache-clear" class="ion-btn danger" type="button" data-str="btnCacheClear" data-tip="tipCacheClear"></button>
           </div>
           <div id="cache-confirm"></div>
           <div id="cache-clear-status" class="ion-muted" role="status"></div>
@@ -979,7 +1083,7 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="swTitle"></div>
-            <button id="btn-cache-sw" class="ion-btn secondary" type="button" data-str="btnSwRead"></button>
+            <button id="btn-cache-sw" class="ion-btn secondary" type="button" data-str="btnSwRead" data-tip="tipCacheSw"></button>
           </div>
           <p class="ion-muted" data-str="swIntro"></p>
           <div id="cache-sw"></div>
@@ -989,7 +1093,7 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="cwTitle"></div>
-            <button id="btn-cache-cw" class="ion-btn secondary" type="button" data-str="btnColdWarm"></button>
+            <button id="btn-cache-cw" class="ion-btn secondary" type="button" data-str="btnColdWarm" data-tip="tipCacheCw"></button>
           </div>
           <p class="ion-muted" data-str="cwIntro"></p>
           <div id="cache-cw-confirm"></div>
@@ -1006,12 +1110,12 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="ckiTitle"></div>
-            <button id="btn-cki-read" class="ion-btn secondary" type="button" data-str="btnCkiRead"></button>
+            <button id="btn-cki-read" class="ion-btn secondary" type="button" data-str="btnCkiRead" data-tip="tipCkiRead"></button>
           </div>
           <div id="cki-perm" class="ion-banner warn ion-hidden">
             <div class="ion-banner-text"><span data-str="ckiPermText"></span>
               <p class="ion-muted" data-str="ckiPermHint"></p></div>
-            <div class="ion-banner-actions"><button id="btn-cki-perm" class="ion-btn" type="button" data-str="btnCkiPerm"></button></div>
+            <div class="ion-banner-actions"><button id="btn-cki-perm" class="ion-btn" type="button" data-str="btnCkiPerm" data-tip="tipCkiPerm"></button></div>
           </div>
           <p id="cki-mode" class="ion-muted"></p>
           <div id="cki-status" class="ion-muted" role="status"></div>
@@ -1019,7 +1123,7 @@
           <div id="cki-findings"></div>
           <div class="ion-actions">
             <label class="ion-inline"><span data-str="ckiFilter"></span> <select id="cki-filter"></select></label>
-            <button id="btn-cki-add" class="ion-btn secondary ion-btn-small" type="button" data-str="btnCkiAdd"></button>
+            <button id="btn-cki-add" class="ion-btn secondary ion-btn-small" type="button" data-str="btnCkiAdd" data-tip="tipCkiAdd"></button>
           </div>
           <div id="cki-table"></div>
           <div id="cki-form" class="ion-cki-form ion-hidden"></div>
@@ -1031,21 +1135,21 @@
           <div class="ion-card-title" data-str="ckiManageTitle"></div>
           <p class="ion-muted" data-str="ckiManageIntro"></p>
           <div class="ion-actions">
-            <button id="btn-cki-clear" class="ion-btn danger" type="button" data-str="btnCkiClear"></button>
+            <button id="btn-cki-clear" class="ion-btn danger" type="button" data-str="btnCkiClear" data-tip="tipCkiClear"></button>
           </div>
           <div id="cki-confirm"></div>
           <div id="cki-undo" class="ion-banner info ion-hidden" role="status">
             <div class="ion-banner-text"><span id="cki-undo-text"></span>
               <p class="ion-muted" data-str="ckiUndoHint"></p></div>
             <div class="ion-banner-actions">
-              <button id="btn-cki-undo" class="ion-btn" type="button" data-str="btnCkiUndo"></button>
-              <button id="btn-cki-undo-drop" class="ion-btn secondary" type="button" data-str="btnCkiUndoDrop"></button>
+              <button id="btn-cki-undo" class="ion-btn" type="button" data-str="btnCkiUndo" data-tip="tipCkiUndo"></button>
+              <button id="btn-cki-undo-drop" class="ion-btn secondary" type="button" data-str="btnCkiUndoDrop" data-tip="tipCkiUndoDrop"></button>
             </div>
           </div>
           <div class="ion-card-title" data-str="ckiJsonTitle"></div>
           <p class="ion-muted" data-str="ckiJsonWarn"></p>
           <div class="ion-actions">
-            <button id="btn-cki-export" class="ion-btn secondary" type="button" data-str="btnCkiExport"></button>
+            <button id="btn-cki-export" class="ion-btn secondary" type="button" data-str="btnCkiExport" data-tip="tipCkiExport"></button>
             <input id="cki-import-file" type="file" accept=".json,application/json" data-str-aria-label="ckiImportFile" />
           </div>
           <div id="cki-import-confirm"></div>
@@ -1054,14 +1158,14 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="cleanTitle"></div>
-            <button id="btn-clean-run" class="ion-btn secondary" type="button" data-str="btnCleanRun"></button>
+            <button id="btn-clean-run" class="ion-btn secondary" type="button" data-str="btnCleanRun" data-tip="tipCleanRun"></button>
           </div>
           <p class="ion-muted" data-str="cleanIntro"></p>
           <div id="clean-confirm"></div>
           <div id="clean-status" class="ion-muted" role="status"></div>
           <div id="clean-compare"></div>
           <div class="ion-actions">
-            <button id="btn-clean-restore" class="ion-btn ion-hidden" type="button" data-str="btnCleanRestore"></button>
+            <button id="btn-clean-restore" class="ion-btn ion-hidden" type="button" data-str="btnCleanRestore" data-tip="tipCleanRestore"></button>
           </div>
         </div>
       </div>
@@ -1072,7 +1176,7 @@
       <div class="ion-card">
         <div class="ion-card-head">
           <div class="ion-card-title" data-str="serpViewTitle"></div>
-          <button id="btn-serp-scan" class="ion-btn" type="button" data-str="btnSerpScan"></button>
+          <button id="btn-serp-scan" class="ion-btn" type="button" data-str="btnSerpScan" data-tip="tipSerpScan"></button>
         </div>
         <p class="ion-muted" data-str="serpIntro"></p>
         <div id="serp-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
@@ -1082,7 +1186,7 @@
           <div class="ion-card-title" data-str="serpOrganicTitle"></div>
           <div id="serp-summary" class="ion-muted ion-wrap-anywhere"></div>
           <div class="ion-actions">
-            <button id="btn-serp-numbers" class="ion-btn secondary" type="button" data-str="btnSerpNumbers"></button>
+            <button id="btn-serp-numbers" class="ion-btn secondary" type="button" data-str="btnSerpNumbers" data-tip="tipSerpNumbers"></button>
             <label class="ion-inline"><span data-str="serpTopLabel"></span>
               <select id="serp-top">
                 <option value="3">3</option>
@@ -1091,8 +1195,8 @@
                 <option value="20">20</option>
                 <option value="100" data-str="serpTopAll"></option>
               </select></label>
-            <button id="btn-serp-to-batch" class="ion-btn secondary" type="button" data-str="btnSerpToBatch"></button>
-            <button id="btn-serp-to-tfidf" class="ion-btn secondary" type="button" data-str="btnSerpToTfidf"></button>
+            <button id="btn-serp-to-batch" class="ion-btn secondary" type="button" data-str="btnSerpToBatch" data-tip="tipSerpToBatch"></button>
+            <button id="btn-serp-to-tfidf" class="ion-btn secondary" type="button" data-str="btnSerpToTfidf" data-tip="tipSerpToTfidf"></button>
           </div>
           <div id="serp-action-status" class="ion-muted" role="status"></div>
           <div id="serp-table"></div>
@@ -1119,14 +1223,14 @@
         <textarea id="batch-input" class="ion-textarea" rows="6" spellcheck="false" data-str-placeholder="batchPlaceholder" data-str-aria-label="batchPlaceholder"></textarea>
         <div class="ion-actions">
           <input id="batch-file" type="file" accept=".txt,.csv,text/plain,text/csv" data-str-aria-label="ariaFile" />
-          <button id="btn-batch-parse" class="ion-btn secondary" type="button" data-str="btnBatchParse"></button>
+          <button id="btn-batch-parse" class="ion-btn secondary" type="button" data-str="btnBatchParse" data-tip="tipBatchParse"></button>
         </div>
         <div id="batch-parse-info" class="ion-muted ion-wrap-anywhere" role="status"></div>
         <ul id="batch-rejected" class="ion-list-small"></ul>
         <div id="batch-permission" class="ion-banner warn ion-hidden">
           <div class="ion-banner-text"><span id="batch-permission-text"></span>
             <p class="ion-muted" data-str="permHint"></p></div>
-          <div class="ion-banner-actions"><button id="btn-batch-allow" class="ion-btn" type="button" data-str="btnAllowDomains"></button></div>
+          <div class="ion-banner-actions"><button id="btn-batch-allow" class="ion-btn" type="button" data-str="btnAllowDomains" data-tip="tipAllowDomains"></button></div>
         </div>
         <div class="ion-actions">
           <label class="ion-inline"><span data-str="queueConcurrency"></span>
@@ -1135,11 +1239,11 @@
             <select id="batch-delay"><option value="0">0</option><option value="250">250</option><option value="500" selected>500</option><option value="1000">1000</option><option value="2000">2000</option></select></label>
         </div>
         <div class="ion-actions">
-          <button id="btn-batch-start" class="ion-btn" type="button" data-str="btnBatchStart"></button>
-          <button id="btn-batch-pause" class="ion-btn secondary ion-hidden" type="button" data-str="btnPause"></button>
-          <button id="btn-batch-resume" class="ion-btn secondary ion-hidden" type="button" data-str="btnResume"></button>
-          <button id="btn-batch-stop" class="ion-btn danger ion-hidden" type="button" data-str="btnStop"></button>
-          <button id="btn-batch-retry" class="ion-btn secondary ion-hidden" type="button" data-str="btnBatchRetry"></button>
+          <button id="btn-batch-start" class="ion-btn" type="button" data-str="btnBatchStart" data-tip="tipBatchStart"></button>
+          <button id="btn-batch-pause" class="ion-btn secondary ion-hidden" type="button" data-str="btnPause" data-tip="tipBatchPause"></button>
+          <button id="btn-batch-resume" class="ion-btn secondary ion-hidden" type="button" data-str="btnResume" data-tip="tipBatchResume"></button>
+          <button id="btn-batch-stop" class="ion-btn danger ion-hidden" type="button" data-str="btnStop" data-tip="tipBatchStop"></button>
+          <button id="btn-batch-retry" class="ion-btn secondary ion-hidden" type="button" data-str="btnBatchRetry" data-tip="tipBatchRetry"></button>
         </div>
         <div id="batch-progress" class="ion-muted" role="status"></div>
         <p class="ion-muted" data-str="batchPrivacy"></p>
@@ -1168,7 +1272,7 @@
         <p class="ion-muted" data-str="harIntro"></p>
         <p id="har-mode" class="ion-muted" role="status"></p>
         <div class="ion-actions">
-          <button id="btn-har-record" class="ion-btn" type="button" data-str="btnHarRecord"></button>
+          <button id="btn-har-record" class="ion-btn" type="button" data-str="btnHarRecord" data-tip="tipHarRecord"></button>
         </div>
         <p class="ion-muted" data-str="harRecordHint"></p>
         <div id="har-status" class="ion-muted" role="status"></div>
@@ -1193,7 +1297,7 @@
           <p class="ion-muted" data-str="harRedactWarn"></p>
           <div id="har-preview"></div>
           <div class="ion-actions">
-            <button id="btn-har-save" class="ion-btn" type="button" data-str="btnHarSave"></button>
+            <button id="btn-har-save" class="ion-btn" type="button" data-str="btnHarSave" data-tip="tipHarSave"></button>
           </div>
           <div id="har-confirm"></div>
           <div id="har-save-status" class="ion-muted" role="status"></div>
@@ -1230,7 +1334,7 @@
         <div class="ion-actions">
           <label class="ion-www-row"><span data-str="harCompareA"></span> <select id="har-cmp-a"></select></label>
           <label class="ion-www-row"><span data-str="harCompareB"></span> <select id="har-cmp-b"></select></label>
-          <button id="btn-har-compare" class="ion-btn secondary" type="button" data-str="btnHarCompare"></button>
+          <button id="btn-har-compare" class="ion-btn secondary" type="button" data-str="btnHarCompare" data-tip="tipHarCompare"></button>
         </div>
         <div id="har-compare"></div>
         <div id="har-compare-export" class="ion-actions ion-export-bar ion-hidden" data-export-bar="harCompare" data-formats="md,json"></div>
@@ -1248,7 +1352,7 @@
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="prvTitle"></div>
-            <button id="btn-prv-run" class="ion-btn secondary" type="button" data-str="btnPrvRun"></button>
+            <button id="btn-prv-run" class="ion-btn secondary" type="button" data-str="btnPrvRun" data-tip="tipPrvRun"></button>
           </div>
           <p class="ion-muted" data-str="prvIntro"></p>
           <div id="prv-status" class="ion-muted" role="status"></div>
@@ -1274,15 +1378,15 @@
             <ol class="ion-tst-steps" id="tst-steps"></ol>
             <p class="ion-muted" data-str="tstStep1Hint"></p>
             <div class="ion-actions">
-              <button id="btn-tst-clean" class="ion-btn" type="button" data-str="btnTstClean"></button>
-              <button id="btn-tst-before" class="ion-btn secondary" type="button" data-str="btnTstBefore"></button>
+              <button id="btn-tst-clean" class="ion-btn" type="button" data-str="btnTstClean" data-tip="tipTstClean"></button>
+              <button id="btn-tst-before" class="ion-btn secondary" type="button" data-str="btnTstBefore" data-tip="tipTstBefore"></button>
             </div>
             <p id="tst-need-cookies" class="ion-muted ion-hidden" data-str="tstNeedCookiesHint"></p>
             <p class="ion-muted" data-str="tstStep2Hint"></p>
             <div class="ion-actions">
-              <button id="btn-tst-reject" class="ion-btn secondary" type="button" data-str="btnTstReject" disabled></button>
-              <button id="btn-tst-accept" class="ion-btn secondary" type="button" data-str="btnTstAccept" disabled></button>
-              <button id="btn-tst-reset" class="ion-btn secondary" type="button" data-str="btnTstReset" disabled></button>
+              <button id="btn-tst-reject" class="ion-btn secondary" type="button" data-str="btnTstReject" disabled data-tip="tipTstReject"></button>
+              <button id="btn-tst-accept" class="ion-btn secondary" type="button" data-str="btnTstAccept" disabled data-tip="tipTstAccept"></button>
+              <button id="btn-tst-reset" class="ion-btn secondary" type="button" data-str="btnTstReset" disabled data-tip="tipTstReset"></button>
             </div>
             <div id="tst-confirm"></div>
             <div id="tst-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
@@ -1297,15 +1401,15 @@
             <div class="ion-subtitle" data-str="prvRecsTitle"></div>
             <div id="prv-recs"></div>
             <div class="ion-actions">
-              <button id="btn-prv-report-open" class="ion-btn" type="button" data-str="btnPrvReportOpen"></button>
-              <button id="btn-prv-report-html" class="ion-btn secondary" type="button" data-str="btnPrvReportHtml"></button>
+              <button id="btn-prv-report-open" class="ion-btn" type="button" data-str="btnPrvReportOpen" data-tip="tipReportOpen"></button>
+              <button id="btn-prv-report-html" class="ion-btn secondary" type="button" data-str="btnPrvReportHtml" data-tip="tipDownloadHtml"></button>
             </div>
             <div id="prv-report-status" class="ion-muted" role="status"></div>
             <div class="ion-subtitle" data-str="prvSnapTitle"></div>
             <p class="ion-muted" data-str="prvSnapHint"></p>
             <div class="ion-actions">
-              <button id="btn-prv-snap-save" class="ion-btn secondary" type="button" data-str="btnPrvSnapSave"></button>
-              <button id="btn-prv-snap-clear" class="ion-btn danger" type="button" data-str="btnPrvSnapClear"></button>
+              <button id="btn-prv-snap-save" class="ion-btn secondary" type="button" data-str="btnPrvSnapSave" data-tip="tipPrvSnapSave"></button>
+              <button id="btn-prv-snap-clear" class="ion-btn danger" type="button" data-str="btnPrvSnapClear" data-tip="tipPrvSnapClear"></button>
             </div>
             <div id="prv-snap-confirm"></div>
             <div id="prv-snap-status" class="ion-muted" role="status"></div>
@@ -1316,7 +1420,7 @@
             <div class="ion-card-title" data-str="prvPolicyTitle"></div>
             <p class="ion-muted" data-str="prvPolicyHint"></p>
             <div class="ion-actions">
-              <button id="btn-prv-policy" class="ion-btn secondary" type="button" data-str="btnPrvPolicy"></button>
+              <button id="btn-prv-policy" class="ion-btn secondary" type="button" data-str="btnPrvPolicy" data-tip="tipPrvPolicy"></button>
             </div>
             <div id="prv-policy-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
             <div id="prv-policy"></div>
@@ -1354,18 +1458,18 @@
           <div class="ion-card-title" data-str="toolsTitle"></div>
           <p class="ion-muted" data-str="toolsHint"></p>
           <div class="ion-actions">
-            <button id="btn-tools-css" class="ion-btn" type="button" aria-pressed="false" data-str="btnCssOff"></button>
+            <button id="btn-tools-css" class="ion-btn" type="button" aria-pressed="false" data-str="btnCssOff" data-tip="tipToolsCss"></button>
           </div>
           <p class="ion-muted" data-str="cssHint"></p>
           <div class="ion-actions">
             <label class="ion-inline"><span data-str="outlineLabel"></span> <select id="tools-outline-kind"></select></label>
-            <button id="btn-tools-outline" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnHighlightOn"></button>
+            <button id="btn-tools-outline" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnHighlightOn" data-tip="tipHighlight"></button>
           </div>
           <div class="ion-actions">
             <label class="ion-inline"><span data-str="zoomLabel"></span>
               <input id="tools-zoom" type="range" min="25" max="200" step="5" value="100" /></label>
             <span id="tools-zoom-value" class="ion-muted">100%</span>
-            <button id="btn-tools-zoom-reset" class="ion-btn secondary ion-btn-small" type="button" data-str="btnZoomReset"></button>
+            <button id="btn-tools-zoom-reset" class="ion-btn secondary ion-btn-small" type="button" data-str="btnZoomReset" data-str-aria-label="toolsZoomResetLabel" data-tip="tipToolsZoomReset"></button>
           </div>
           <div id="tools-status" class="ion-muted" role="status"></div>
         </div>
@@ -1373,7 +1477,7 @@
         <div class="ion-card" id="jsoff-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="jsOffTitle"></div>
-            <button id="btn-jsoff" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnJsOff"></button>
+            <button id="btn-jsoff" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnJsOff" data-tip="tipJsOff"></button>
           </div>
           <p class="ion-muted" data-str="jsOffIntro"></p>
           <ul class="ion-list-small">
@@ -1383,12 +1487,12 @@
             <li data-str="jsOffNote4"></li>
           </ul>
           <div id="jsoff-status" class="ion-muted" role="status"></div>
-          <button id="btn-jsoff-restart" class="ion-btn secondary ion-hidden" type="button" data-str="btnJsOffRestart"></button>
+          <button id="btn-jsoff-restart" class="ion-btn secondary ion-hidden" type="button" data-str="btnJsOffRestart" data-tip="tipRestartExt"></button>
         </div>
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="infoTitle"></div>
-            <button id="btn-tools-info" class="ion-btn secondary" type="button" data-str="btnInfo"></button>
+            <button id="btn-tools-info" class="ion-btn secondary" type="button" data-str="btnInfo" data-tip="tipToolsInfo"></button>
           </div>
           <div id="tools-info-out" class="ion-hidden">
             <p id="tools-info-summary" class="ion-muted"></p>
@@ -1417,9 +1521,9 @@
           <label><span data-str="frameLabel"></span> <select id="frame-select"></select></label>
         </div>
         <div class="ion-actions">
-          <button id="btn-pick" class="ion-btn" type="button" data-str="btnPick"></button>
-          <button id="btn-pick-cancel" class="ion-btn secondary ion-hidden" type="button" data-str="btnPickCancel"></button>
-          <button id="btn-get-selection" class="ion-btn secondary" type="button" data-str="btnGetSelection"></button>
+          <button id="btn-pick" class="ion-btn" type="button" data-str="btnPick" data-tip="tipPick"></button>
+          <button id="btn-pick-cancel" class="ion-btn secondary ion-hidden" type="button" data-str="btnPickCancel" data-tip="tipPickCancel"></button>
+          <button id="btn-get-selection" class="ion-btn secondary" type="button" data-str="btnGetSelection" data-tip="tipGetSelection"></button>
         </div>
         <div id="pick-status" class="ion-muted" role="status"></div>
       </div>
@@ -1432,17 +1536,17 @@
         </div>
         <div class="ion-el-row">
           <div class="ion-el-label"><span data-str="elSelector"></span>
-            <button type="button" class="ion-copy-btn" data-copy="el-selector" data-str="btnCopy"></button></div>
+            <button type="button" class="ion-copy-btn" data-copy="el-selector" data-str="btnCopy" data-tip="tipCopyField"></button></div>
           <code id="el-selector" class="ion-wrap-anywhere"></code>
         </div>
         <div class="ion-el-row">
           <div class="ion-el-label"><span data-str="elXPath"></span>
-            <button type="button" class="ion-copy-btn" data-copy="el-xpath" data-str="btnCopy"></button></div>
+            <button type="button" class="ion-copy-btn" data-copy="el-xpath" data-str="btnCopy" data-tip="tipCopyField"></button></div>
           <code id="el-xpath" class="ion-wrap-anywhere"></code>
         </div>
         <div class="ion-el-row">
           <div class="ion-el-label"><span data-str="elText"></span>
-            <button type="button" class="ion-copy-btn" data-copy="el-text" data-str="btnCopy"></button></div>
+            <button type="button" class="ion-copy-btn" data-copy="el-text" data-str="btnCopy" data-tip="tipCopyField"></button></div>
           <div id="el-text" class="ion-el-text ion-wrap-anywhere"></div>
         </div>
         <div class="ion-el-row">
@@ -1456,17 +1560,17 @@
         <div class="ion-el-row">
           <div class="ion-el-label" data-str="elSsr"></div>
           <div id="el-ssr"></div>
-          <button id="btn-el-ssr" class="ion-btn secondary ion-hidden" type="button" data-str="btnElSsr"></button>
+          <button id="btn-el-ssr" class="ion-btn secondary ion-hidden" type="button" data-str="btnElSsr" data-tip="tipElSsr"></button>
         </div>
         <div class="ion-el-row">
           <div class="ion-el-label" data-str="elSource"></div>
           <div id="el-source"></div>
-          <button id="btn-el-source" class="ion-btn secondary ion-hidden" type="button" data-str="btnNetAnalyze"></button>
+          <button id="btn-el-source" class="ion-btn secondary ion-hidden" type="button" data-str="btnNetAnalyze" data-tip="tipElSource"></button>
         </div>
         <p id="el-shadow-note" class="ion-muted ion-hidden" data-str="elShadowNote"></p>
         <div class="ion-actions">
-          <button id="btn-el-scope" class="ion-btn secondary" type="button" data-str="btnElScope"></button>
-          <button id="btn-el-md" class="ion-btn secondary" type="button" data-str="btnElMd"></button>
+          <button id="btn-el-scope" class="ion-btn secondary" type="button" data-str="btnElScope" data-tip="tipElScope"></button>
+          <button id="btn-el-md" class="ion-btn secondary" type="button" data-str="btnElMd" data-tip="tipElMd"></button>
         </div>
         <div id="copy-status" class="ion-muted" role="status"></div>
       </div>
@@ -1485,12 +1589,12 @@
           <p id="urlcheck-chain-summary" class="ion-wrap-anywhere"></p>
           <div id="urlcheck-chain-findings"></div>
           <div id="urlcheck-hops"></div>
-          <button id="btn-urlcheck-allow-hops" class="ion-btn ion-hidden" type="button" data-str="btnAdvAllowHops"></button>
+          <button id="btn-urlcheck-allow-hops" class="ion-btn ion-hidden" type="button" data-str="btnAdvAllowHops" data-tip="tipUrlcheckAllowHops"></button>
           <div class="ion-actions ion-export-bar" data-export-bar="trace"></div>
         </div>
         <div class="ion-actions">
-          <button id="btn-urlcheck-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllowAndCheck"></button>
-          <button id="btn-urlcheck-again" class="ion-btn secondary" type="button" data-str="btnCheckAgain"></button>
+          <button id="btn-urlcheck-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllowAndCheck" data-tip="tipAllowCheck"></button>
+          <button id="btn-urlcheck-again" class="ion-btn secondary" type="button" data-str="btnCheckAgain" data-tip="tipUrlcheckAgain"></button>
         </div>
         <p class="ion-muted" data-str="ucPrivacy"></p>
       </div>
@@ -1513,9 +1617,12 @@
 
   <script src="../shared/messaging.js"></script>
   <script src="../shared/strings.js"></script>
+  <script src="../shared/tooltip.js"></script>
   <script src="../shared/permissions.js"></script>
   <script src="../shared/modules.js"></script>
   <script src="../shared/storage.js"></script>
+  <script src="../shared/overviewLayout.js"></script>
+  <script src="../shared/overviewEditor.js"></script>
   <script src="../shared/frames.js"></script>
   <script src="../shared/layout.js"></script>
   <script src="../shared/icons.js"></script>
@@ -1566,7 +1673,10 @@
   <script src="../shared/seo/urlStatus.js"></script>
   <script src="../shared/queue.js"></script>
   <script src="../shared/urlList.js"></script>
+  <script src="../shared/seo/langDetect.js"></script>
   <script src="../shared/seo/hreflang.js"></script>
+  <script src="../shared/seo/aeo.js"></script>
+  <script src="../shared/seo/ruleDocs.js"></script>
   <script src="../shared/seo/richResults.js"></script>
   <script src="../shared/seo/schemaView.js"></script>
   <script src="../shared/seo/a11y.js"></script>
@@ -1575,6 +1685,7 @@
   <script src="../shared/seo/audit.js"></script>
   <script src="../shared/diff.js"></script>
   <script src="../shared/history.js"></script>
+  <script src="../shared/compare.js"></script>
   <script src="../lib/readability.min.js"></script>
   <script src="../lib/turndown.min.js"></script>
   <script src="../lib/turndown-plugin-gfm.min.js"></script>
@@ -1587,6 +1698,7 @@
   <script src="../shared/export/xlsx.js"></script>
   <script src="../shared/export/reportHtml.js"></script>
   <script src="modules/core.js"></script>
+  <script src="modules/longOp.js"></script>
   <script src="modules/ux.js"></script>
   <script src="modules/launcher.js"></script>
   <script src="modules/table.js"></script>
@@ -1614,6 +1726,8 @@
   <script src="modules/richResults.js"></script>
   <script src="modules/audit.js"></script>
   <script src="modules/report.js"></script>
+  <script src="modules/compare.js"></script>
+  <script src="modules/fullAudit.js"></script>
   <script src="modules/tools.js"></script>
   <script src="modules/siteData.js"></script>
   <script src="modules/resources.js"></script>

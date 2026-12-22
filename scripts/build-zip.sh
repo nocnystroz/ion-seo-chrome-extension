@@ -67,6 +67,9 @@ fi
 # v1.3.0 (Prywatność / RODO część 2): shared/seo/{banner,consentTest,privacyReport}.js, popup/modules/privacyTest.js.
 # v1.4.0 (treść, SERP, UA bota, T3): shared/seo/{stemPl,entities,tfidf}.js, content/serpScan.js (na żądanie),
 # popup/modules/{competitors,serp,botUa}.js. Fixture'y tests/fixtures/serp/ i .github/ NIE trafiają do paczki.
+# v1.4.2 (branding): assets/brand/ion301-logo.svg i ion301-logo-plate.svg (logo ion301 — NIE na MIT, LICENSE).
+# v1.4.3 (konfigurowalny Przegląd): shared/{overviewLayout,overviewEditor}.js.
+# v1.5.0 (raport i porównanie): shared/compare.js, popup/modules/{compare,fullAudit,longOp}.js.
 FILES=(manifest.json _locales background content icons lib options popup shared assets LICENSE THIRD-PARTY.md)
 REQUIRED=(shared/seo/ssrMatch.js shared/seo/ssrClassify.js shared/seo/wordDiff.js shared/seo/sourceView.js shared/workers/diffWorker.js popup/modules/render.js
   background/recorder.js content/mutationLog.js content/recBoot.js content/main/netHook.js content/main/domHook.js shared/seo/correlate.js shared/seo/netRecords.js popup/modules/network.js
@@ -82,7 +85,12 @@ REQUIRED=(shared/seo/ssrMatch.js shared/seo/ssrClassify.js shared/seo/wordDiff.j
   popup/modules/siteData.js popup/modules/resources.js popup/modules/cache.js popup/modules/cookies.js popup/modules/jsOff.js
   shared/seo/har.js shared/seo/cmp.js shared/seo/trackers.js shared/seo/privacy.js background/harCapture.js content/privacyScan.js popup/modules/har.js popup/modules/privacy.js
   shared/seo/banner.js shared/seo/consentTest.js shared/seo/privacyReport.js popup/modules/privacyTest.js
-  shared/seo/stemPl.js shared/seo/entities.js shared/seo/tfidf.js content/serpScan.js popup/modules/competitors.js popup/modules/serp.js popup/modules/botUa.js)
+  shared/seo/stemPl.js shared/seo/entities.js shared/seo/tfidf.js content/serpScan.js popup/modules/competitors.js popup/modules/serp.js popup/modules/botUa.js
+  assets/brand/ion301-logo.svg assets/brand/ion301-logo-plate.svg
+  shared/overviewLayout.js shared/overviewEditor.js
+  shared/compare.js popup/modules/compare.js popup/modules/fullAudit.js popup/modules/longOp.js
+  shared/tooltip.js
+  shared/seo/aeo.js shared/seo/langDetect.js shared/seo/ruleDocs.js)
 
 # _locales muszą odpowiadać shared/strings.js (inaczej paczka miałaby stary opis).
 if ! node scripts/build-locales.js --check >/dev/null; then

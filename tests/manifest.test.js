@@ -57,7 +57,7 @@ module.exports = async function run() {
 
   suite('manifest.json — pliki i wersja');
   assertEqual(m.version, pkg.version, `wersja manifest.json = package.json (${m.version})`);
-  assertEqual(m.version, '1.4.0', 'wersja 1.4.0 (treść: odmiany, TF-IDF, FOG, encje; SERP; UA bota; T3; CI — bez nowych uprawnień)');
+  assertEqual(m.version, '1.6.0', 'wersja 1.6.0 (AEO i hreflang — bez nowych uprawnień; nowe adresy tylko jako linki dokumentacji)');
   assertEqual(m.default_locale, 'pl', 'default_locale = pl (jak domyślny język panelu, D-95)');
   assertEqual(m.name, '__MSG_extName__', 'name z _locales');
   assertEqual(m.description, '__MSG_extDescription__', 'description z _locales');
@@ -199,11 +199,26 @@ module.exports = async function run() {
   // v0.5.0: search.google.com (Rich Results Test) i developers.google.com
   // (dokumentacja typów) — też tylko linki <a target=_blank> (01 §7.2, F-SCH-02).
   // v1.2.0: eur-lex.europa.eu — odwołania prawne modułu Prywatność (link <a target=_blank> w liście odwołań).
-  const allowed = ['https://buymeacoffee.com', 'https://ion301.com', 'https://linkedin.com', 'https://www.w3.org', 'http://www.w3.org', 'https://schema.org', 'https://pagespeed.web.dev', 'https://cruxvis.withgoogle.com', 'http://www.google.com', 'http://www.bing.com', 'https://openai.com', 'https://search.google.com', 'https://developers.google.com', 'https://eur-lex.europa.eu'];
+  // v1.4.1 (D-157): dokumentacja dostawców botów (shared/seo/bots.js, pole doc) — tylko linki <a target=_blank>.
+  const BOT_DOCS = ['https://developers.openai.com', 'https://support.claude.com', 'https://docs.perplexity.ai', 'https://support.apple.com', 'https://developer.amazon.com', 'https://developers.facebook.com', 'https://docs.mistral.ai', 'https://www.bing.com', 'https://duckduckgo.com', 'https://commoncrawl.org'];
+  // v1.6.0 (D-204): dokumentacja reguł w raporcie dla developera (shared/seo/ruleDocs.js) — tylko dane, linki <a target=_blank>.
+  const RULE_DOCS = ['https://web.dev', 'https://developer.chrome.com', 'https://developer.mozilla.org', 'https://ogp.me'];
+  const allowed = [...BOT_DOCS, ...RULE_DOCS, 'https://buymeacoffee.com', 'https://ion301.com', 'https://linkedin.com', 'https://www.w3.org', 'http://www.w3.org', 'https://schema.org', 'https://pagespeed.web.dev', 'https://cruxvis.withgoogle.com', 'http://www.google.com', 'http://www.bing.com', 'https://openai.com', 'https://search.google.com', 'https://developers.google.com', 'https://eur-lex.europa.eu'];
   const unknown = [...urls].filter((u) => !allowed.includes(u) && !/example\.com|^https?:\/\/(www\.)?\$|host/.test(u));
   assertDeepEqual(unknown, [], 'jedyne adresy zewnętrzne to linki stopki i wyjątki na kliknięcie (bez telemetrii)');
   const googleUsers = files.filter((f) => /search\.google\.com|developers\.google\.com/.test(read(f))).sort();
-  assertDeepEqual(googleUsers, [path.join('popup', 'modules', 'richResults.js'), path.join('shared', 'seo', 'richResults.js')], 'adresy Google (Rich Results Test, dokumentacja) tylko w walidacji wyników rozszerzonych');
+  assertDeepEqual(googleUsers, [path.join('popup', 'modules', 'richResults.js'), path.join('shared', 'seo', 'aeo.js'), path.join('shared', 'seo', 'bots.js'), path.join('shared', 'seo', 'richResults.js'), path.join('shared', 'seo', 'ruleDocs.js')], 'adresy Google (Rich Results Test, dokumentacja; v1.4.1: crawlery w bots.js; v1.6.0: kontrolki AI w aeo.js, dokumentacja reguł w ruleDocs.js) tylko w walidacji, liście botów i danych dokumentacji');
+  // v1.6.0: ruleDocs.js i aeo.js — adresy wyłącznie jako stałe (bez fetch / XHR).
+  for (const f of ['shared/seo/ruleDocs.js', 'shared/seo/aeo.js']) {
+    const src = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
+    const lines = src.split('\n').filter((l) => /https?:\/\//.test(l));
+    assertTrue(lines.length > 0 && lines.every((l) => /^\s*const [A-Z0-9_]+ = 'https:\/\/[^']+';$/.test(l)) && !/\bfetch\(|XMLHttpRequest|sendBeacon/.test(src), `${f}: adresy tylko jako stałe dokumentacji, bez żądań`);
+  }
+  // v1.4.1: adresy w bots.js wyłącznie jako dokumentacja (stałe / pole doc), w UI link w nowej karcie, noreferrer.
+  const botsSrc = read('shared/seo/bots.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  const botUrlLines = botsSrc.split('\n').filter((l) => /https?:\/\//.test(l));
+  assertTrue(botUrlLines.length > 0 && botUrlLines.every((l) => /^\s*const [A-Z_]+ = 'https:\/\/[^']+';$/.test(l) || /doc: 'https:\/\/[^']+'/.test(l)), 'bots.js: adresy tylko jako dokumentacja (stałe / doc), bez fetch');
+  assertTrue(!/\bfetch\(|XMLHttpRequest/.test(botsSrc) && /a\.href = bot\.doc;\s*a\.target = '_blank';\s*a\.rel = 'noopener noreferrer';/.test(read('popup/modules/indexing.js')), 'dokumentacja botów: link w nowej karcie, noreferrer (bez żądań z wtyczki)');
   const rr = read('popup/modules/richResults.js');
   assertTrue(/els\.schemaRrt\.href = RRT_URL \+ encodeURIComponent/.test(rr) && /a\.target = '_blank';\s*a\.rel = 'noopener noreferrer';/.test(rr), 'Rich Results Test i dokumentacja: linki w nowej karcie, noreferrer (bez żądań z wtyczki)');
   const scriptLoaders = files.filter((f) => /createElement\('script'\)/.test(read(f)));
@@ -213,7 +228,7 @@ module.exports = async function run() {
   assertDeepEqual(files.filter((f) => /eur-lex\.europa\.eu/.test(read(f))), [path.join('shared', 'seo', 'privacy.js')], 'adresy EUR-Lex tylko w odwołaniach modułu Prywatność');
   assertTrue(/a\.target = '_blank';\s*a\.rel = 'noopener noreferrer';/.test(read('popup/modules/privacy.js')), 'odwołania prawne: link w nowej karcie, noreferrer (bez żądań z wtyczki)');
   // v1.4.0 (F-HTTP-07): adresy google.com / bing.com / openai.com to fragmenty ciągów User-Agent botów, nie żądania.
-  assertDeepEqual(files.filter((f) => /https?:\/\/(www\.google\.com|www\.bing\.com|openai\.com)/.test(read(f))), [path.join('popup', 'modules', 'botUa.js')], 'adresy z ciągów User-Agent botów tylko w botUa.js');
+  assertDeepEqual(files.filter((f) => f !== path.join('shared', 'seo', 'bots.js') && /https?:\/\/(www\.google\.com|www\.bing\.com|openai\.com)/.test(read(f))), [path.join('popup', 'modules', 'botUa.js')], 'adresy z ciągów User-Agent botów tylko w botUa.js (bots.js: dokumentacja, sprawdzona wyżej)');
   // v1.4.0 (F-CWV-04): CrUX Vis — ten sam wzorzec (link na kliknięcie, origin strony).
   assertDeepEqual(files.filter((f) => /cruxvis\.withgoogle\.com/.test(read(f))), [path.join('popup', 'modules', 'perf.js')], 'adres CrUX Vis tylko w perf.js (href linku)');
   assertTrue(/id="perf-crux"[^>]*target="_blank" rel="noopener noreferrer"/.test(read('popup/popup.html')), 'CrUX Vis: link w nowej karcie (bez żądania z wtyczki)');

@@ -109,6 +109,7 @@
   function actionBtn(label, onClick, cls = 'secondary') {
     const b = P.el('button', `ion-btn ${cls} ion-btn-small`, label);
     b.type = 'button';
+    P.tip(b, 'tipCkiRowAction');
     b.addEventListener('click', onClick);
     return b;
   }

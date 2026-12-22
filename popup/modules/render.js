@@ -131,6 +131,14 @@
     const ua = variant === 'bot' ? opts.ua || (els.ssrUa ? els.ssrUa.value : 'browser') : 'browser';
     const key = rawKey(variant, ua);
     const tabId = state.tab.id;
+    // v1.5.0 (U-22): żywy licznik i „Anuluj” (kooperacyjnie, między etapami); w „Pełnym audycie” — wspólny.
+    const op = opts.op || P.longOp(els.ssrStatus, { name: 'ssr' });
+    const ownOp = !opts.op;
+    const cancelled = () => {
+      if (!op.cancelled) return false;
+      setStatus(t('opCancelled'));
+      return true;
+    };
     running = (async () => {
       const st = stager();
       st.stage(1, 'ssrStageText');
@@ -138,6 +146,7 @@
       P.show(els.btnSsrUaAllow, false);
       P.show(els.btnSsrUaRestart, false);
       if (!state.text) await P.scanText();
+      if (cancelled()) return null;
       if (!state.text) {
         setStatus(t('contentScanFailed'));
         return null;
@@ -146,7 +155,7 @@
       if (!entry && opts.second) entry = rawFor(key);
       st.stage(2, entry ? 'ssrStageCached' : 'ssrStageFetch', variantLabel(variant, ua));
       if (!entry) entry = await fetchRaw(variant, ua);
-      if (!state.tab || state.tab.id !== tabId) return null;
+      if (cancelled() || !state.tab || state.tab.id !== tabId) return null;
       if (entry.error) {
         if (entry.error === 'needs-permission') {
           setStatus(t('ssrBotNeedsPermission', state.hostname || ''));
@@ -161,11 +170,12 @@
         return null;
       }
       const main = await buildStaged(entry, st);
-      if (!state.tab || state.tab.id !== tabId) return null;
+      if (cancelled() || !state.tab || state.tab.id !== tabId) return null;
       const warnings = C().divergence({ info: Object.assign({ variant }, entry.info), variant, raw: main.raw, rendered: main.rendered, html: entry.html });
       const cmp = { ab: null, variants: null };
       if (opts.second) {
         const again = await fetchRaw(variant, ua);
+        if (cancelled()) return null;
         if (again.error) {
           setStatus(t('ssrFetchFailed', again.message || again.error));
           return null;
@@ -206,6 +216,7 @@
       return await running;
     } finally {
       running = null;
+      if (ownOp) op.done();
     }
   };
 
@@ -491,7 +502,7 @@
     const o = els.ssrFilterOrigin.value;
     const k = els.ssrFilterKind.value;
     const q = els.ssrSearch.value.trim().toLowerCase();
-    return scoped(s.result.items).filter((x) => (o === 'all' || x.origin === o || (o === 'variant-diff' && !!x.variantDiff)) && (k === 'all' || x.kind === k) && (!q || `${x.value} ${x.raw || ''} ${x.href || ''}`.toLowerCase().includes(q)));
+    return scoped(s.result.items).filter((x) => (o === 'all' || x.origin === o || (o === 'diff' && x.origin !== 'ssr') || (o === 'variant-diff' && !!x.variantDiff)) && (k === 'all' || x.kind === k) && (!q || `${x.value} ${x.raw || ''} ${x.href || ''}`.toLowerCase().includes(q)));
   }
 
   function renderTable() {
@@ -679,7 +690,9 @@
     });
     const pager = P.el('div', 'ion-pager');
     const prev = P.el('button', 'ion-btn secondary', t('pagerPrev'));
+    P.tip(prev, 'tipPagerPrev');
     const next = P.el('button', 'ion-btn secondary', t('pagerNext'));
+    P.tip(next, 'tipPagerNext');
     prev.type = next.type = 'button';
     prev.disabled = sourceState.page === 0;
     next.disabled = sourceState.page >= pages - 1;
@@ -805,6 +818,7 @@
     if (s.showAnyway) box.appendChild(P.el('p', 'ion-finding warning', t('ssrUnreliableShown')));
     const btn = P.el('button', 'ion-btn secondary', t(s.showAnyway ? 'btnSsrHideAgain' : 'btnSsrShowAnyway'));
     btn.type = 'button';
+    P.tip(btn, 'tipSsrShowAnyway');
     btn.id = 'btn-ssr-show-anyway';
     btn.setAttribute('aria-pressed', s.showAnyway ? 'true' : 'false');
     btn.addEventListener('click', () => {
@@ -859,6 +873,8 @@
       o.value = value;
       sel.appendChild(o);
     };
+    // v1.4.1 (U-07, D-156): domyślnie „tylko różnice” (wszystko poza klasą SSR).
+    opt(els.ssrFilterOrigin, 'diff', t('ssrFilterDiff'));
     opt(els.ssrFilterOrigin, 'all', t('filterAll'));
     for (const o of C().ORIGINS) opt(els.ssrFilterOrigin, o, P.originLabel(o));
     // F-SSR-09: elementy z inną klasą w wariancie „jak użytkownik” i „jak bot”.

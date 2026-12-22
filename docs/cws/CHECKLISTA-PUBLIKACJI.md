@@ -1,4 +1,4 @@
-# Ion SEO 1.4.0 — checklista publikacji w Chrome Web Store
+# Ion SEO 1.6.0 — checklista publikacji w Chrome Web Store
 
 Te kroki wykonuje **właściciel**: konto, płatność, weryfikacja i publikacja to działania nieodwracalne / na zewnętrznym koncie (Claude ich nie wykonuje — D-98).
 
@@ -20,7 +20,7 @@ Te kroki wykonuje **właściciel**: konto, płatność, weryfikacja i publikacja
 
 ## 3. Paczka
 
-- [ ] `./scripts/build-zip.sh` → **`dist/ion-seo-v1.4.0.zip`** (skrypt sprawdza, że `_locales` są aktualne i że w ZIP-ie nie ma tests/docs/scripts/node_modules/package*.json)
+- [ ] `./scripts/build-zip.sh` → **`dist/ion-seo-v1.6.0.zip`** (skrypt sprawdza, że `_locales` są aktualne i że w ZIP-ie nie ma tests/docs/scripts/node_modules/package*.json)
 - [ ] `npm test` zielony i `scripts/verify-chromium.js` na rozpakowanym ZIP-ie (instrukcja w nagłówku skryptu)
 - [ ] Ręczna lista kontrolna w Chrome stabilnym: [docs/RECZNA-LISTA-KONTROLNA.md](../RECZNA-LISTA-KONTROLNA.md) — co najmniej sekcje „blokujące wydanie”
 - [ ] Upload ZIP-a w Dashboard → New item
@@ -59,6 +59,10 @@ Recenzja „zwykle kilka dni, może potrwać kilka tygodni”; dłużej przy **s
 
 - [ ] **v1.2.0–1.3.0 — moduł Prywatność / RODO:** przed publikacją weryfikacja prawna reguł i sformułowań (O-4; v1.3.0: także progi oceny banera, wpisy testu zgód i treść zaleceń — D-132…D-134); jeśli jej nie będzie — rozważyć wydanie z modułem domyślnie wyłączonym (Ustawienia → Moduły) albo opis w listingu „technical checks, not legal advice” (już jest w UI i eksportach). Moduł nie dodaje uprawnień.
 - [ ] **v1.4.0:** w opisie listingu można dopisać SERP, TF-IDF vs konkurencja i „jak Googlebot” (opcjonalnie — single purpose bez zmian: analiza SEO bieżącej strony); uzasadnienie `declarativeNetRequestWithHostAccess` obejmuje UA bota ([PRIVACY-PRACTICES.md](PRIVACY-PRACTICES.md)); nowych typów danych brak (SERP i encje = treść strony, TF-IDF = adresy wklejone przez użytkownika); dane autora w produkcie — decyzja O-5
+- [ ] **v1.4.1:** bez nowych uprawnień i typów danych; migawki zapisują dodatkowo zakres danych i stany reguł audytu (identyfikatory, lokalnie) — „Website content” / „User activity” bez zmian; zrzuty w `assets/screenshots/` odświeżone; zaktualizuj politykę pod publicznym adresem do wersji 1.4.1 ([docs/PRIVACY.md](../PRIVACY.md))
+- [ ] **v1.4.2 (branding):** bez nowych uprawnień, typów danych i połączeń; logo ion301 jest plikiem w paczce (`assets/brand/`). Wgraj **nowe kafelki** (`assets/promo-small-440x280.png`, `assets/promo-marquee-1400x560.png` — zieleń marki, „by ion301”) i **nowe zrzuty** (`assets/screenshots/{pl,en}`, nagłówek z logo); ikona 128 px bez zmian. Logo i znaki ion301 to własność właściciela — publikacja z kontem właściciela (O-2) nie wymaga dodatkowej zgody; przy koncie innego wydawcy potrzebna pisemna zgoda (LICENSE). Zaktualizuj politykę pod publicznym adresem do 1.4.2 ([docs/PRIVACY.md](../PRIVACY.md))
+- [ ] **v1.4.3 (konfigurowalny Przegląd):** bez nowych uprawnień, typów danych i połączeń; nowy klucz `chrome.storage.local` `ionseo_overview` (identyfikatory i kolejność kart, bez danych stron) — „Website content” / „User activity” bez zmian. Zrzut `assets/screenshots/{pl,en}/01-przeglad.png` odświeżony (przycisk „✎ Dostosuj”); opcjonalnie w opisie listingu: „customisable Overview”. Zaktualizuj politykę pod publicznym adresem do 1.4.3 ([docs/PRIVACY.md](../PRIVACY.md))
+- [ ] **v1.6.0 (AEO i hreflang):** bez nowych uprawnień i typów danych; „Pobierz jak GPTBot” używa istniejącego opcjonalnego `declarativeNetRequestWithHostAccess` (uzasadnienie „jak bot” w [PRIVACY-PRACTICES.md](PRIVACY-PRACTICES.md) obejmuje GPTBota od v1.4.0); nowe linki zewnętrzne tylko do dokumentacji (developers.google.com, web.dev, developer.chrome.com, developer.mozilla.org, w3.org, ogp.me), otwierane kliknięciem, bez adresu analizowanej strony. Opcjonalnie w listingu: „hreflang checks and AI bot readiness (hints, not a score)” — **nie** pisać „AEO score” ani obietnic widoczności w AI. Zrzuty w `assets/screenshots/{pl,en}` odświeżone; zaktualizuj politykę pod publicznym adresem do wersji 1.6.0 ([docs/PRIVACY.md](../PRIVACY.md))
 - [ ] Kod nie jest zaciemniony (minifikowane są tylko biblioteki z `lib/` z banerami i licencjami — `THIRD-PARTY.md`); polityka zabrania obfuskacji, minifikacja jest dozwolona [W: przy pytaniu recenzenta wskazać źródła bibliotek]
 - [ ] **Ocena ryzyka v1.1.0 (D-118):** trzy nowe opcjonalne uprawnienia zwiększają ryzyko dłuższej recenzji i pytań o „single purpose”/minimalne uprawnienia; najbardziej wrażliwe: `browsingData` (ostrzeżenie Chrome) i `cookies` (dane uwierzytelniające). Kod działa bez nich (przyciski opt-in zwracają „nie przyznano”).
 - [ ] **Plan B v1.1.x (bez nowych uprawnień):** usunąć z `optional_permissions` `cookies`, `browsingData`, `declarativeNetRequestWithHostAccess`; usunąć z `shared/modules.js` ich wpisy `permissions`, ukryć przyciski „Włącz pełny dostęp”, „Włącz czyszczenie danych”, kartę „Wyłącz JS” i trzy przełączniki w Ustawieniach → Uprawnienia opcjonalne; zostaje: Zasoby w całości, HAR-lite, Cache (status, nagłówki, „Przeładuj bez cache”, czyszczenie magazynów przez skrypt strony, SW, zimny start z bypassCache), Ciasteczka w trybie `document.cookie` (tylko odczyt i audyt rozmiaru). Poprawić `manifest.test.js`, README, PRIVACY.md (sekcja 4), PRIVACY-PRACTICES.md; podbić wersję (np. 1.1.1) i wysłać ponownie.
@@ -80,3 +84,13 @@ Recenzja „zwykle kilka dni, może potrwać kilka tygodni”; dłużej przy **s
 | Paczka wysłana (wersja) | | |
 | Wynik recenzji | | |
 | Widoczność ustawiona | | |
+
+## 10. Plan B — wariant CWS bez `cookies`, `browsingData` i DNR (D-187, O-7; tylko opis, nie wdrożony)
+
+Użyć **wyłącznie**, gdy recenzja CWS odrzuci obecny manifest za zakres opcjonalnych uprawnień. Główny `manifest.json` się nie zmienia.
+
+1. Osobna paczka (np. `dist/ion-seo-v1.6.0-cws-lite.zip`) budowana z kopii katalogu: w `manifest.json` `optional_permissions` = `["webRequest"]` (bez `cookies`, `browsingData`, `declarativeNetRequestWithHostAccess`).
+2. W tej kopii moduły, które ich wymagają, wyłączone na stałe w `shared/modules.js` (Ciasteczka; w Cache — czyszczenie danych witryny; w SSR vs CSR — UA bota; Narzędzia — „Wyłącz JS na tej karcie”); Ustawienia → Uprawnienia opcjonalne pokazują tylko `webRequest`.
+3. `tests/manifest.test.js` uruchomiony na kopii z oczekiwaną listą uprawnień wariantu; `scripts/verify-chromium.js` (przebiegi A, B, UX, H–K) na rozpakowanej paczce wariantu.
+4. Opis w listingu i w `docs/cws/PRIVACY-PRACTICES.md`: bez sekcji o ciasteczkach i DNR; polityka prywatności bez zmian (wariant robi mniej).
+5. Preset „On-page” przy pierwszym uruchomieniu (U-17) — **nie** w tym planie; domyślny zestaw widoków zostaje jak w wydaniu głównym.

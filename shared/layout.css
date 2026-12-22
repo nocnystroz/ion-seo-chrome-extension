@@ -1,8 +1,14 @@
-/* Ion SEO — wspólny layout panelu i ustawień. Źródło: IonScrape (shared/layout.css), paleta IonScrape (Q8) */
+/* Ion SEO — wspólny layout panelu i ustawień. Źródło: IonScrape (shared/layout.css). Paleta: marka ion301 (D-160) */
 
 :root {
-  --ion-primary: #4338ca; /* D-100: indygo marki Ion SEO (wcześniej zieleń IonScrape #0f6e5c) */
-  --ion-primary-dark: #3730a3;
+  /* v1.4.2 (D-160): paleta marki ion301 (ion301.com: dark #08351A, mid #0d4a24, accent #3CB538, light #e8f5e9).
+     Tekst i przyciski: #237b23 (wariant tekstowy z ion301.com; biały 5,3:1, na tle 5,1:1) — accent #3CB538
+     ma 2,6:1 na białym, więc tylko dekoracyjnie (linia pod nagłówkiem). Wcześniej indygo z D-100. */
+  --ion-primary: #237b23;
+  --ion-primary-dark: #0d4a24;
+  --ion-brand-dark: #08351a; /* tło nagłówka i „tabliczki” z logo (logo ion301 jest na ciemne tło) */
+  --ion-brand-accent: #3cb538; /* tylko elementy dekoracyjne (nie tekst) */
+  --ion-brand-light: #e8f5e9;
   --ion-bg: #f7faf9;
   --ion-card-bg: #ffffff;
   --ion-border: #dbe5e2;
@@ -68,9 +74,24 @@ body {
   justify-content: space-between;
   gap: 8px;
   padding: 10px 14px;
-  background: var(--ion-primary);
+  background: var(--ion-brand-dark);
+  border-bottom: 2px solid var(--ion-brand-accent);
   color: #fff;
 }
+
+/* v1.4.2 (D-161): logo ion301 obok nazwy (h1 zostaje tekstem „Ion SEO”). Logo z paczki
+   (assets/brand/), nigdy z sieci. 16 px wysokości = ~65 px szerokości — mieści się przy 280 px. */
+.ion-header-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ion-brand-logo { display: block; height: 16px; width: auto; flex-shrink: 0; }
+.ion-header-brand .ion-brand-sep { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.4); flex-shrink: 0; }
+.ion-header-brand h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ion-tab-mode .ion-brand-logo { height: 20px; }
+.ion-tab-mode .ion-header-brand .ion-brand-sep { height: 20px; }
+/* „Tabliczka” z logo na jasnym tle (stopka, Ustawienia): ciemne tło marki jest częścią pliku SVG. */
+.ion-brand-plate { display: inline-block; height: 22px; width: auto; vertical-align: middle; }
+.ion-footer-brand { margin: 0 0 6px !important; }
+/* forced-colors (D-147): tło nagłówka staje się kolorem systemowym — białe logo dostaje własne ciemne tło marki. */
+@media (forced-colors: active) { .ion-brand-logo { forced-color-adjust: none; background: #08351a; padding: 2px 4px; border-radius: 3px; box-sizing: content-box; } }
 
 .ion-tab-mode .ion-header {
   border-radius: 8px 8px 0 0;
@@ -154,7 +175,7 @@ body {
   background: transparent;
   color: var(--ion-primary);
 }
-.ion-btn.secondary:hover { background: rgba(67, 56, 202, 0.08); }
+.ion-btn.secondary:hover { background: rgba(35, 123, 35, 0.08); }
 
 .ion-btn.danger {
   background: transparent;
@@ -222,7 +243,7 @@ body {
 .ion-banner .ion-banner-text p { margin: 2px 0 0; }
 .ion-banner .ion-banner-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-/* v1.0.0 — dostępność: widoczny fokus z klawiatury (także na zielonym nagłówku),
+/* v1.0.0 — dostępność: widoczny fokus z klawiatury (także na ciemnym nagłówku marki),
    tekst tylko dla czytników ekranu, ograniczenie animacji. */
 :focus-visible { outline: 2px solid var(--ion-primary); outline-offset: 1px; }
 .ion-header :focus-visible { outline-color: #fff; }
@@ -232,15 +253,15 @@ body {
 }
 
 /* v1.0.1 (A11-02): tryb ciemny — zmienne wspólne panelu i Ustawień; html[data-theme] ustawia IonLayout.applyTheme */
-:root { --ion-hover: rgba(67, 56, 202, 0.07); --ion-surface-2: #f3f6f5; --ion-info-bg: #eef4ff; --ion-info-border: #c4d6f5; --ion-error-bg: #fdecea; }
+:root { --ion-hover: rgba(35, 123, 35, 0.07); --ion-surface-2: #f3f6f5; --ion-info-bg: #eef4ff; --ion-info-border: #c4d6f5; --ion-error-bg: #fdecea; }
 html[data-theme="dark"] {
   color-scheme: dark;
-  --ion-primary: #a5b4fc; --ion-primary-dark: #818cf8; --ion-bg: #111816; --ion-card-bg: #18211f; --ion-border: #2c3a37;
+  --ion-primary: #76d771; --ion-primary-dark: #3cb538; --ion-brand-light: #16301f; --ion-bg: #111816; --ion-card-bg: #18211f; --ion-border: #2c3a37;
   --ion-control-border: #6f8681; --ion-text: #e3ece9; --ion-text-muted: #a5b5b1; --ion-warning-bg: #3a2c12; --ion-warning-border: #7a5a1c;
-  --ion-hover: rgba(165, 180, 252, 0.12); --ion-surface-2: #1f2a28; --ion-info-bg: #16263a; --ion-info-border: #2f4b6e; --ion-error-bg: #3a1d1a;
+  --ion-hover: rgba(118, 215, 113, 0.12); --ion-surface-2: #1f2a28; --ion-info-bg: #16263a; --ion-info-border: #2f4b6e; --ion-error-bg: #3a1d1a;
 }
 html[data-theme="dark"] .ion-btn:not(.secondary):not(.danger) { color: #0b1412; }
-html[data-theme="dark"] .ion-header { background: #312e81; }
+html[data-theme="dark"] .ion-header { background: var(--ion-brand-dark); } /* D-160: ten sam nagłówek marki w obu motywach (logo na ciemne tło) */
 html[data-theme="dark"] .ion-banner.ok { background: #14302a; border-color: #2a5c4f; }
 html[data-theme="dark"] .ion-banner.info { background: var(--ion-info-bg); border-color: var(--ion-info-border); }
 @media (min-width: 650px) { html[data-theme="dark"] .ion-tab-mode { background: #0b1110; } }
@@ -248,3 +269,29 @@ html[data-theme="dark"] .ion-bio-card { background: #14302a; border-color: #2a5c
 html[data-theme="dark"] .ion-btn.secondary:hover { background: var(--ion-hover); }
 html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background: var(--ion-card-bg); color: var(--ion-text); border-color: var(--ion-control-border); }
 html[data-theme="dark"] .ion-footer-links a { color: var(--ion-primary); }
+
+/* v1.4.3 (D-166, D-169): edytor układu Przeglądu — ten sam komponent w panelu („Dostosuj”) i w Ustawieniach.
+   Cele ≥ 24 px (przyciski ↑ ↓ 28 px), bez poziomego przepełnienia przy 280 px, tylko tokeny motywu (jasny / ciemny). */
+.ion-ov-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.ion-ov-title { margin: 0; font-size: 13.5px; font-weight: 700; }
+.ion-ov-preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0; font-size: 13px; }
+.ion-ov-preset-row select { min-height: 28px; min-width: 0; max-width: 100%; font-size: 12.5px; padding: 3px 6px; border: 1px solid var(--ion-control-border); border-radius: 5px; }
+.ion-ov-hint { margin: 4px 0 6px; font-size: 12px; }
+.ion-ov-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ion-border); }
+.ion-ov-item { display: flex; align-items: flex-start; gap: 6px; padding: 6px 2px; border-bottom: 1px solid var(--ion-border); background: var(--ion-card-bg); }
+.ion-ov-handle { flex-shrink: 0; padding: 0 2px; font-size: 16px; line-height: 24px; color: var(--ion-text-muted); cursor: grab; user-select: none; }
+.ion-ov-item.dragging { opacity: 0.55; }
+.ion-ov-item.drop-before { box-shadow: inset 0 3px 0 var(--ion-primary); }
+.ion-ov-item.drop-after { box-shadow: inset 0 -3px 0 var(--ion-primary); }
+.ion-ov-main { flex: 1 1 auto; min-width: 0; }
+.ion-ov-label { display: flex; align-items: center; gap: 6px; min-height: 24px; font-size: 13px; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+.ion-ov-label input { flex-shrink: 0; width: 16px; height: 16px; margin: 0; }
+.ion-ov-item.off .ion-ov-name { color: var(--ion-text-muted); font-weight: 400; }
+.ion-ov-desc, .ion-ov-note { display: block; margin: 1px 0 0 22px; font-size: 11.5px; overflow-wrap: anywhere; }
+.ion-ov-note { font-style: italic; color: var(--ion-text); }
+.ion-ov-moves { display: flex; flex-shrink: 0; gap: 4px; }
+.ion-ov-editor .ion-btn-small { padding: 3px 8px; font-size: 11.5px; min-height: 26px; }
+.ion-ov-editor .ion-ov-move { min-width: 28px; min-height: 28px; padding: 2px 6px; font-size: 13px; line-height: 1; }
+.ion-ov-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.ion-ov-live { min-height: 1.2em; font-size: 12px; }
+@media (forced-colors: active) { .ion-ov-item.drop-before, .ion-ov-item.drop-after { box-shadow: none; outline: 2px solid Highlight; } }

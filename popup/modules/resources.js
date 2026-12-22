@@ -76,11 +76,21 @@
       r.cells.forEach((v, j) => tr.appendChild(P.el('td', j === 0 ? 'ion-col-url' : null, v)));
       if (r.cls) tr.className = r.cls;
       if (r.elId) tr.dataset.elId = r.elId;
-      if (onClick && r.clickable !== false) P.makeClickable(tr, () => onClick(r, i));
+      if (onClick && r.clickable !== false) P.makeClickable(tr, () => onClick(r, i), 'tipRowScroll');
       tbl.appendChild(tr);
     });
     wrap.appendChild(tbl);
     container.appendChild(wrap);
+  }
+
+  // v1.6.0 (U-03): tabele typów, domen i budżetów jako wiersze dwuliniowe w wąskim panelu (P.listTable).
+  function listInto(container, columns, rows) {
+    container.textContent = '';
+    if (!rows.length) {
+      container.appendChild(P.el('p', 'ion-muted', t('tableEmpty')));
+      return;
+    }
+    container.appendChild(P.listTable(columns, rows));
   }
 
   async function showElements(ids, label) {
@@ -143,11 +153,18 @@
     }
     if (T.findings) P.renderFindings(T.findings, A.findings);
     // W wąskim panelu 5 kolumn; nagłówki bez „(B)”, bo wartości są w KB (zakodowany rozmiar i cache — w eksporcie).
-    table(T.types, ['colType', 'colCount', 'resTransfer', 'colDecoded', 'resUnknown'], A.byType.map((x) => ({ cells: [t(TYPE_KEYS[x.type]), x.count, kb(x.transfer), kb(x.decoded), x.unknown] })));
+    listInto(T.types, [{ labelKey: 'colType', role: 'primary' }, { labelKey: 'resTransfer', role: 'badge' }, { labelKey: 'colResLine', role: 'secondary', listOnly: true }, { labelKey: 'colCount' }, { labelKey: 'resTransfer' }, { labelKey: 'colDecoded' }, { labelKey: 'resUnknown' }],
+      A.byType.map((x) => ({ cells: [t(TYPE_KEYS[x.type]), kb(x.transfer), t('resTypeLine', x.count, kb(x.decoded), x.unknown), x.count, kb(x.transfer), kb(x.decoded), x.unknown] })));
     T.party.textContent = t('resPartySummary', A.party.first.count, kb(A.party.first.transfer), A.party.third.count, kb(A.party.third.transfer), A.party.third.unknown);
-    table(T.domains, ['colHost', 'colParty', 'colCategory', 'colCount', 'resTransfer', 'colTime'], A.domains.map((d) => ({ cells: [d.host, t(d.first ? 'partyFirst' : 'partyThird'), d.first ? '—' : `${t(CAT_KEYS[d.category] || 'tpOther')}${d.operator ? ` (${d.operator})` : ''}`, d.count, d.unknown === d.count ? t('resSizeUnknown') : kb(d.transfer), `${Math.round(d.time)} ms`] })));
+    listInto(T.domains, [{ labelKey: 'colHost', role: 'primary', cls: 'ion-col-url' }, { labelKey: 'colParty', role: 'badge' }, { labelKey: 'colResLine', role: 'secondary', listOnly: true }, { labelKey: 'colCategory' }, { labelKey: 'colCount' }, { labelKey: 'resTransfer' }, { labelKey: 'colTime' }],
+      A.domains.map((d) => {
+        const cat = d.first ? '—' : `${t(CAT_KEYS[d.category] || 'tpOther')}${d.operator ? ` (${d.operator})` : ''}`;
+        const size = d.unknown === d.count ? t('resSizeUnknown') : kb(d.transfer);
+        return { cells: [d.host, t(d.first ? 'partyFirst' : 'partyThird'), t('resDomainLine', d.count, size, Math.round(d.time), d.first ? '' : cat), cat, d.count, size, `${Math.round(d.time)} ms`] };
+      }));
     if (T.listNote) T.listNote.textContent = t('resListNote', A.listVersion, A.listDate);
-    if (T.budgets) table(T.budgets, ['colBudget', 'colValue', 'colLimit', 'colStatus'], A.budgets.map((b) => ({ cells: [t(BUDGET_KEYS[b.key]), b.value, b.limit, b.over ? t('budgetOver') : t('budgetOk')], cls: b.over ? 'ion-row-warn' : null })));
+    if (T.budgets) listInto(T.budgets, [{ labelKey: 'colBudget', role: 'primary' }, { labelKey: 'colStatus', role: 'badge' }, { labelKey: 'colResLine', role: 'secondary', listOnly: true }, { labelKey: 'colValue' }, { labelKey: 'colLimit' }],
+      A.budgets.map((b) => ({ cells: [t(BUDGET_KEYS[b.key]), b.over ? t('budgetOver') : t('budgetOk'), t('resBudgetLine', b.value, b.limit), b.value, b.limit], cls: b.over ? 'ion-row-warn' : null })));
     if (T.issues) renderIssues(A, T.issues, opts);
     renderWaterfall(A, T.waterfall, opts);
   };

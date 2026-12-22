@@ -64,9 +64,11 @@
       const yes = P.el('button', `ion-btn${danger ? ' danger' : ''}`, t(yesKey));
       yes.type = 'button';
       yes.dataset.confirm = 'yes';
+      P.tip(yes, 'tipConfirmYes');
       const no = P.el('button', 'ion-btn secondary', t(noKey));
       no.type = 'button';
       no.dataset.confirm = 'no';
+      P.tip(no, 'tipConfirmNo');
       const done = (v) => {
         container.textContent = '';
         resolve(v);

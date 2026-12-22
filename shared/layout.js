@@ -18,13 +18,37 @@
     linkedin: 'https://linkedin.com/in/michael301',
   };
 
+  // v1.4.2 (D-161): logo ion301 wyłącznie z paczki (assets/brand/, ścieżka względna wobec
+  // popup/ i options/ — obie strony leżą o jeden katalog niżej). Żadnych adresów zdalnych.
+  const BRAND = {
+    logo: '../assets/brand/ion301-logo.svg', // logo na ciemne tło (nagłówek)
+    plate: '../assets/brand/ion301-logo-plate.svg', // logo na ciemnej „tabliczce” (jasne tła)
+    alt: 'ion301',
+  };
+
+  function brandImg(src, cls) {
+    const img = document.createElement('img');
+    img.className = cls;
+    img.src = src;
+    img.alt = BRAND.alt;
+    img.decoding = 'async';
+    img.draggable = false;
+    return img;
+  }
+
   function buildHeader(title, isTab, fullscreenSearch, settingsButton) {
     const header = document.createElement('header');
     header.className = 'ion-header';
 
+    const brand = document.createElement('div');
+    brand.className = 'ion-header-brand';
+    const sep = document.createElement('span');
+    sep.className = 'ion-brand-sep';
+    sep.setAttribute('aria-hidden', 'true');
     const h1 = document.createElement('h1');
     h1.textContent = title;
-    header.appendChild(h1);
+    brand.append(brandImg(BRAND.logo, 'ion-brand-logo'), sep, h1);
+    header.appendChild(brand);
 
     const tools = document.createElement('div');
     tools.className = 'ion-header-tools';
@@ -36,6 +60,7 @@
       gear.type = 'button';
       gear.className = 'ion-header-btn ion-settings-btn';
       gear.title = t('settingsTitle');
+      gear.dataset.tip = 'tipSettingsBtn'; // v1.5.1 (D-191): podpowiedź „co się stanie” (shared/tooltip.js)
       gear.setAttribute('aria-label', t('settingsTitle'));
       gear.textContent = '⚙';
       gear.addEventListener('click', () => chrome.runtime.openOptionsPage());
@@ -47,6 +72,7 @@
       btn.type = 'button';
       btn.className = 'ion-fullscreen-btn';
       btn.title = t('fullscreenTitle');
+      btn.dataset.tip = 'tipFullscreen';
       btn.setAttribute('aria-label', t('fullscreenTitle'));
       btn.textContent = '⤢';
       btn.addEventListener('click', async () => {
@@ -71,12 +97,16 @@
   function buildFooter() {
     const footer = document.createElement('footer');
     footer.className = 'ion-footer';
+    // v1.4.2 (D-161): logo ion301 nad podpisem — sam obraz (bez linku; linki stopki bez zmian, D-06).
+    const p0 = document.createElement('p');
+    p0.className = 'ion-footer-brand';
+    p0.appendChild(brandImg(BRAND.plate, 'ion-brand-plate'));
     const p1 = document.createElement('p');
     p1.textContent = t('footerBuiltBy', new Date().getFullYear());
     const p2 = document.createElement('p');
     p2.className = 'ion-footer-links';
     p2.append(link(LINKS.coffee, t('footerCoffee')), link(LINKS.website, t('footerWebsite')), link(LINKS.linkedin, t('footerLinkedIn')));
-    footer.append(p1, p2);
+    footer.append(p0, p1, p2);
     return footer;
   }
 
@@ -101,6 +131,7 @@
 
   global.IonLayout = {
     LINKS,
+    BRAND,
     applyTheme,
     TAB_MODE_BREAKPOINT,
     init({ title = 'Ion SEO', fullscreenSearch = null, settingsButton = false } = {}) {

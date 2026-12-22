@@ -57,12 +57,205 @@
     }
     mountNav();
     mountModules();
+    mountOverview();
     mountAdvanced();
     mountOptionalPerms();
     mountThresholds();
     mountAnalysis();
     mountRules();
+    mountReportBrand();
+    mountSettingsIo();
     renderDataInfo();
+  }
+
+  /*
+   * v1.5.0 (D-183): eksport / import ustawień — plik JSON `ion-seo-settings` v1.
+   * W pliku: ustawienia (bez trybu zaawansowanego), układ Przeglądu, reguły audytu użytkownika,
+   * wykonawca i logo raportu. NIE ma w nim: zgód na domeny (to uprawnienia Chrome — import ich
+   * nie nada), migawek, nagrań, danych stron, wartości ciasteczek ani żadnych sekretów.
+   * Import: plik ≤ 1 MB, każdy fragment walidowany tym samym kodem co przy zwykłym zapisie;
+   * `adv` (webRequest) nigdy z pliku — wymaga świadomego włączenia i zgody Chrome.
+   */
+  const IO_FORMAT = 'ion-seo-settings';
+  const IO_MAX = 1024 * 1024;
+  const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+  O.settingsExportData = async function settingsExportData() {
+    const st = Object.assign({}, await Storage.getSettings());
+    delete st.adv;
+    const brand = await loadBrand();
+    return {
+      format: IO_FORMAT,
+      v: 1,
+      exportedAt: new Date().toISOString(),
+      version: chrome.runtime.getManifest().version,
+      settings: st,
+      overview: await IonSEO.OverviewLayout.load(),
+      rules: await Storage.get(Storage.KEYS.RULES, []),
+      reportBrand: brand.contractor || brand.logo ? brand : null,
+    };
+  };
+
+  O.settingsImport = async function settingsImport(text) {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return { ok: false, error: 'json' };
+    }
+    if (!data || data.format !== IO_FORMAT || data.v !== 1) return { ok: false, error: 'format' };
+    const done = [];
+    if (data.settings && typeof data.settings === 'object') {
+      const patch = Object.assign({}, data.settings);
+      delete patch.adv;
+      settings = await Storage.updateSettings(patch);
+      done.push('settings');
+    }
+    if (data.overview && typeof data.overview === 'object') {
+      await IonSEO.OverviewLayout.save(IonSEO.OverviewLayout.normalize(data.overview));
+      done.push('overview');
+    }
+    if (Array.isArray(data.rules)) {
+      const { rules } = IonSEO.CustomRules.validate(data.rules, document);
+      await Storage.set(Storage.KEYS.RULES, rules);
+      done.push('rules');
+    }
+    if (data.reportBrand && typeof data.reportBrand === 'object') {
+      const logo = typeof data.reportBrand.logo === 'string' && data.reportBrand.logo.length <= 300000 && LOGO_RE.test(data.reportBrand.logo) ? data.reportBrand.logo : null;
+      await saveBrand({ contractor: String(data.reportBrand.contractor || '').trim().slice(0, 120), logo });
+      done.push('reportBrand');
+    }
+    return { ok: true, done };
+  };
+
+  function mountSettingsIo() {
+    const status = document.getElementById('settings-io-status');
+    document.getElementById('btn-settings-export').addEventListener('click', async () => {
+      const data = await O.settingsExportData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      await IonSEO.Export.downloadBlob(blob, `${IonSEO.Export.filenameBase('ion-seo', t('fileSettings'))}.json`);
+      status.textContent = t('optSettingsExported');
+    });
+    const file = document.getElementById('settings-import-file');
+    file.addEventListener('change', async () => {
+      const f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      if (f.size > IO_MAX) {
+        status.textContent = t('optSettingsImportTooBig');
+        return;
+      }
+      const text = await new Promise((resolve) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ''));
+        r.onerror = () => resolve('');
+        r.readAsText(f);
+      });
+      const res = await O.settingsImport(text);
+      if (!res.ok) {
+        status.textContent = t('optSettingsImportBad');
+        return;
+      }
+      mount(settings.lang);
+      await O.renderDomains();
+      document.getElementById('settings-io-status').textContent = t('optSettingsImported', res.done.length);
+    });
+  }
+
+  // ---------- v1.5.0 (F-04, D-174): wykonawca i logo do raportu „Dla klienta” ----------
+  // Logo: plik wczytany lokalnie (FileReader), tylko PNG / JPEG / WebP ≤ 200 KB, sprawdzony
+  // po sygnaturze bajtów (nie po rozszerzeniu), zapis jako data URL w storage.local.
+  // SVG odrzucone: może zawierać skrypty i odwołania do sieci.
+  const BRAND_KEY = 'ionseo_report_brand';
+  const LOGO_MAX = 200 * 1024;
+  O.LOGO_MAX = LOGO_MAX;
+
+  function sniffImage(bytes) {
+    const b = (i) => bytes[i];
+    if (b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4e && b(3) === 0x47) return 'image/png';
+    if (b(0) === 0xff && b(1) === 0xd8 && b(2) === 0xff) return 'image/jpeg';
+    if (b(0) === 0x52 && b(1) === 0x49 && b(2) === 0x46 && b(3) === 0x46 && b(8) === 0x57 && b(9) === 0x45 && b(10) === 0x42 && b(11) === 0x50) return 'image/webp';
+    return null;
+  }
+  O.sniffImage = sniffImage;
+
+  function toBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
+  async function loadBrand() {
+    const raw = await Storage.get(BRAND_KEY, null);
+    return raw && typeof raw === 'object' ? { contractor: String(raw.contractor || '').slice(0, 120), logo: typeof raw.logo === 'string' ? raw.logo : null } : { contractor: '', logo: null };
+  }
+
+  async function saveBrand(patch) {
+    const next = Object.assign(await loadBrand(), patch);
+    if (!next.contractor && !next.logo) await Storage.removeKeys([BRAND_KEY]);
+    else await Storage.set(BRAND_KEY, next);
+    return next;
+  }
+
+  function renderBrand(b) {
+    const img = document.getElementById('report-logo-preview');
+    const rm = document.getElementById('btn-report-logo-remove');
+    if (b.logo) img.setAttribute('src', b.logo);
+    else img.removeAttribute('src');
+    img.alt = b.logo ? t('optReportLogoPreview') : '';
+    img.classList.toggle('ion-hidden', !b.logo);
+    rm.classList.toggle('ion-hidden', !b.logo);
+  }
+
+  O.onLogoFile = async function onLogoFile(file) {
+    const status = document.getElementById('report-brand-status');
+    if (!file) return null;
+    if (file.size > LOGO_MAX) {
+      status.textContent = t('optReportLogoTooBig', Math.round(LOGO_MAX / 1024));
+      return null;
+    }
+    const buf = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      r.readAsArrayBuffer(file);
+    }).catch(() => null);
+    if (!buf) {
+      status.textContent = t('optReportLogoBadType');
+      return null;
+    }
+    const bytes = new Uint8Array(buf);
+    const type = sniffImage(bytes);
+    if (!type) {
+      status.textContent = t('optReportLogoBadType');
+      return null;
+    }
+    const b = await saveBrand({ logo: `data:${type};base64,${toBase64(bytes)}` });
+    renderBrand(b);
+    status.textContent = t('optSaved');
+    return b;
+  };
+
+  function mountReportBrand() {
+    const input = document.getElementById('report-contractor');
+    const file = document.getElementById('report-logo-file');
+    const status = document.getElementById('report-brand-status');
+    loadBrand().then((b) => {
+      input.value = b.contractor;
+      renderBrand(b);
+    });
+    input.addEventListener('change', async () => {
+      await saveBrand({ contractor: input.value.trim().slice(0, 120) });
+      status.textContent = t('optSaved');
+    });
+    file.addEventListener('change', async () => {
+      await O.onLogoFile(file.files && file.files[0]);
+      file.value = '';
+    });
+    document.getElementById('btn-report-logo-remove').addEventListener('click', async () => {
+      renderBrand(await saveBrand({ logo: null }));
+      status.textContent = t('optReportLogoRemoved');
+    });
   }
 
   // ---------- v1.0.1: nawigacja panelu i motyw ----------
@@ -128,13 +321,44 @@
         btn.type = 'button';
         btn.className = 'ion-btn secondary ion-btn-small';
         btn.dataset.clearModule = m.id;
+        if (IonSEO.Tooltip) IonSEO.Tooltip.set(btn, 'tipOptModuleClear');
         btn.textContent = t('optModuleClear');
         btn.addEventListener('click', () => O.clearModuleData(m.id));
         li.appendChild(btn);
       }
       list.appendChild(li);
     }
+    // v1.4.3: wyłączony moduł → jego karty Przeglądu z uwagą „moduł wyłączony”.
+    if (ovEditor) ovEditor.render(ovLayout || IonSEO.OverviewLayout.defaults());
   }
+
+  // ---------- v1.4.3 (D-166): zawartość Przeglądu — lustro trybu „Dostosuj” ----------
+  // Ten sam komponent (shared/overviewEditor.js) i ten sam zapis
+  // (storage.local ionseo_overview) co w panelu; panel odświeża się przez storage.onChanged.
+  let ovLayout = null;
+  let ovEditor = null;
+  function mountOverview() {
+    const L = IonSEO.OverviewLayout;
+    ovEditor = IonSEO.OverviewEditor.create({
+      idPrefix: 'opt-ov',
+      getSettings: () => settings,
+      onChange: async (layout, opts) => {
+        ovLayout = layout;
+        if (opts && opts.reset) await L.reset();
+        else await L.save(layout);
+      },
+    });
+    document.getElementById('opt-overview-editor').appendChild(ovEditor.root);
+    ovEditor.render(ovLayout || L.defaults());
+  }
+  O.reloadOverview = async function reloadOverview() {
+    const next = await IonSEO.OverviewLayout.load();
+    if (JSON.stringify(next) === JSON.stringify(ovLayout)) return false;
+    ovLayout = next;
+    if (ovEditor) ovEditor.render(next);
+    return true;
+  };
+  O.overviewEditor = () => ovEditor;
 
   function mountModules() {
     renderModules();
@@ -432,12 +656,15 @@
     ajax.recBodies = settings.recBodies;
     ajax.netT3 = settings.netT3;
     IonLayout.applyTheme(settings.theme);
+    ovLayout = await IonSEO.OverviewLayout.load();
     mount(settings.lang);
     if (chrome.storage.onChanged) {
       chrome.storage.onChanged.addListener((changes, areaName) => {
         // SW ustawia/kasuje flagę „wymaga ponownego uruchomienia” (D-93).
         if (areaName === 'session' && changes.ionseo_adv_restart) renderAdvState();
         if (areaName === 'local' && changes[Storage.KEYS.DOMAINS]) O.renderDomains();
+        // v1.4.3: układ Przeglądu zmieniony w panelu („Dostosuj”) → lustro tutaj.
+        if (areaName === 'local' && changes[IonSEO.OverviewLayout.KEY]) O.reloadOverview();
       });
     }
     // ADV cofnięte spoza Ustawień (chrome://extensions) → przełącznik wyłączony.
@@ -483,6 +710,7 @@
       btn.className = 'ion-btn danger btn-remove-domain';
       btn.textContent = t('optRemoveDomain');
       btn.setAttribute('aria-label', `${t('optRemoveDomain')}: ${hostname}`);
+      if (IonSEO.Tooltip) IonSEO.Tooltip.set(btn, 'tipOptRemoveDomain', hostname);
       btn.addEventListener('click', () => onRemoveDomain(hostname));
       row.append(name, btn);
       frag.appendChild(row);

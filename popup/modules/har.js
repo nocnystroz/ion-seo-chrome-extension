@@ -286,6 +286,7 @@
       const label = P.el('label', 'ion-wrap-anywhere');
       label.append(radio, document.createTextNode(` ${it.name} · ${t('harItemEntries', it.har.log.entries.length)}${it.limited ? ` · ${t('harLimitedShort')}` : ''}`));
       const del = P.el('button', 'ion-btn secondary ion-btn-small', t('btnHarRemove'));
+      P.tip(del, 'tipHarRemove');
       del.type = 'button';
       del.addEventListener('click', () => {
         s.items = s.items.filter((x) => x.id !== it.id);

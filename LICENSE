@@ -19,3 +19,22 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+Brand assets notice / Znaki i logo ion301
+
+The MIT License above applies to the source code of Ion SEO only. It does NOT
+apply to the ion301 name and logo: the files in assets/brand/ and the copy of
+the logo embedded in shared/export/reportHtml.js (BRAND_LOGO), nor to the
+author's photo (assets/michael_small.webp). These remain the property of their
+owner (ion301.com), all rights reserved. No trademark rights are granted.
+If you fork or redistribute Ion SEO, remove or replace them unless you have
+the owner's written permission.
+
+Licencja MIT powyżej obejmuje wyłącznie kod źródłowy Ion SEO. NIE obejmuje
+nazwy i logo ion301 (pliki w assets/brand/ oraz kopia logo osadzona
+w shared/export/reportHtml.js, BRAND_LOGO) ani zdjęcia autora
+(assets/michael_small.webp). Pozostają one własnością właściciela (ion301.com),
+wszelkie prawa zastrzeżone. Licencja nie udziela żadnych praw do znaków.
+W forku lub redystrybucji usuń je albo zastąp własnymi, chyba że masz pisemną
+zgodę właściciela.

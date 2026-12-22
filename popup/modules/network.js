@@ -453,7 +453,7 @@
     for (const it of items.slice(0, 200)) {
       const li = P.el('li', `ion-finding ${it.attribution.confidence === 'low' ? 'warning' : 'info'}`, `${t(ITEM_KIND_KEYS[it.kind] || 'kindText')}: ${clip(it.value, 100)} — ${attLabel(it.attribution)}`);
       if (it.elementId) {
-        P.makeClickable(li, () => P.scrollToElement(it.elementId));
+        P.makeClickable(li, () => P.scrollToElement(it.elementId), 'tipRowScroll');
       }
       ul.appendChild(li);
     }
@@ -499,7 +499,7 @@
     for (const x of items.slice(0, MAX_TIMELINE)) {
       const node = bar(`el o-${x.origin}`, x.first, x.first, `${ms(x.first)} ${P.originShort(x.origin)} ${clip(x.value, 50)}`, `${t(ITEM_KIND_KEYS[x.kind] || 'kindText')}: ${clip(x.value, 120)}${x.attribution ? ` · ${P.netRequestLabel(recById(n, x.attribution.requestId))}` : ''}`);
       if (x.elementId) {
-        P.makeClickable(node, () => P.scrollToElement(x.elementId));
+        P.makeClickable(node, () => P.scrollToElement(x.elementId), 'tipRowScroll');
       }
       merged.push({ t: x.first, node });
     }

@@ -219,7 +219,9 @@
     } else if (kind === 'faq') {
       const qs = [].concat(o.mainEntity || []).map((q) => deref(q, index)).filter((q) => q && typeof q === 'object').slice(0, MAX_ITEMS);
       out.list = { kind: 'faq', items: qs.map((q) => ({ title: text(q.name, index), text: htmlText(deref([].concat(q.acceptedAnswer || q.suggestedAnswer || [])[0], index), index) })) };
-      out.mock = { kind: 'faq', title: name, url, faq: out.list.items.slice(0, 3).map((x) => x.title) };
+      // v1.4.1 (D-157): bez makiety „jak może wyglądać w Google” — Google nie
+      // pokazuje wyników FAQ od 7 maja 2026 r. (Search Central, dziennik zmian).
+      out.mock = null;
     } else if (kind === 'howto') {
       out.fields = fieldsOf([f('schFTotalTime', durationText(o.totalTime)), f('schFDescription', pick(o, ['description'], index))]);
       out.list = { kind: 'steps', items: steps(o.step, index) };

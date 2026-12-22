@@ -167,9 +167,9 @@ module.exports = async function run() {
     const summary = [...doc.querySelectorAll('#overview-summary dt')].map((d) => d.textContent);
     assertDeepEqual(summary.slice(0, 8), ['Audyt on-page', 'Indeksowalność (Googlebot)', 'Status HTTP', 'X-Robots-Tag', 'Title', 'Description', 'Meta robots', 'Canonical'], 'podsumowanie: audyt (v0.5.0), werdykt, status, X-Robots-Tag, title, description, robots, canonical…');
     const dds0 = [...doc.querySelectorAll('#overview-summary dd')].map((d) => d.textContent);
-    assertTrue(/^\d+\/100 \(ogólny\) · błędy: \d+ · ostrzeżenia: \d+$/.test(dds0[0]), 'Przegląd: wynik audytu z profilem', dds0[0]);
+    assertTrue(/^\d+\/100 \(ogólny\) · błędy: \d+ · ostrzeżenia: \d+ · sprawdzono \d+ z \d+ reguł$/.test(dds0[0]), 'Przegląd: wynik audytu z profilem i pokryciem (v1.4.1, F-02a)', dds0[0]);
     const dds = dds0.slice(1);
-    assertEqual(dds[0], 'indeksowalna (częściowo)', 'werdykt bez pobrania HTTP: częściowy (tylko DOM)');
+    assertEqual(dds[0], 'indeksowalna — wstępnie, bez sprawdzenia HTTP i robots.txt', 'werdykt bez pobrania HTTP: częściowy (tylko DOM)');
     assertEqual(dds[1], '— (nie pobrano)', 'status HTTP: nie pobrano (żądanie tylko po kliknięciu)');
     assertTrue(dds[3].startsWith('Buty do biegania po asfalcie – sklep Biegacz.pl') && dds[3].includes('47 znaków'), 'title z długością w znakach i px');
     assertTrue(dds[6].startsWith('na siebie'), 'canonical: na siebie');
@@ -177,7 +177,8 @@ module.exports = async function run() {
     assertTrue(dds0[summary.indexOf('CMS / framework')].includes('WordPress'), 'CMS: WordPress');
     assertEqual(doc.querySelector('#serp-preview .ion-serp-url').textContent, 'biegacz.pl › buty › asfalt', 'podgląd SERP: ścieżka');
     assertEqual(doc.querySelector('#serp-preview .ion-serp-title').textContent, 'Buty do biegania po asfalcie – sklep Biegacz.pl', 'podgląd SERP: tytuł bez obcięcia');
-    assertEqual(doc.querySelector('#overview-findings').textContent, '✅ Brak wykrytych problemów.', 'poprawna strona: brak problemów');
+    // v1.5.0 (U-09, D-178): karta „Problemy” domyślnie ukryta (jedna lista: „Do poprawy”).
+    assertTrue(P.allFindings(P.state.analysis).length === 0 && doc.querySelector('[data-ov="findings"]').classList.contains('ion-hidden'), 'poprawna strona: brak problemów; karta „Problemy” domyślnie ukryta');
     assertTrue(doc.getElementById('analyze-status').textContent.startsWith('Przeanalizowano'), 'status analizy');
     doc.querySelector('#overview-summary dt[data-goto="headings"]').click();
     assertEqual(P.state.view, 'headings', 'klik w wiersz H1 → zakładka Nagłówki');
@@ -193,6 +194,7 @@ module.exports = async function run() {
     assertTrue(await waitFor(() => scrolled), 'klik w wiersz → przewinięcie strony do nagłówka');
     doc.getElementById('btn-headings-highlight').click();
     assertTrue(await waitFor(() => tw.IonSEO.Highlighter.state().counts.headings === 4), 'Podświetl → 4 boksy na stronie (nakładka)');
+    await waitFor(() => doc.getElementById('btn-headings-highlight').textContent === '✖ Wyłącz podświetlenie'); // odpowiedź karty dociera do panelu po boksach na stronie
     assertEqual(doc.getElementById('btn-headings-highlight').textContent, '✖ Wyłącz podświetlenie', 'przełącznik zmienia napis');
     P.switchView('overview');
     broadcast({ type: P.MSG.ELEMENT_CLICKED, id: rows[3].dataset.elId, group: 'headings' });
@@ -234,7 +236,7 @@ module.exports = async function run() {
     assertTrue(await waitFor(() => P.state.analysis), 'analiza strony z duplikatami');
     P.switchView('links');
     const chips = [...doc.querySelectorAll('#links-chips .ion-chip')].map((c) => c.textContent);
-    assertTrue(chips.includes('wszystkie: 11') && chips.includes('zduplikowane targety: 3'), 'Linki: liczniki (11 linków, 3 grupy duplikatów)', chips.join(' | '));
+    assertTrue(chips.includes('wszystkie: 11') && chips.includes('zduplikowane cele linków: 3'), 'Linki: liczniki (11 linków, 3 grupy duplikatów)', chips.join(' | '));
     const rows = () => [...doc.querySelectorAll('#links-table tbody tr')];
     assertEqual(rows().length, 11, 'tabela: 11 wierszy');
     doc.getElementById('links-filter').value = 'duplicates';
@@ -306,7 +308,7 @@ module.exports = async function run() {
     doc.querySelector('[data-export-bar="report"] [data-format="md"]').click();
     assertTrue(await waitFor(() => blobs.length === 5), 'raport Markdown (.md)');
     const md = await readBlob(blobs[4]);
-    assertTrue(md.startsWith('# Ion SEO — https://sklep.test/kategoria/') && md.includes('## Zduplikowane') === false && md.includes('🔁 Zduplikowane targety linków') && md.includes('| sklep.test/kontakt | 4 |'), 'Markdown: nagłówek, problemy, tabela duplikatów');
+    assertTrue(md.startsWith('# Ion SEO — https://sklep.test/kategoria/') && md.includes('## Zduplikowane') === false && md.includes('🔁 Zduplikowane cele linków') && md.includes('| sklep.test/kontakt | 4 |'), 'Markdown: nagłówek, problemy, tabela duplikatów');
 
     suite('Panel — Obrazy, Schema i Social (v0.1.2)');
     P.state.tab && (await P.loadForTab(await browser.openTab(urlP)));
@@ -321,7 +323,7 @@ module.exports = async function run() {
     assertTrue(await waitFor(() => doc.getElementById('images-bg-status').textContent.startsWith('Elementy z obrazem w tle: 0')), 'skan background-image na żądanie');
     P.switchView('schema');
     const types = [...doc.querySelectorAll('#schema-types .ion-chip')].map((c) => c.textContent);
-    assertDeepEqual(types, ['Offer ×1 (Microdata)', 'Person ×1 (RDFa)', 'Product ×1 (Microdata)'], 'Schema: typy ze źródłem');
+    assertDeepEqual(types, ['Person ×1 (RDFa)', 'Product ×1 (Microdata)', 'pozostałe typy (zagnieżdżone, inne słowniki): 1'], 'Schema: typy ze źródłem; zagnieżdżony Offer w chipie „pozostałe” (v1.4.1, F-15)');
     assertTrue(doc.getElementById('schema-jsonld').textContent.includes('Błąd parsowania'), 'błędny JSON-LD: komunikat z wierszem i kolumną');
     assertTrue(doc.querySelector('#schema-microdata .ion-json-key') && doc.getElementById('schema-microdata').textContent.includes('"Koszulka"'), 'Microdata jako drzewo');
     assertTrue(doc.getElementById('social-findings').textContent.includes('og:url (https://przyklad.test/inny-adres) różni się od canonical'), 'Social: og:url ≠ canonical');
@@ -439,6 +441,8 @@ module.exports = async function run() {
     const { doc, P, w, copied, blobs, readBlob } = await bootPanel(browser);
     assertTrue(await waitFor(() => P.state.analysis), 'analiza strony');
     assertEqual(P.state.text, null, 'tekst strony czytany dopiero po otwarciu zakładki Treść');
+    assertEqual(doc.getElementById('content-scope').value, 'main', 'v1.4.1 (U-14): domyślny zakres Treści — treść główna');
+    doc.getElementById('content-scope').value = 'page';
     P.switchView('content');
     assertTrue(await waitFor(() => P.state.text && doc.querySelector('#ngram-widget tbody tr')), 'zakładka Treść: skan tekstu i n-gramy');
     const stat = (label) => { const dt = [...doc.querySelectorAll('#content-stats dt')].find((d) => d.textContent === label); return dt && dt.nextElementSibling.textContent; };
@@ -448,11 +452,11 @@ module.exports = async function run() {
     doc.querySelector('#ngram-widget [data-n="3"]').click();
     const rows3 = [...doc.querySelectorAll('#ngram-widget tbody tr')];
     const row = rows3.find((r) => r.firstChild.textContent === 'buty do biegania');
-    assertTrue(row && row.children[1].textContent === '5' && row.children[3].textContent === '✓' && row.children[5].textContent === '✓', '3-gram „buty do biegania” ×5, obecny w title i H1');
+    assertTrue(row && row.children[1].textContent === '5' && row.children[4].textContent === '✓' && row.children[6].textContent === '✓', '3-gram „buty do biegania” ×5, obecny w title i H1');
     const tw = browser.tabWindow(tabId);
     row.click();
     assertTrue(await waitFor(() => tw.IonSEO.Highlighter.state().counts.phrase === 4), 'klik w frazę → 4 bloki podświetlone na stronie (bez ukrytych)');
-    assertTrue(doc.getElementById('ngram-status').textContent.includes('„buty do biegania”: 4'), 'status podświetlenia frazy');
+    assertTrue(await waitFor(() => doc.getElementById('ngram-status').textContent.includes('„buty do biegania”: 4')), 'status podświetlenia frazy', doc.getElementById('ngram-status').textContent);
     doc.getElementById('content-scope').value = 'main';
     doc.getElementById('content-scope').dispatchEvent(new w.Event('change'));
     assertTrue(parseInt(stat('Słowa'), 10) < wordsPage, 'zakres „Treść główna”: mniej słów (bez nav/aside/footer)');
@@ -525,7 +529,7 @@ module.exports = async function run() {
     assertTrue(!!r3, 'n-gramy zaznaczenia');
     doc.querySelector('#selection-ngrams [data-n="3"]').click();
     const bdb = [...doc.querySelectorAll('#selection-ngrams tbody tr')].find((r) => r.firstChild.textContent === 'buty do biegania');
-    assertTrue(bdb && bdb.children[3].textContent === '✓' && bdb.children[5].textContent === '✓', 'obecność frazy z zaznaczenia w title i H1 strony');
+    assertTrue(bdb && bdb.children[4].textContent === '✓' && bdb.children[6].textContent === '✓', 'obecność frazy z zaznaczenia w title i H1 strony');
     assertTrue(doc.getElementById('selection-details').textContent.includes('Zdania'), 'statystyki zaznaczenia (zdania, czytelność)');
     resetListeners(browser);
   }

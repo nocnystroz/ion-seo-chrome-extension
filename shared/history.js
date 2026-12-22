@@ -16,7 +16,10 @@
   const BUDGET_BYTES = 5 * 1024 * 1024;
   const MAX_HEADINGS = 300;
   const MAX_FINDINGS = 200;
-  const SCHEMA_VERSION = 1;
+  // v2 (v1.4.1, D-154): zakres danych (scope), pokrycie audytu i wyniki reguł
+  // z danymi — porównanie wyniku tylko na wspólnych regułach. Migawki v1 =
+  // „zakres nieznany”.
+  const SCHEMA_VERSION = 2;
 
   // Pola porównania (shared/diff.js) i ich etykiety (strings.js: snap<Key>).
   const FIELDS = [
@@ -37,6 +40,8 @@
     { key: 'images', kind: 'scalar' },
     { key: 'csrPct', kind: 'scalar' },
     { key: 'auditScore', kind: 'scalar' },
+    { key: 'auditCoverage', kind: 'scalar' },
+    { key: 'scope', kind: 'list' },
     { key: 'findings', kind: 'list', itemKey: (f) => f.id },
     { key: 'cwv', kind: 'scalar' },
   ];
@@ -62,7 +67,7 @@
   // tym samym filtrem co nagrania sieci (NetRecords.redactUrl, v1.0.0).
   const redact = (u) => IonSEO.NetRecords.redactUrl(u);
 
-  function build({ a, findings, http, ssr, audit, perf, version, now }) {
+  function build({ a, findings, http, ssr, audit, perf, version, now, scope }) {
     const google = a.indexing.bots.find((b) => b.bot.id === 'googlebot');
     const cwv = perf ? Object.fromEntries(['LCP', 'CLS', 'INP'].map((n) => [n, perf.metrics[n] ? perf.metrics[n].value : null])) : null;
     return {
@@ -88,6 +93,10 @@
       images: { total: a.images.summary.total, noAlt: a.images.summary.noAlt },
       csrPct: ssr ? ssr.result.summary.csrPct : null,
       auditScore: audit ? audit.score : null,
+      auditCoverage: audit && audit.coverage ? `${audit.coverage.checked}/${audit.coverage.total}` : null,
+      auditRules: audit ? IonSEO.Audit.compactResults(audit) : null,
+      scope: Array.isArray(scope) ? scope.slice().sort() : null,
+      changedAfterScan: !!(a.scan && a.scan.changedAfterScan),
       findings: (findings || []).slice(0, MAX_FINDINGS).map((f) => ({ id: f.id, severity: f.severity, module: f.module || '' })),
       cwv,
     };
@@ -137,5 +146,17 @@
     return IonSEO.Diff.diffSnapshots(older, newer, FIELDS);
   }
 
-  IonSEO.History = { KEY, BUDGET_BYTES, FIELDS, SCHEMA_VERSION, byteSize, build, list, prune, add, forUrl, remove, clear, stats, compare };
+  /*
+   * v1.4.1 (F-02b): wynik audytu na wspólnych regułach z danymi.
+   * → { known:false } dla migawki v1 (bez auditRules) albo
+   *   { known:true, common, before, after, sameScope }.
+   */
+  function compareAudit(older, newer) {
+    if (!older || !newer || !older.auditRules || !newer.auditRules) return { known: false };
+    const r = IonSEO.Audit.compareOnCommon(older.auditRules, newer.auditRules);
+    const scopeKey = (s) => (Array.isArray(s.scope) ? s.scope.slice().sort().join(',') : '?');
+    return Object.assign({ known: true, sameScope: scopeKey(older) === scopeKey(newer) }, r || { common: 0, before: null, after: null });
+  }
+
+  IonSEO.History = { KEY, BUDGET_BYTES, FIELDS, SCHEMA_VERSION, byteSize, build, list, prune, add, forUrl, remove, clear, stats, compare, compareAudit };
 })(typeof window !== 'undefined' ? window : self);

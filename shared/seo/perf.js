@@ -168,10 +168,31 @@
     }
     if (resources.blocking.length) findings.push(finding('perf-render-blocking', 'info', 'findRenderBlocking', [resources.blocking.length]));
     if (resources.heavy.length) findings.push(finding('perf-heavy-images', 'warning', 'findHeavyResources', [resources.heavy.length, Math.round(HEAVY_BYTES / 1024)]));
+    // v1.6.0 (F-05 c): element LCP — wskazówki z atrybutów (web.dev „Optimize LCP”).
+    const lcp = metrics.LCP;
+    const el = lcp && lcp.el;
+    const lcpIds = result && result.lcpId ? [result.lcpId] : [];
+    if (el && el.isImg && String(el.loading || '').toLowerCase() === 'lazy') findings.push(finding('perf-lcp-lazy', 'warning', 'findLcpLazy', [lcp.target || el.tag], lcpIds));
+    if (el && el.isImg && String(el.fetchPriority || '').toLowerCase() !== 'high' && lcp.url) findings.push(finding('perf-lcp-priority', 'info', 'findLcpPriority', [lcp.target || el.tag], lcpIds));
+    if (el && el.bg) findings.push(finding('perf-lcp-css-bg', 'info', 'findLcpCssBg', [lcp.target || el.tag], lcpIds));
+    if (el && lcp.url && !el.preload && (el.bg || (lcpParts(lcp) && lcpParts(lcp).parts[1].share >= 0.2))) findings.push(finding('perf-lcp-preload', 'info', 'findLcpPreload', [lcp.target || el.tag], lcpIds));
     if (result && result.hidden) findings.push(finding('perf-hidden', 'warning', 'findCwvHidden'));
-    if (!metrics.INP) findings.push(finding('perf-no-inp', 'info', 'findCwvNoInp'));
+    if (!metrics.INP) findings.push(finding('perf-no-inp', 'info', 'findCwvNoInp', [result && typeof result.interactions === 'number' ? result.interactions : 0]));
     return { metrics, resources, findings, hidden: !!(result && result.hidden), url: result ? result.url : '' };
   }
 
-  IonSEO.Perf = { THRESHOLDS, METRICS, TYPES, HEAVY_BYTES, rate, format, typeOf, sizeKind, summarizeResources, analyze };
+  /*
+   * v1.6.0 (F-05 b): rozbicie LCP na 4 części (web-vitals attribution):
+   * TTFB → opóźnienie wczytania zasobu → czas wczytania → opóźnienie renderowania.
+   * lcpParts(m) → null | { total, sum, parts:[{key, value, share}] } (sum ≈ total)
+   */
+  const LCP_PART_KEYS = ['timeToFirstByte', 'resourceLoadDelay', 'resourceLoadDuration', 'elementRenderDelay'];
+  function lcpParts(m) {
+    if (!m || typeof m.value !== 'number' || !LCP_PART_KEYS.every((k) => typeof m[k] === 'number' && Number.isFinite(m[k]))) return null;
+    const sum = LCP_PART_KEYS.reduce((acc, k) => acc + Math.max(0, m[k]), 0);
+    const base = sum > 0 ? sum : 1;
+    return { total: m.value, sum, parts: LCP_PART_KEYS.map((key) => ({ key, value: Math.max(0, m[key]), share: Math.max(0, m[key]) / base })) };
+  }
+
+  IonSEO.Perf = { THRESHOLDS, METRICS, TYPES, HEAVY_BYTES, LCP_PART_KEYS, rate, format, typeOf, sizeKind, summarizeResources, analyze, lcpParts };
 })(typeof window !== 'undefined' ? window : self);

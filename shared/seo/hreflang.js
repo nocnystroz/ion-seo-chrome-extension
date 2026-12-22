@@ -5,11 +5,15 @@
  * zwrotne (surowy HTML stron docelowych, kolejka i jedno okno zgody w
  * popup/modules/indexing.js).
  *
- * Zasady Google (Search Central, „Localized versions”; stan znany na 2025 r.
- * [W]): kod = język ISO 639-1, opcjonalnie skrypt ISO 15924 i region ISO
- * 3166-1 alfa-2; regiony numeryczne UN M.49 (np. es-419) nie są
- * obsługiwane; adresy muszą być pełne (z protokołem); każda wersja musi
- * wskazywać wszystkie pozostałe i siebie (linki zwrotne).
+ * Zasady Google (Search Central, „Localized versions”, strona z 2026-09-21,
+ * sprawdzone 2026-12-22 — D-202): kod = język ISO 639-1, opcjonalnie skrypt
+ * ISO 15924 i region ISO 3166-1 alfa-2, wielkość liter bez znaczenia; sam
+ * region i kody spoza norm (es-419, EU, UN, UK) nie działają; adresy muszą
+ * być pełne (z protokołem), mogą być w innej domenie; HTML, nagłówek Link i
+ * mapa witryny są równoważne; każda wersja musi wskazywać siebie i wszystkie
+ * pozostałe — inaczej Google pomija adnotacje. Google ustala język strony z
+ * treści, nie z <html lang> ani hreflang („Managing multi-regional sites”).
+ * Canonical: wskazywać stronę w tym samym języku (consolidate-duplicate-urls).
  */
 (function (global) {
   const IonSEO = (global.IonSEO = global.IonSEO || {});
@@ -140,11 +144,14 @@
     const base = res.finalUrl || target.url;
     const raw = IonSEO.RawDoc.parse(res.text || '', base, DOMParserCtor);
     const headers = IonSEO.HttpHeaders.analyze(res.headers || {}, base);
+    const theirs = raw.hreflang.map((h) => ({ code: h.lang, abs: h.abs })).concat(headers.hreflang.map((h) => ({ code: h.hreflang, abs: h.abs })));
+    // v1.6.0 (F-09 e): lista wersji, które wskazuje ta wersja — do macierzy zwrotności.
+    out.theirs = theirs.slice(0, MAX_RETURN + 10).map((h) => ({ code: String(h.code || '').slice(0, 40), abs: noHash(h.abs) }));
+    out.htmlLang = raw.lang || null;
     const NOINDEX = (d) => d.includes('noindex') || d.includes('none');
     if (raw.robots.some((r) => (r.name === 'robots' || r.name === 'googlebot') && NOINDEX(r.directives)) || (IonSEO.UrlStatus && IonSEO.UrlStatus.headerNoindex(headers.xRobots))) return Object.assign(out, { verdict: 'noindex' });
     const c = raw.canonical[0] || headers.canonical[0];
     if (c && !same(c.abs, base)) return Object.assign(out, { verdict: 'canonical-other', canonical: c.abs });
-    const theirs = raw.hreflang.map((h) => ({ code: h.lang, abs: h.abs })).concat(headers.hreflang.map((h) => ({ code: h.hreflang, abs: h.abs })));
     const back = theirs.find((h) => same(h.abs, pageUrl) || (canonical && same(h.abs, canonical)));
     if (!back) return Object.assign(out, { verdict: 'no-return', theirCount: theirs.length });
     out.theirCode = back.code;
@@ -159,8 +166,104 @@
     if (n('code-mismatch')) f.push(finding('hreflang-code-mismatch', 'warning', 'findHreflangCodeMismatch', [n('code-mismatch')]));
     const bad = n('status') + n('redirect') + n('noindex') + n('canonical-other');
     if (bad) f.push(finding('hreflang-target-bad', 'error', 'findHreflangTargetBad', [bad]));
+    // v1.6.0 (F-09 a): wersja zadeklarowana jako „de” ma <html lang="fr"> — wskazówka.
+    const prim = (c) => (IonSEO.LangDetect ? IonSEO.LangDetect.primary(c) : String(c || '').slice(0, 2).toLowerCase());
+    const langOff = rows.filter((r) => r.htmlLang && r.code && !/^x-default$/i.test(r.code) && prim(r.htmlLang) && prim(r.code) && prim(r.htmlLang) !== prim(r.code));
+    if (langOff.length) f.push(finding('hreflang-target-lang', 'info', 'findHreflangTargetLang', [langOff.length, langOff.slice(0, 3).map((r) => `${r.code} → lang="${r.htmlLang}"`).join(', ')]));
     return f;
   }
 
-  IonSEO.Hreflang = { LANGS, REGIONS, MAX_RETURN, parseCode, analyze, returnTargets, checkReturn, returnFindings };
+  /*
+   * v1.6.0 (F-09 a, b, f): spójność deklaracji języka bieżącej strony —
+   * <html lang>, Content-Language (nagłówek / meta http-equiv), og:locale,
+   * kod hreflang wskazujący tę stronę i heurystyka języka treści
+   * (shared/seo/langDetect.js). Google ustala język z treści, nie z atrybutów
+   * (Search Central, „Localized versions”) — rozbieżności to wskazówki, poza
+   * kodem hreflang strony, który wprost przeczy <html lang> (ostrzeżenie).
+   * i18n({ pageLang, contentLanguage, ogLocale, selfCode, sample }) →
+   *   { findings, declared, detected, contentLanguage, ogLocale }
+   */
+  function i18n({ pageLang, contentLanguage, ogLocale, selfCode, sample }) {
+    const LD = IonSEO.LangDetect;
+    const prim = (c) => (LD ? LD.primary(c) : null);
+    const declared = prim(pageLang);
+    const findings = [];
+    if (selfCode && declared && !/^x-default$/i.test(selfCode) && prim(selfCode) && prim(selfCode) !== declared) findings.push(finding('hreflang-self-lang', 'warning', 'findHreflangSelfLang', [selfCode, pageLang]));
+    const cl = String(contentLanguage || '').split(',')[0].trim();
+    if (cl && declared && prim(cl) && prim(cl) !== declared) findings.push(finding('i18n-content-language', 'info', 'findI18nContentLanguage', [contentLanguage, pageLang]));
+    if (ogLocale && declared && prim(ogLocale) && prim(ogLocale) !== declared) findings.push(finding('i18n-og-locale', 'info', 'findI18nOgLocale', [ogLocale, pageLang]));
+    const detected = LD && sample ? LD.detect(sample) : null;
+    if (detected && declared && LD.LANGS.includes(declared) && detected.lang !== declared) findings.push(finding('i18n-text-lang', 'info', 'findI18nTextLang', [pageLang, detected.lang]));
+    else if (detected && !declared) findings.push(finding('i18n-no-lang', 'info', 'findI18nNoLang', [detected.lang]));
+    return { findings, declared, detected, contentLanguage: contentLanguage || null, ogLocale: ogLocale || null };
+  }
+
+  /*
+   * v1.6.0 (F-09 c): hreflang z mapy witryny (xhtml:link przy wpisie tego
+   * adresu, Sitemap.parse) vs HTML / nagłówek Link.
+   * sitemapCompare({ alternates:[{hreflang, href}], entries }) → { count, same, findings }
+   */
+  function sitemapCompare({ alternates, entries }) {
+    // Review v1.6.0: adres znormalizowany (jak Meta.sameUrl), puste pozycje pominięte.
+    const norm = (u) => {
+      try {
+        const x = new URL(u);
+        x.hash = '';
+        return x.href; // jak Meta.sameUrl: host i port znormalizowane, bez #
+      } catch {
+        return noHash(u);
+      }
+    };
+    const keyOf = (code, url) => (code && url ? `${String(code).trim().toLowerCase()} ${norm(url)}` : null);
+    const sm = [...new Set((alternates || []).map((x) => keyOf(x.hreflang, x.href)).filter(Boolean))].sort();
+    const page = (entries || []).map((e) => keyOf(e.code, e.abs)).filter(Boolean);
+    const pageSet = [...new Set(page)].sort();
+    const findings = [];
+    if (!sm.length) return { count: 0, same: null, findings };
+    const sameSet = pageSet.length > 0 && sm.join('|') === pageSet.join('|');
+    if (!pageSet.length) findings.push(finding('hreflang-sitemap-only', 'info', 'findHreflangSitemapOnly', [sm.length]));
+    else if (!sameSet) findings.push(finding('hreflang-sitemap-differs', 'warning', 'findHreflangSitemapDiffers', [sm.length, pageSet.length]));
+    return { count: sm.length, same: pageSet.length ? sameSet : null, findings };
+  }
+
+  /*
+   * v1.6.0 (F-09 e): macierz zwrotności N × N — wiersz = wersja, kolumna =
+   * wersja, którą wiersz wskazuje. Bieżąca strona z jej wpisów, pozostałe z
+   * linków zwrotnych (tylko po kliknięciu „Sprawdź linki zwrotne” — bez
+   * crawlowania: tylko adresy wymienione na tej stronie).
+   * matrix({ pageUrl, canonical, entries, rows }) → { versions:[{codes, url, self}], cells:[['self-ok'|'self-missing'|'yes'|'no'|'unknown']] }
+   */
+  function matrix({ pageUrl, canonical, entries, rows }) {
+    const versions = [];
+    const key = (u) => noHash(u);
+    const isSelf = (u) => same(u, pageUrl) || (!!canonical && same(u, canonical));
+    const add = (url, code) => {
+      let v = versions.find((x) => same(x.url, url) || (isSelf(url) && x.self));
+      if (!v) {
+        v = { url: key(url), codes: [], self: isSelf(url) };
+        versions.push(v);
+      }
+      if (code && !v.codes.includes(code)) v.codes.push(code);
+    };
+    add(pageUrl, null);
+    for (const e of entries || []) if (/^https?:\/\//i.test(String(e.abs || ''))) add(e.abs, e.code);
+    const lists = new Map();
+    const http = (u) => /^https?:\/\//i.test(String(u || ''));
+    lists.set(0, (entries || []).map((e) => e.abs).filter(http));
+    for (const r of rows || []) {
+      const i = versions.findIndex((v) => same(v.url, r.url));
+      if (i > 0 && Array.isArray(r.theirs)) lists.set(i, r.theirs.map((x) => x.abs).filter(http));
+      else if (i > 0) lists.delete(i); // przekierowanie / błąd przy ponownym sprawdzeniu — „nie sprawdzono”, nie stara lista
+    }
+    const cells = versions.map((row, i) => versions.map((col, j) => {
+      if (!lists.has(i)) return 'unknown';
+      const links = lists.get(i);
+      const has = links.some((u) => same(u, col.url) || (col.self && isSelf(u)));
+      if (i === j) return has ? 'self-ok' : 'self-missing';
+      return has ? 'yes' : 'no';
+    }));
+    return { versions: versions.slice(0, MAX_RETURN + 1), cells: cells.slice(0, MAX_RETURN + 1).map((r) => r.slice(0, MAX_RETURN + 1)) };
+  }
+
+  IonSEO.Hreflang = { LANGS, REGIONS, MAX_RETURN, parseCode, analyze, returnTargets, checkReturn, returnFindings, i18n, sitemapCompare, matrix };
 })(typeof window !== 'undefined' ? window : self);

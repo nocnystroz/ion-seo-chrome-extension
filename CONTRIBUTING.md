@@ -6,6 +6,7 @@
 - **Minimal permissions** — new permissions may only be *optional* (`optional_permissions`), requested in a user gesture. `tests/manifest.test.js` enforces this.
 - **Destructive actions require confirmation** (clearing data, deleting cookies, removing snapshots).
 - Page data is rendered as text (`textContent`), never as HTML.
+- **Brand assets** — the ion301 name and logo (`assets/brand/`, `BRAND_LOGO` in `shared/export/reportHtml.js`) are not MIT-licensed (see [LICENSE](LICENSE)); do not modify them, and never load images, fonts or styles from the network. Brand colours must not replace state colours (OK / warning / error) — `tests/brand.test.js` checks WCAG AA contrast in both themes.
 - Plain JavaScript (classic scripts on `window.IonSEO` / `window.IonPanel`), no bundler. UI strings live only in `shared/strings.js` (PL + EN, same keys).
 
 Workflow: `npm ci` → change → `npm test` (all green) → if you changed the extension name or description: `node scripts/build-locales.js`. For changes touching real browser behaviour, run `scripts/verify-chromium.js` (instructions in its header). Describe the change and the reasoning in the pull request; larger design choices are recorded in `docs/DECYZJE.md`.

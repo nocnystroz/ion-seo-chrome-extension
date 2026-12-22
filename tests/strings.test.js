@@ -83,6 +83,14 @@ module.exports = async function run() {
     for (const m of src.matchAll(/(?:titleKey|msgKey|labelKey): '([A-Za-z0-9]+)'/g)) {
       used.add(m[1]);
       if (!pl.includes(m[1])) missing.push(`${file}: ${m[1]}`);
+      // v1.5.0 (U-10, F-04): reguła audytu arXxx → apXxx / awXxx / afXxx (AuditRules.adviceKeys).
+      if (/^ar[A-Z]/.test(m[1]) && file.endsWith('auditRules.js')) {
+        for (const p of ['ap', 'aw', 'af']) {
+          const k = p + m[1].slice(2);
+          used.add(k);
+          if (!pl.includes(k)) missing.push(`${file}: ${k}`);
+        }
+      }
     }
   }
   assertDeepEqual(missing, [], 'każdy klucz użyty w HTML/JS istnieje w strings.js');

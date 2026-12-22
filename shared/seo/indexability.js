@@ -92,6 +92,14 @@
       if (status >= 400) reasons.push(reason('idx-status', 'error', 'idxStatus', [status], true));
       if (navStatus && doc.ok && navStatus !== doc.status) reasons.push(reason('idx-status-mismatch', 'warning', 'idxStatusMismatch', [navStatus, doc.status]));
       if (doc.ok && doc.redirected) reasons.push(reason('idx-redirect', 'error', 'idxRedirect', [doc.finalUrl], true));
+    } else {
+      // v1.4.1 (F-01, D-153): bez „Sprawdź HTTP” — status nawigacji z pageScan
+      // (Navigation Timing, bez sieci). Nieznany = null, nigdy „200”.
+      const navStatus = scan && scan.nav && scan.nav.responseStatus;
+      if (navStatus) {
+        status = navStatus;
+        if (status >= 400) reasons.push(reason('idx-status', 'error', 'idxStatus', [status], true));
+      }
     }
     if (header && header.noindex) reasons.push(reason('idx-noindex-header', 'error', 'idxNoindexHeader', [], true));
     if (dom.noindex && raw && !raw.noindex) reasons.push(reason('idx-noindex-js', 'error', 'idxNoindexJs', [], true));
@@ -111,7 +119,9 @@
     }
     if (canonical && canonical.status === 'other') reasons.push(reason('idx-canonicalised', 'warning', 'idxCanonicalised', [canonical.effective], true));
     const soft = softTitle(scan, meta);
-    if (soft && (status === null || status === 200)) reasons.push(reason('idx-soft-404', 'warning', 'idxSoft404', [soft]));
+    // „przy statusie 200” tylko, gdy status jest ZNANY; nieznany → osobny tekst.
+    if (soft && status === 200) reasons.push(reason('idx-soft-404', 'warning', 'idxSoft404', [soft]));
+    else if (soft && status === null) reasons.push(reason('idx-soft-404', 'warning', 'idxSoft404Unknown', [soft]));
     // Inne dyrektywy w surowym HTML niż po renderowaniu (JS zmienia meta robots).
     if (raw && JSON.stringify(raw) !== JSON.stringify(dom) && !reasons.some((r) => r.code === 'idx-noindex-js' || r.code === 'idx-noindex-raw')) {
       reasons.push(reason('idx-raw-dom-diff', 'warning', 'idxRawDomDiff'));

@@ -63,6 +63,7 @@
       body.appendChild(raw);
       const actions = P.el('div', 'ion-actions');
       const copy = P.el('button', 'ion-btn secondary', t('btnCopy'));
+      P.tip(copy, 'tipCopyBlock');
       copy.type = 'button';
       copy.addEventListener('click', () => P.copyText(b.raw, els.schemaStatus));
       actions.append(copy);
@@ -161,9 +162,17 @@
       P.show(els.schemaPlaceholder, false);
       P.show(els.schemaResults, true);
       els.schemaTypes.textContent = '';
-      for (const ty of a.schema.types) els.schemaTypes.appendChild(P.el('span', 'ion-chip', `${ty.type} ×${ty.count} (${ty.sources.join(', ')})`));
+      // v1.4.1 (F-15): najpierw typy najwyższego poziomu ze schema.org, zagnieżdżone i obce słowniki w jednym chipie.
+      const main = new Set(a.schema.mainTypes || a.schema.types.map((x) => x.type));
+      for (const ty of a.schema.types.filter((x) => main.has(x.type))) els.schemaTypes.appendChild(P.el('span', 'ion-chip', `${ty.type} ×${ty.count} (${ty.sources.join(', ')})`));
+      const rest = a.schema.types.filter((x) => !main.has(x.type));
+      if (rest.length) {
+        const chip = P.el('span', 'ion-chip zero ion-schema-rest', t('schOtherTypes', rest.length));
+        chip.title = rest.map((x) => `${x.type} ×${x.count}`).join(', ');
+        els.schemaTypes.appendChild(chip);
+      }
       if (!a.schema.types.length) els.schemaTypes.appendChild(P.el('span', 'ion-muted', t('findSchemaNone')));
-      P.renderFindings(els.schemaFindings, a.schema.findings);
+      P.renderFindings(els.schemaFindings, a.schema.findings, { related: (a.rich && a.rich.findings) || [], scopeKey: 'findingsNoneSchemaSyntax' });
       renderJsonLd(a);
       renderItems(els.schemaMicrodata, a.schema.microdata, 'Microdata', 'schemaNoneMicrodata');
       renderItems(els.schemaRdfa, a.schema.rdfa, 'RDFa', 'schemaNoneRdfa');

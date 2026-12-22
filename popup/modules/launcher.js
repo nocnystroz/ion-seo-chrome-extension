@@ -52,6 +52,7 @@
   // Polecenia palety: [id przycisku, widok, lokalne?]. Nazwa = napis przycisku.
   const COMMANDS = [
     ['btn-analyze', 'overview', true],
+    ['btn-overview-customize', 'overview', true], // v1.4.3: „Dostosuj” Przegląd
     ['btn-headings-highlight', 'headings', true],
     ['btn-links-highlight', 'links', true],
     ['btn-lst-run', 'links', false],
@@ -84,7 +85,68 @@
     ['btn-pick', 'element', true],
     ['btn-report-open', 'report', true],
     ['btn-snap-save', 'report', true],
+    ['btn-full-audit', 'audit', false], // v1.5.0 (F-02 c): „Pełny audyt”
+    ['btn-cmp-run', 'report', true], // v1.5.0 (F-02 b, F-07): porównanie
   ];
+
+  /*
+   * v1.4.1 (U-19, D-156): słownik SEO palety — synonimy PL/EN widoków i KART
+   * (wynik prowadzi do karty: przełączenie widoku, rozwinięcie, przewinięcie).
+   * To słowa kluczowe wyszukiwania, nie napisy interfejsu.
+   */
+  const VIEW_KEYWORDS = {
+    overview: 'title tytul description opis meta snippet serp podglad',
+    audit: 'audyt audit wynik score reguly rules',
+    headings: 'h1 h2 h3 naglowki headings struktura outline',
+    content: 'tresc content slowa kluczowe keyword keywords frazy ngram n-gramy gestosc density czytelnosc readability',
+    links: 'linki links anchor nofollow follow wewnetrzne zewnetrzne internal external 404 broken zepsute',
+    images: 'obrazy images img alt lazy webp avif',
+    schema: 'schema json-ld dane strukturalne structured data rich results faq product breadcrumb og open graph twitter',
+    indexing: 'indeksacja indexing canonical robots robots.txt noindex sitemap hreflang llms gptbot googlebot bingbot geo aeo',
+    http: 'http status 301 302 404 410 500 przekierowanie redirect naglowki headers x-robots-tag',
+    render: 'ssr csr javascript js render renderowanie bot googlebot hydratacja',
+    perf: 'wydajnosc performance lcp cls inp fcp ttfb cwv core web vitals pagespeed psi crux szybkosc speed',
+    resources: 'zasoby resources waga weight third party 3rd domeny',
+    cache: 'cache pamiec podreczna service worker etag cache-control',
+    cookies: 'ciasteczka cookies httponly',
+    har: 'har siec network nagranie',
+    privacy: 'rodo gdpr prywatnosc privacy zgody consent cmp baner banner trackery tracking',
+    network: 'ajax fetch xhr api mapa',
+    tools: 'narzedzia tools css wylacz js zoom obrysy outline',
+    element: 'element picker wskaz selektor selector xpath',
+    serp: 'google serp wyniki wyszukiwania paa ai overview',
+    batch: 'lista url bulk masowo wiele adresow',
+    report: 'raport report eksport export csv xlsx pdf druk print markdown md json migawka snapshot porownaj compare',
+  };
+  const CARDS = [
+    ['indexing', 'idx-canonical', 'idxCanonicalTitle', 'canonical kanoniczny rel=canonical'],
+    ['indexing', 'idx-directives', 'idxDirectivesTitle', 'noindex nofollow meta robots x-robots-tag nosnippet max-snippet'],
+    ['indexing', 'idx-robots', 'idxRobotsTitle', 'robots.txt robots disallow googlebot bingbot crawl'],
+    ['indexing', 'idx-sitemap', 'idxSitemapTitle', 'sitemap mapa strony xml'],
+    ['indexing', 'idx-geo', 'idxGeoTitle', 'geo aeo ai llms llms.txt gptbot chatgpt claude perplexity boty bots'],
+    ['indexing', 'idx-hreflang', 'hreflangTitle', 'hreflang jezyki languages x-default i18n'],
+    ['schema', 'schema-rich', 'richTitle', 'rich results wyniki rozszerzone faq product produkt breadcrumb okruszki recipe event review gwiazdki'],
+    ['schema', 'schema-graph', 'schGraphTitle', 'graf graph @id encje'],
+    ['schema', 'social-og', 'titleOpenGraph', 'og open graph og:image facebook twitter card social'],
+    ['links', 'links-anchors', 'anchorsTitle', 'anchor anchory tekst linku'],
+    ['links', 'dup-list', 'dupTitle', 'duplikaty duplicate targets cele'],
+    ['perf', 'perf-metrics', 'perfTitle', 'lcp cls inp fcp ttfb cwv core web vitals'],
+    ['perf', 'perf-psi', 'perfExternalTitle', 'pagespeed psi crux lighthouse'],
+    ['content', 'ngram-widget', 'ngramsTitle', 'slowa kluczowe keyword keywords frazy n-gramy gestosc density'],
+    ['content', 'ent-card', 'entTitle', 'encje entities wikipedia wikidata'],
+    ['content', 'tfidf-card', 'tfidfTitle', 'tf-idf konkurencja competitors luki'],
+    ['content', 'md-preview', 'mdTitle', 'markdown md'],
+    ['audit', 'snap-list', 'snapTitleCard', 'migawka migawki snapshot porownaj compare przed po historia'],
+    ['report', 'cmp-card', 'cmpTitle', 'porownanie porownaj compare przed po wdrozenie konkurent staging diff dwa adresy'],
+    ['audit', 'btn-full-audit', 'btnFullAudit', 'pelny audyt full audit wszystko jednym kliknieciem'],
+    ['audit', 'a11y-list', 'a11yTitle', 'dostepnosc a11y accessibility wcag'],
+    ['overview', 'serp-preview', 'serpTitle', 'title tytul description opis snippet podglad'],
+    ['overview', 'overview-todo', 'todoTitle', 'do poprawy todo zadania problemy'],
+    ['http', 'http-redirects', 'httpRedirectsTitle', '301 302 307 308 przekierowanie redirect lancuch chain'],
+    ['http', 'http-headers', 'httpHeadersTitle', 'naglowki headers cache-control x-robots-tag'],
+  ];
+  // Ustawienia (osobna strona rozszerzenia) — wpis palety bez widoku.
+  const SETTINGS_KEYWORDS = 'ustawienia settings opcje options jezyk language motyw theme ciemny dark moduly modules';
 
   // Część analizy (P.allFindings → module) → widok z odznaką (MS-05).
   const FINDING_VIEW = { meta: 'overview', url: 'overview', headings: 'headings', links: 'links', images: 'images', schema: 'schema', rich: 'schema', social: 'schema', indexing: 'indexing', canonical: 'indexing', hreflang: 'indexing', http: 'http', hops: 'http', a11y: 'audit', resources: 'resources', cache: 'cache', cookies: 'cookies' };
@@ -129,7 +191,7 @@
     btn.type = 'button';
     btn.dataset.tile = view;
     btn.setAttribute('role', 'option');
-    btn.title = `${label(view)} — ${t(descKey)}`; // opis bywa ucięty (2 linie) w wąskim panelu
+    P.tip(btn, 'tipTile', label(view), t(descKey)); // opis bywa ucięty (2 linie) w wąskim panelu
     btn.appendChild(IonSEO.Icons.svg(icon, compact ? 16 : 20));
     const txt = P.el('span', 'ion-tile-text');
     txt.appendChild(P.el('span', 'ion-tile-name', label(view)));
@@ -146,7 +208,7 @@
       pin.appendChild(IonSEO.Icons.svg('star', 14));
       pin.setAttribute('aria-pressed', pinned ? 'true' : 'false');
       pin.setAttribute('aria-label', t(pinned ? 'navUnpin' : 'navPin', label(view)));
-      pin.title = pin.getAttribute('aria-label');
+      P.tip(pin, 'tipPin', label(view));
       pin.addEventListener('click', () => togglePin(view));
       row.appendChild(pin);
     }
@@ -176,8 +238,11 @@
     const b = badges();
     const enabled = M.enabledViews(settings());
     if (q) {
-      const views = enabled.filter((v) => matches(q, label(v), t(VIEW_META[v][2]), IonSEO.STR.pl[VIEW_META[v][1]], IonSEO.STR.en[VIEW_META[v][1]], IonSEO.STR.pl[VIEW_META[v][2]], IonSEO.STR.en[VIEW_META[v][2]]));
+      const views = enabled.filter((v) => matches(q, label(v), t(VIEW_META[v][2]), IonSEO.STR.pl[VIEW_META[v][1]], IonSEO.STR.en[VIEW_META[v][1]], IonSEO.STR.pl[VIEW_META[v][2]], IonSEO.STR.en[VIEW_META[v][2]], VIEW_KEYWORDS[v] || ''));
       const cmds = commandEntries().filter((c) => matches(q, c.text, c.alt, label(c.view)));
+      // v1.4.3: karta Przeglądu ukryta w układzie (data-ov-off) nie trafia do wyników.
+      const cards = CARDS.filter(([view, id, key, kw]) => enabled.includes(view) && document.getElementById(id) && !document.getElementById(id).closest('[data-ov-off]') && matches(q, kw, IonSEO.STR.pl[key] || '', IonSEO.STR.en[key] || ''));
+      const settingsHit = matches(q, SETTINGS_KEYWORDS, t('launcherSettings'));
       if (views.length) {
         box.appendChild(P.el('div', 'ion-launcher-sec', t('launcherViews')));
         const grid = P.el('div', 'ion-tiles');
@@ -192,6 +257,7 @@
           btn.type = 'button';
           btn.setAttribute('role', 'option');
           btn.dataset.cmd = c.id;
+          P.tip(btn, 'tipCmd', c.text, label(c.view));
           btn.appendChild(P.el('span', 'ion-cmd-name', c.text));
           btn.appendChild(P.el('span', 'ion-cmd-where', `${label(c.view)}${c.local ? '' : ` · ${t('launcherCmdGoto')}`}`));
           btn.addEventListener('click', () => choose({ command: c }));
@@ -199,7 +265,36 @@
         }
         box.appendChild(list);
       }
-      if (!views.length && !cmds.length) box.appendChild(P.el('p', 'ion-muted', t('launcherNoResults', q)));
+      if (cards.length || settingsHit) {
+        box.appendChild(P.el('div', 'ion-launcher-sec', t('launcherCards')));
+        const list = P.el('div', 'ion-cmds');
+        for (const [view, id, key] of cards) {
+          const btn = P.el('button', 'ion-cmd');
+          btn.type = 'button';
+          btn.setAttribute('role', 'option');
+          btn.dataset.card = id;
+          P.tip(btn, 'tipCmdCard', stripEmoji(t(key)), label(view));
+          btn.appendChild(P.el('span', 'ion-cmd-name', stripEmoji(t(key))));
+          btn.appendChild(P.el('span', 'ion-cmd-where', label(view)));
+          btn.addEventListener('click', () => choose({ card: { view, id } }));
+          list.appendChild(btn);
+        }
+        if (settingsHit) {
+          const btn = P.el('button', 'ion-cmd');
+          btn.type = 'button';
+          btn.setAttribute('role', 'option');
+          btn.dataset.card = 'settings';
+          P.tip(btn, 'tipCmdSettings');
+          btn.appendChild(P.el('span', 'ion-cmd-name', t('launcherSettings')));
+          btn.addEventListener('click', () => {
+            P.closeLauncher({ restoreFocus: false });
+            if (chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage();
+          });
+          list.appendChild(btn);
+        }
+        box.appendChild(list);
+      }
+      if (!views.length && !cmds.length && !cards.length && !settingsHit) box.appendChild(P.el('p', 'ion-muted', t('launcherNoResults', q)));
       return;
     }
     const quick = [['launcherPinned', nav.pinned], ['launcherRecent', nav.recent]];
@@ -226,6 +321,23 @@
       for (const v of views) grid.appendChild(tile(v, b[v]));
       det.appendChild(grid);
       box.appendChild(det);
+    }
+    // v1.6.0 (U-17, D-205): część modułów wyłączona (zestaw z „Jak zacząć” albo Ustawień) — jedno kliknięcie przywraca wszystkie.
+    const all = M.GROUPS.flatMap((g) => g.views);
+    if (enabled.length < all.length) {
+      const row = P.el('div', 'ion-launcher-more');
+      row.appendChild(P.el('span', 'ion-muted', t('launcherSomeOff', all.length - enabled.length)));
+      const btn = P.el('button', 'ion-btn secondary ion-btn-small', t('launcherShowAll'));
+      btn.type = 'button';
+      btn.dataset.cmd = 'show-all-tools';
+      P.tip(btn, 'tipLauncherShowAll');
+      btn.addEventListener('click', async () => {
+        state.settings = await P.Storage.updateSettings({ modules: {} });
+        P.applyNavMode();
+        renderLauncher();
+      });
+      row.appendChild(btn);
+      box.appendChild(row);
     }
   }
 
@@ -273,15 +385,29 @@
 
   P.launcherOpen = () => !!els.launcher && !els.launcher.classList.contains('ion-hidden');
 
-  function choose({ view, command }) {
+  function choose({ view, command, card }) {
     P.closeLauncher({ restoreFocus: false });
     if (command) return runCommand(command);
+    if (card) return openCard(card);
     P.switchView(view);
     const panel = document.getElementById(`view-${view}`);
     const focusTarget = (els.navSub && els.navSub.querySelector('[aria-selected="true"]')) || panel;
     if (focusTarget && focusTarget.focus) focusTarget.focus();
     return view;
   }
+
+  async function openCard({ view, id }) {
+    P.switchView(view);
+    const target = document.getElementById(id);
+    if (!target) return null;
+    const card = target.closest('.ion-card') || target;
+    if (card.classList.contains('ion-collapsed') && P.toggleCard) await P.toggleCard(card, false);
+    if (card.scrollIntoView) card.scrollIntoView({ block: 'start' });
+    const tg = card.querySelector('.ion-card-toggle') || card;
+    if (tg.focus) tg.focus();
+    return id;
+  }
+  P.openPaletteCard = openCard;
 
   function runCommand(c) {
     P.switchView(c.view);
@@ -338,6 +464,7 @@
       btn.dataset.subview = v;
       btn.setAttribute('aria-selected', v === state.view ? 'true' : 'false');
       btn.setAttribute('aria-controls', `view-${v}`);
+      P.tip(btn, 'tipSubtab', label(v));
       btn.tabIndex = v === state.view ? 0 : -1;
       btn.appendChild(P.el('span', null, label(v)));
       const be = badgeEl(b[v]);
@@ -357,6 +484,17 @@
       box.appendChild(btn);
     }
     P.show(box, views.length > 1);
+    // v1.4.1 (U-04): aktywna podzakładka na środku rzędu; cień przy krawędzi, gdy rząd się przewija.
+    const active = box.querySelector('.ion-subtab.active');
+    if (active && typeof active.scrollIntoView === 'function' && box.scrollWidth > box.clientWidth) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+    updateSubnavEdges();
+  }
+  function updateSubnavEdges() {
+    const box = els.navSub;
+    if (!box) return;
+    const max = box.scrollWidth - box.clientWidth;
+    box.classList.toggle('ion-more-right', max > 1 && box.scrollLeft < max - 1);
+    box.classList.toggle('ion-more-left', max > 1 && box.scrollLeft > 1);
   }
 
   function renderSide() {
@@ -374,6 +512,7 @@
         btn.type = 'button';
         btn.dataset.side = v;
         if (v === state.view) btn.setAttribute('aria-current', 'page');
+        P.tip(btn, 'tipSide', label(v));
         btn.appendChild(IonSEO.Icons.svg(VIEW_META[v][0], 16));
         btn.appendChild(P.el('span', null, label(v)));
         const be = badgeEl(b[v]);
@@ -487,6 +626,8 @@
     els.btnNavPalette.addEventListener('click', () => P.openLauncher());
     P.bindBusy(els.btnNavAnalyze, () => P.analyze());
     els.launcherSearch.addEventListener('input', renderLauncher);
+    if (els.navSub) els.navSub.addEventListener('scroll', updateSubnavEdges, { passive: true });
+    window.addEventListener('resize', updateSubnavEdges);
     els.launcherSearch.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();

@@ -22,8 +22,21 @@
  * typ wartości pola niewymaganego, dane niewidoczne na stronie; „info” =
  * podpowiedzi (np. tekst zamiast obiektu, nagłówek ≠ H1).
  *
- * Reguły odzwierciedlają dokumentację Google Search Central znaną na
- * 2025-06 [W — do weryfikacji przy każdym wydaniu; RULES_DATE, data per typ].
+ * Reguły odzwierciedlają dokumentację Google Search Central — przegląd
+ * 2026-12-22 (v1.4.1, D-157) według dziennika zmian
+ * https://developers.google.com/search/updates i wpisu „Simplifying the search
+ * results page” (2025-06-12, uzupełnienie 2025-09-08): FAQ usunięte z wyników
+ * 7 maja 2026 r., ClaimReview / SpecialAnnouncement / Course info / Estimated
+ * salary / Learning video / Vehicle listing wycofane w 2025 r., Practice
+ * problem w 2026 r., Dataset tylko w Dataset Search. Reguły pól pozostałych
+ * typów nie były przy tym przeglądzie zmieniane [W — weryfikacja przy każdym
+ * wydaniu; RULES_DATE, data per typ, UI ostrzega po RULES_STALE_MONTHS].
+ * v1.6.0 (D-203): przegląd pól 2026-12-22 na stronach typów (stan stron
+ * 2026-09-08 / 2026-09-24) i w dzienniku zmian: Product snippet — zalecane tylko
+ * aggregateRating / offers / review, Offer z priceValidUntil (bez url);
+ * AggregateRating + worstRating; Merchant listing — Offer z priceValidUntil,
+ * pola shippingDetails i hasMerchantReturnPolicy; Event — bez wydarzeń online
+ * (usunięte 2025-06-05), location = Place z address; VideoObject + creator.
  * Google zmienia wymagania, więc pokazujemy datę i link do dokumentacji typu,
  * a ostateczne sprawdzenie to Rich Results Test (wyjątek na kliknięcie).
  * Spełnienie reguł NIE gwarantuje wyświetlenia wyniku rozszerzonego.
@@ -31,15 +44,25 @@
 (function (global) {
   const IonSEO = (global.IonSEO = global.IonSEO || {});
 
-  const RULES_DATE = '2025-06';
-  const RULES_VERSION = 2; // v0.5.0 = 1 (12 typów), v0.6.0 = 2 (S12)
+  const RULES_DATE = '2026-12';
+  const RULES_REVIEWED = '2026-12-22'; // pełna data przeglądu (v1.4.1; v1.6.0 — pola Product / Merchant listing / Event / VideoObject / Review)
+  const RULES_SOURCE = 'https://developers.google.com/search/updates';
+  const RULES_STALE_MONTHS = 9; // po tylu miesiącach UI: „reguły mogą być nieaktualne”
+  // Czy przegląd reguł jest starszy niż RULES_STALE_MONTHS (ostrzeżenie w UI)?
+  function isStale(now) {
+    const d = new Date(`${RULES_REVIEWED}T00:00:00Z`);
+    const n = new Date(now || Date.now());
+    return (n.getUTCFullYear() - d.getUTCFullYear()) * 12 + (n.getUTCMonth() - d.getUTCMonth()) >= RULES_STALE_MONTHS;
+  }
+  const RULES_VERSION = 4; // v0.5.0 = 1 (12 typów), v0.6.0 = 2 (S12), v1.4.1 = 3 (FAQ wycofane), v1.6.0 = 4 (pola zalecane 2025–2026)
   const DOCS = 'https://developers.google.com/search/docs/appearance/structured-data/';
   const MAX_NODES = 200;
 
-  const AGG = { type: 'AggregateRating', required: ['ratingValue', 'ratingCount|reviewCount'], recommended: ['bestRating'] };
+  const AGG = { type: 'AggregateRating', required: ['ratingValue', 'ratingCount|reviewCount'], recommended: ['bestRating', 'worstRating'] };
   const RATING = { type: 'Rating', required: ['ratingValue'], recommended: ['bestRating', 'worstRating'] };
   const PERSON_OR_ORG = { required: ['name'], recommended: ['url'] };
-  const OFFER = { type: 'Offer', required: ['price|lowPrice|priceSpecification.price'], recommended: ['priceCurrency', 'availability', 'url'] };
+  // v1.6.0 (D-203): fragment produktu — Offer bez `url`, z `priceValidUntil` (Google, product-snippet, 2026-09-08); lowPrice = AggregateOffer.
+  const OFFER = { type: 'Offer', required: ['price|lowPrice|priceSpecification.price'], recommended: ['priceCurrency|priceSpecification.priceCurrency', 'availability', 'priceValidUntil'], dates: ['priceValidUntil'] };
   const ADDRESS = { type: 'PostalAddress', recommended: ['streetAddress', 'addressLocality', 'postalCode', 'addressCountry'] };
   const ANSWER = { type: 'Answer', required: ['text'], recommended: ['upvoteCount', 'url', 'datePublished', 'author'], dates: ['datePublished'] };
 
@@ -61,15 +84,10 @@
     },
     Product: {
       aliases: ['ProductGroup', 'IndividualProduct', 'ProductModel', 'Vehicle', 'Car'],
-      doc: 'product-snippet', required: ['name'], oneOf: [['offers', 'review', 'aggregateRating']],
-      recommended: ['image', 'description', 'brand', 'sku|gtin|gtin8|gtin12|gtin13|gtin14|mpn'],
+      doc: 'product-snippet', date: '2026-09', required: ['name'], oneOf: [['offers', 'review', 'aggregateRating']],
+      recommended: ['aggregateRating', 'offers', 'review'],
       nested: { offers: OFFER, aggregateRating: AGG, review: { type: 'Review', required: ['author', 'reviewRating'], nested: { reviewRating: RATING, author: PERSON_OR_ORG } } },
       urls: ['image'], visible: ['name'], price: true, merchant: true,
-    },
-    FAQPage: {
-      doc: 'faqpage', required: ['mainEntity'], note: 'richFaqLimited',
-      nested: { mainEntity: { type: 'Question', required: ['name', 'acceptedAnswer'], nested: { acceptedAnswer: { type: 'Answer', required: ['text'] } } } },
-      qa: 'mainEntity',
     },
     BreadcrumbList: {
       doc: 'breadcrumb', required: ['itemListElement'], minItems: { itemListElement: 2 },
@@ -89,13 +107,14 @@
     },
     Review: {
       aliases: ['CriticReview', 'EmployerReview', 'UserReview'],
-      doc: 'review-snippet', required: ['author', 'reviewRating', 'itemReviewed'], recommended: ['datePublished'],
+      doc: 'review-snippet', date: '2026-09', required: ['author', 'reviewRating', 'itemReviewed'], recommended: ['datePublished'],
       nested: { reviewRating: RATING, author: PERSON_OR_ORG, itemReviewed: { required: ['name'] } }, dates: ['datePublished'], standaloneOnly: true,
     },
     Event: {
       aliases: ['MusicEvent', 'SportsEvent', 'TheaterEvent', 'BusinessEvent', 'EducationEvent', 'Festival', 'ComedyEvent', 'DanceEvent', 'ExhibitionEvent', 'FoodEvent', 'LiteraryEvent', 'SaleEvent', 'ScreeningEvent', 'SocialEvent', 'ChildrensEvent', 'CourseInstance'],
-      doc: 'event', required: ['name', 'startDate', 'location'], recommended: ['description', 'endDate', 'eventStatus', 'eventAttendanceMode', 'image', 'offers', 'organizer', 'performer'],
-      nested: { location: { required: ['address|url'] }, offers: { recommended: ['price', 'priceCurrency', 'availability', 'url', 'validFrom'], dates: ['validFrom'] }, organizer: PERSON_OR_ORG },
+      // v1.6.0 (D-203): wydarzenia online usunięte przez Google 2025-06-05 — location = Place z address (bez VirtualLocation / url, bez eventAttendanceMode).
+      doc: 'event', date: '2026-09', required: ['name', 'startDate', 'location'], recommended: ['description', 'endDate', 'eventStatus', 'image', 'offers', 'organizer', 'performer'],
+      nested: { location: { type: 'Place', required: ['address'], recommended: ['name'] }, offers: { recommended: ['price', 'priceCurrency', 'availability', 'url', 'validFrom'], dates: ['validFrom'] }, organizer: PERSON_OR_ORG, performer: { recommended: ['name'] } },
       dates: ['startDate', 'endDate'], urls: ['image'], visible: ['name'],
     },
     JobPosting: {
@@ -110,7 +129,8 @@
       nested: { aggregateRating: AGG, author: PERSON_OR_ORG }, dates: ['datePublished'], durations: ['prepTime', 'cookTime', 'totalTime'], urls: ['image'], visible: ['name'],
     },
     VideoObject: {
-      doc: 'video', required: ['name', 'thumbnailUrl', 'uploadDate'], recommended: ['description', 'contentUrl|embedUrl', 'duration', 'expires', 'interactionStatistic'],
+      // v1.6.0 (D-203): creator (lub author) — zalecane od 2026-09-24.
+      doc: 'video', date: '2026-09', required: ['name', 'thumbnailUrl', 'uploadDate'], recommended: ['description', 'contentUrl|embedUrl', 'duration', 'expires', 'interactionStatistic', 'creator|author'],
       dates: ['uploadDate', 'expires'], durations: ['duration'], urls: ['thumbnailUrl', 'contentUrl', 'embedUrl'],
     },
     Course: {
@@ -125,7 +145,7 @@
       visible: ['name'],
     },
     Dataset: {
-      doc: 'dataset', required: ['name', 'description'], recommended: ['url', 'sameAs', 'license', 'creator', 'keywords', 'temporalCoverage', 'spatialCoverage', 'distribution'],
+      doc: 'dataset', note: 'richDatasetSearchOnly', required: ['name', 'description'], recommended: ['url', 'sameAs', 'license', 'creator', 'keywords', 'temporalCoverage', 'spatialCoverage', 'distribution'],
       lengths: { description: [50, 5000] }, urls: ['url', 'sameAs'], visible: ['name'],
     },
     QAPage: {
@@ -163,14 +183,31 @@
     },
     // Wycofane przez Google — bez reguł (dane mogą zostać, ale wyniku nie będzie).
     HowTo: { doc: 'how-to', deprecated: 'richDeprecatedHowTo', date: '2023-09' },
-    ClaimReview: { doc: 'factcheck', deprecated: 'richDeprecated2025' },
-    SpecialAnnouncement: { doc: 'special-announcements', deprecated: 'richDeprecated2025' },
+    // v1.4.1: Google nie pokazuje wyników FAQ od 2026-05-07, dokumentację usunięto w 2026-06.
+    // Bez reguł pól; zostaje tylko zgodność pytań i odpowiedzi z widoczną treścią
+    // (ogólne wytyczne danych strukturalnych: znaczniki muszą opisywać to, co widać).
+    FAQPage: { doc: 'faqpage', deprecated: 'richDeprecatedFaq', date: '2026-05', qa: 'mainEntity' },
+    ClaimReview: { doc: 'factcheck', deprecated: 'richDeprecated2025', date: '2025-06' },
+    SpecialAnnouncement: { doc: 'special-announcements', deprecated: 'richDeprecated2025', date: '2025-06' },
   };
 
   // Profil dodatkowy: Product z ofertą = także „Merchant listing” (Google).
   const MERCHANT = {
-    doc: 'merchant-listing', required: ['name', 'image', 'offers'], recommended: ['description', 'brand', 'gtin|gtin8|gtin12|gtin13|gtin14|isbn|mpn|sku', 'aggregateRating', 'review'],
-    nested: { offers: { type: 'Offer', required: ['price|priceSpecification.price', 'priceCurrency|priceSpecification.priceCurrency'], recommended: ['availability', 'itemCondition', 'shippingDetails', 'hasMerchantReturnPolicy', 'url'] } },
+    // v1.6.0 (D-203): Google, merchant-listing (2026-09-08). Pola wariantów i kategorii (color, size, material, pattern,
+    // audience, category, isVariantOf, inProductGroupWithID, hasCertification, hasAdultConsideration, subjectOf) są
+    // zalecane zależnie od rodzaju produktu — nie zgłaszamy ich braku. shippingDetails / hasMerchantReturnPolicy nie są
+    // wymagane, ale jeśli są, Google wymaga w nich podanych niżej pól — tu jako zalecane (ostrzeżenie, nie błąd wyniku).
+    doc: 'merchant-listing', date: '2026-09', required: ['name', 'image', 'offers'], recommended: ['description', 'brand', 'gtin|gtin8|gtin12|gtin13|gtin14|isbn|mpn|sku', 'aggregateRating', 'review'],
+    nested: {
+      offers: {
+        type: 'Offer', required: ['price|priceSpecification.price', 'priceCurrency|priceSpecification.priceCurrency'],
+        recommended: ['availability', 'itemCondition', 'shippingDetails', 'hasMerchantReturnPolicy', 'url', 'priceValidUntil'], dates: ['priceValidUntil', 'validFrom', 'validThrough'],
+        nested: {
+          shippingDetails: { type: 'OfferShippingDetails', recommended: ['shippingDestination', 'shippingRate', 'deliveryTime'], nested: { shippingDestination: { recommended: ['addressCountry'] }, shippingRate: { recommended: ['currency', 'value|maxValue'] } } },
+          hasMerchantReturnPolicy: { type: 'MerchantReturnPolicy', recommended: ['applicableCountry', 'returnPolicyCategory', 'merchantReturnDays', 'returnFees', 'returnMethod'] },
+        },
+      },
+    },
     urls: ['image'],
   };
 
@@ -708,9 +745,14 @@
           issues.push(...c.issues.map((i) => Object.assign(i, { rule: family })));
           visibleIds = c.ids;
         }
-      } else if (vocab && n.top) {
+      } else {
+        if (family && TYPES[family].qa && vi && n.source === 'JSON-LD') {
+          const c = consistency(n.data, { qa: TYPES[family].qa }, vi, ctx);
+          issues.push(...c.issues.map((i) => Object.assign(i, { rule: family })));
+          visibleIds = c.ids;
+        }
         // Bez reguł Google: typy wartości wg rangeIncludes.
-        valueIssues(n.data, '', new Set(), vocab, ctx, issues);
+        if (vocab && n.top) valueIssues(n.data, '', new Set(), vocab, ctx, issues);
       }
       if (vocab) issues.push(...vocabIssues(n, vocab));
       issues = dedupe(issues);
@@ -749,7 +791,7 @@
   }
 
   IonSEO.RichResults = {
-    RULES_DATE, RULES_VERSION, DOCS, TYPES, MERCHANT, TYPED, ENUMS, ISO_DATE, ISO_DURATION,
+    RULES_DATE, RULES_REVIEWED, RULES_SOURCE, RULES_STALE_MONTHS, RULES_VERSION, DOCS, isStale, TYPES, MERCHANT, TYPED, ENUMS, ISO_DATE, ISO_DURATION,
     familyOf, collectNodes, ancestors, validate, shortType, checkValue, rdfaToObject, numbersIn, normText,
   };
 })(typeof window !== 'undefined' ? window : self);

@@ -287,6 +287,7 @@
       const li = P.el('li', 'ion-sw-row');
       li.appendChild(P.el('span', 'ion-wrap-anywhere', t('swRow', r.scope, r.script, r.state || '—')));
       const btn = P.el('button', 'ion-btn danger ion-btn-small', t('btnSwUnregister'));
+      P.tip(btn, 'tipSwUnregister');
       btn.type = 'button';
       btn.dataset.swScope = r.scope;
       btn.addEventListener('click', () => P.busy(btn, () => unregister(r.scope)));

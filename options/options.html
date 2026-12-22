@@ -16,7 +16,7 @@
       <div id="domains-list"></div>
       <div class="ion-add-domain-row">
         <input type="text" id="new-domain-input" data-str-placeholder="optAddPlaceholder" data-str-aria-label="optAddPlaceholder" />
-        <button id="btn-add-domain" class="ion-btn" type="button" data-str="optAddButton"></button>
+        <button id="btn-add-domain" class="ion-btn" type="button" data-str="optAddButton" data-tip="tipOptAddDomain"></button>
       </div>
       <label class="ion-www-row"><input type="checkbox" id="include-www" checked /> <span data-str="optIncludeWww"></span></label>
       <div id="add-domain-error" class="ion-error-text" role="alert"></div>
@@ -65,6 +65,12 @@
       <ul id="modules-list" class="ion-modules"></ul>
       <span id="modules-status" class="ion-muted" role="status"></span>
     </div>
+    <!-- v1.4.3 (D-166): zawartość Przeglądu — lustro trybu „Dostosuj” z panelu (shared/overviewEditor.js) -->
+    <div class="ion-card" id="overview-card">
+      <div class="ion-section-title" data-str="optOverviewTitle"></div>
+      <p class="ion-muted" data-str="optOverviewHint"></p>
+      <div id="opt-overview-editor"></div>
+    </div>
 
     <div class="ion-card">
       <div class="ion-section-title" data-str="optExportTitle"></div>
@@ -75,6 +81,23 @@
           <option value="," data-str="optCsvComma"></option>
         </select>
         <span id="csv-status" class="ion-muted" role="status"></span>
+      </div>
+    </div>
+
+    <!-- v1.5.0 (F-04, D-174): nagłówek raportu „Dla klienta” — wykonawca i własne logo (tylko lokalnie) -->
+    <div class="ion-card" id="report-brand-card">
+      <div class="ion-section-title" data-str="optReportTitle"></div>
+      <p class="ion-muted" data-str="optReportHint"></p>
+      <label class="ion-field-row"><span data-str="optReportContractor"></span>
+        <input id="report-contractor" type="text" maxlength="120" autocomplete="organization" /></label>
+      <div class="ion-lang-row">
+        <label for="report-logo-file" data-str="optReportLogo"></label>
+        <input id="report-logo-file" type="file" accept="image/png,image/jpeg,image/webp" />
+      </div>
+      <div class="ion-lang-row">
+        <img id="report-logo-preview" class="ion-report-logo-preview ion-hidden" alt="" />
+        <button id="btn-report-logo-remove" class="ion-btn danger ion-hidden" type="button" data-str="optReportLogoRemove" data-tip="tipOptLogoRemove"></button>
+        <span id="report-brand-status" class="ion-muted" role="status"></span>
       </div>
     </div>
 
@@ -91,9 +114,13 @@
       <div class="ion-section-title" data-str="optAjaxTitle"></div>
       <label class="ion-www-row"><input type="checkbox" id="net-hooks" /> <span data-str="optNetHooks"></span></label>
       <label class="ion-www-row"><input type="checkbox" id="rec-bodies" /> <span data-str="optRecBodies"></span></label>
-      <label class="ion-www-row"><input type="checkbox" id="net-t3" /> <span data-str="optNetT3"></span></label>
-      <p class="ion-muted" data-str="optNetT3Hint"></p>
       <p class="ion-muted" data-str="optAjaxHint"></p>
+      <!-- v1.4.1 (4.2, D-156): eksperyment T3 schowany pod „Eksperymenty” -->
+      <details class="ion-experiments">
+        <summary data-str="optExperiments"></summary>
+        <label class="ion-www-row"><input type="checkbox" id="net-t3" /> <span data-str="optNetT3"></span></label>
+        <p class="ion-muted" data-str="optNetT3Hint"></p>
+      </details>
       <span id="ajax-status" class="ion-muted" role="status"></span>
     </div>
 
@@ -109,7 +136,7 @@
         <li data-str="optAdvCons4"></li>
       </ul>
       <p id="adv-state" class="ion-muted" role="status"></p>
-      <button id="btn-adv-restart" class="ion-btn ion-hidden" type="button" data-str="btnAdvRestart"></button>
+      <button id="btn-adv-restart" class="ion-btn ion-hidden" type="button" data-str="btnAdvRestart" data-tip="tipOptAdvRestart"></button>
     </div>
 
     <!-- v1.1.0: opcjonalne uprawnienia zarządzania danymi strony (cookies, browsingData, declarativeNetRequestWithHostAccess) -->
@@ -126,8 +153,8 @@
       <p class="ion-muted" data-str="optThresholdsHint"></p>
       <div id="thresholds" class="ion-opt-grid"></div>
       <div class="ion-lang-row">
-        <button id="btn-thresholds-save" class="ion-btn" type="button" data-str="optSave"></button>
-        <button id="btn-thresholds-reset" class="ion-btn secondary" type="button" data-str="optReset"></button>
+        <button id="btn-thresholds-save" class="ion-btn" type="button" data-str="optSave" data-tip="tipOptThresholdsSave"></button>
+        <button id="btn-thresholds-reset" class="ion-btn secondary" type="button" data-str="optReset" data-tip="tipOptThresholdsReset"></button>
         <span id="thresholds-status" class="ion-muted" role="status"></span>
       </div>
     </div>
@@ -163,8 +190,8 @@
       <p class="ion-muted" data-str="optRulesHint"></p>
       <textarea id="rules-input" class="ion-rules-input" rows="10" spellcheck="false" data-str-aria-label="ariaRulesInput"></textarea>
       <div class="ion-lang-row">
-        <button id="btn-rules-save" class="ion-btn" type="button" data-str="optRulesSave"></button>
-        <button id="btn-rules-example" class="ion-btn secondary" type="button" data-str="optRulesExample"></button>
+        <button id="btn-rules-save" class="ion-btn" type="button" data-str="optRulesSave" data-tip="tipOptRulesSave"></button>
+        <button id="btn-rules-example" class="ion-btn secondary" type="button" data-str="optRulesExample" data-tip="tipOptRulesExample"></button>
         <span id="rules-status" class="ion-muted" role="status"></span>
       </div>
       <ul id="rules-errors" class="ion-error-text" role="status"></ul>
@@ -175,16 +202,26 @@
       <div class="ion-section-title" data-str="optDataTitle"></div>
       <p id="data-info" class="ion-muted"></p>
       <div class="ion-lang-row">
-        <button id="btn-snapshots-clear" class="ion-btn danger" type="button" data-str="optSnapshotsClear"></button>
+        <button id="btn-snapshots-clear" class="ion-btn danger" type="button" data-str="optSnapshotsClear" data-tip="tipOptSnapshotsClear"></button>
         <span id="data-status" class="ion-muted" role="status"></span>
+      </div>
+      <!-- v1.5.0 (D-170 → D-183): eksport / import ustawień (bez zgód na domeny, migawek, sekretów i wartości ciasteczek) -->
+      <p class="ion-muted" data-str="optSettingsIoHint"></p>
+      <div class="ion-lang-row">
+        <button id="btn-settings-export" class="ion-btn secondary" type="button" data-str="optSettingsExport" data-tip="tipOptSettingsExport"></button>
+        <label for="settings-import-file" data-str="optSettingsImport"></label>
+        <input id="settings-import-file" type="file" accept="application/json,.json" />
+        <span id="settings-io-status" class="ion-muted" role="status"></span>
       </div>
     </div>
 
     <!-- v0.6.0 (D-94): Polecane — scrapowanie i ekstrakcja danych są poza zakresem Ion SEO -->
     <div class="ion-card" id="recommended-card">
+      <!-- v1.4.2 (D-161): logo ion301 z paczki (assets/brand/), bez adresów zdalnych -->
+      <img class="ion-brand-plate ion-recommended-logo" src="../assets/brand/ion301-logo-plate.svg" alt="ion301" />
       <div class="ion-section-title" data-str="optRecommendedTitle"></div>
       <p class="ion-muted" data-str="optRecommendedText"></p>
-      <a id="recommended-link" class="ion-btn secondary" href="https://ion301.com/?utm_source=ion-seo&amp;utm_medium=browser-extension-footer" target="_blank" rel="noopener noreferrer" data-str="optRecommendedLink"></a>
+      <a id="recommended-link" class="ion-btn secondary" href="https://ion301.com/?utm_source=ion-seo&amp;utm_medium=browser-extension-footer" target="_blank" rel="noopener noreferrer" data-str="optRecommendedLink" data-tip="tipOptRecommended"></a>
     </div>
 
     <div class="ion-card ion-bio-card">
@@ -193,20 +230,24 @@
         <h3 data-str="bioTitle"></h3>
         <p data-str="bioText"></p>
         <p data-str="bioCoffeeText"></p>
-        <a class="ion-btn" href="https://buymeacoffee.com/m.slawinski" target="_blank" rel="noopener noreferrer" data-str="bioCoffeeButton"></a>
+        <a class="ion-btn" href="https://buymeacoffee.com/m.slawinski" target="_blank" rel="noopener noreferrer" data-str="bioCoffeeButton" data-tip="tipOptCoffee"></a>
       </div>
     </div>
   </template>
 
   <script src="../shared/messaging.js"></script>
   <script src="../shared/strings.js"></script>
+  <script src="../shared/tooltip.js"></script>
   <script src="../shared/permissions.js"></script>
   <script src="../shared/modules.js"></script>
   <script src="../shared/storage.js"></script>
+  <script src="../shared/overviewLayout.js"></script>
+  <script src="../shared/overviewEditor.js"></script>
   <script src="../shared/seo/customRules.js"></script>
   <script src="../shared/diff.js"></script>
   <script src="../shared/history.js"></script>
   <script src="../shared/layout.js"></script>
+  <script src="../shared/export/download.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

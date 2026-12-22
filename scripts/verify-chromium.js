@@ -10,7 +10,13 @@
  * Przebiegi (D-16, D-26; C — tryb ADV v0.6.0; D — v1.1.0 zasoby/cache/ciasteczka/„bez JS”;
  *  E — v1.2.0 HAR 1.2, cache przez webRequest, Prywatność / RODO, zasoby przed zgodą, IA-04/PF-01;
  *  F — v1.3.0 ocena banera, test zgód przed / po odrzuceniu / po akceptacji, raport RODO i migawki;
- *  G — v1.4.0 SERP, TF-IDF vs konkurencja, encje, FOG, „jak Googlebot” przez DNR, T3, CrUX Vis):
+ *  G — v1.4.0 SERP, TF-IDF vs konkurencja, encje, FOG, „jak Googlebot” przez DNR, T3, CrUX Vis;
+ *  H — v1.4.1 status nawigacji, zmiany po analizie, układ 280–480 px; I — v1.4.2 branding ion301;
+ *  J — v1.4.3 konfigurowalny Przegląd: klawiatura, przeciąganie, presety, reset, trwałość, Ustawienia;
+ *  K — v1.5.0 raport dla klienta / developera, pełny audyt, porównanie przed / po i dwóch adresów, alt na obrazach;
+ *  L — v1.5.1 podpowiedzi: najechanie, fokus, Esc, krawędzie 280 / 400 / 480 px, jasny / ciemny, Ustawienia, raport;
+ *  M — v1.6.0 AEO i hreflang: sygnały cytowalności, jedna tabela botów, „jak GPTBot” z karty GEO, macierz zwrotności,
+ *      hreflang w mapie witryny, rozbicie LCP, układ 280–480 px, dokumentacja reguł w raporcie dla developera):
  *  A) rozpakowany ZIP bez zmian — uprawnienia, menu, panel, opcje, baner „Kliknij ikonę”;
  *  B) KOPIA ZIP-a z jedną zmianą w manifest.json: host_permissions ["http://127.0.0.1/*"].
  *     Headless nie umie dać grantu activeTab (klik ikony) ani zatwierdzić okna zgody, a bez
@@ -48,6 +54,35 @@ let abCount = 0;
 const SW_PAGE = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Strona z Service Workerem</title></head><body><main><h1>Service Worker</h1><p>Strona kontrolowana przez Service Workera, który może podawać HTML z cache.</p></main>
 <script>navigator.serviceWorker.register('/ssr/sw.js').then(() => navigator.serviceWorker.ready).then(() => { window.__ionFixtureDone = !!navigator.serviceWorker.controller; });</script></body></html>`;
 const CHALLENGE = '<!doctype html><html><head><title>Just a moment...</title></head><body><p>Checking your browser</p></body></html>';
+// v1.4.1 — przebieg H (poprawki z przeglądu Fable).
+const V141_404 = '<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>404 — nie znaleziono strony</title></head><body><main><h1>Nie znaleziono</h1><p>Strona nie istnieje.</p></main></body></html>';
+const V141_LATE = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Ładowanie…</title></head><body><main><h1>Sklep</h1><p>Treść.</p></main>
+<script>window.addEventListener('load', () => setTimeout(() => { document.title = 'Buty trekkingowe damskie — tytuł ustawiony przez JS po 3,5 s'; }, 3500));</script></body></html>`;
+const V141_LAYOUT = (port) => {
+  const graph = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'Organization', '@id': '#org', name: 'Przykładowy Sklep Obuwniczy', url: `http://127.0.0.1:${port}/` },
+    { '@type': 'WebSite', '@id': '#site', name: 'Sklep', publisher: { '@id': '#org' } },
+    { '@type': 'WebPage', '@id': '#page', name: 'Buty', isPartOf: { '@id': '#site' }, about: { '@id': '#prod' }, breadcrumb: { '@id': '#bc' } },
+    { '@type': 'Product', '@id': '#prod', name: 'Buty trekkingowe', brand: { '@id': '#org' }, offers: { '@type': 'Offer', price: '299', priceCurrency: 'PLN' } },
+    { '@type': 'BreadcrumbList', '@id': '#bc', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Sklep', item: `http://127.0.0.1:${port}/` }, { '@type': 'ListItem', position: 2, name: 'Buty' }] },
+  ] };
+  const menu = ['Start', 'Kontakt', 'Promocje', 'Regulamin', 'Dostawa'].map((x) => `<a href="/${x.toLowerCase()}">${x}</a>`).join(' ');
+  const long = 'Najdłuższewyrazyprzepisów konstantynopolitańczykowianeczka przeciwdeszczowymi trekkingowych';
+  return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Buty trekkingowe damskie i męskie — sklep</title><meta name="description" content="Opis strony testowej układu panelu.">
+<link rel="canonical" href="http://127.0.0.1:${port}/v141/layout"><script type="application/ld+json">${JSON.stringify(graph)}</script></head>
+<body><header><nav>${menu}</nav></header><main><h1>Buty trekkingowe</h1>${Array.from({ length: 12 }, (_, i) => `<p>${long} buty trekkingowe damskie numer ${i}. <a href="/produkt/${i}">${long.split(' ')[0]} ${i}</a></p>`).join('')}</main><footer>${menu}</footer></body></html>`;
+};
+// v1.4.3 — przebieg J: strona z noindex (pasek krytyczny przy ukrytej karcie Indeksowalności).
+const V143_NOINDEX = '<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Strona z noindex — test paska krytycznego</title><meta name="robots" content="noindex"></head><body><main><h1>Noindex</h1><p>Treść strony testowej.</p></main></body></html>';
+// v1.5.0 — przebieg K: raport dla klienta / developera, pełny audyt, porównanie, tekst alt (F-12).
+const V150_PAGE = (title) => `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>
+<meta name="description" content="Buty do biegania Turbo — lekkie, amortyzowane, z darmową dostawą w 24 godziny i zwrotem do 30 dni."></head>
+<body><main><h1>Buty Turbo</h1><h2>Opis</h2><p>${'Lekkie buty do biegania po asfalcie i w terenie. '.repeat(25)}</p><h2>Zdjęcia</h2>
+${['But Turbo — widok z boku', 'Podeszwa', '', ''].map((a, i) => `<img src="/v150/img.png?${i}" alt="${a}" width="120" height="60" style="display:block;margin:30px">`).join('')}
+${[4, 5, 6, 7, 8].map((i) => `<img src="/v150/img.png?${i}" width="120" height="60" style="display:block;margin:30px">`).join('')}
+<a href="/v150/other">Inne</a></main><script>document.cookie = 'sesja=TAJNA_WARTOSC_V150; path=/';</script></body></html>`;
+const V150_OTHER = '<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Konkurent — buty do biegania</title><script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"But","offers":{"@type":"Offer","price":"199","priceCurrency":"PLN"}}</script></head><body><main><h1>Buty konkurenta</h1><p>Krótki opis.</p></main></body></html>';
+const PNG_1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64');
 const requests = [];
 const requestLog = []; // {url, host, cookie} — do sprawdzenia, kto i z czym pytał (S3)
 const S3_TARGET = (port) => `<!doctype html><html lang="pl"><head><title>Nowy cel przekierowania</title>
@@ -132,6 +167,14 @@ function startServer() {
       if (r10 === '/s10/style.css') { res.setHeader('content-type', 'text/css'); return res.end('h1{color:rgb(200, 0, 0)} body{margin:40px}'); }
     }
     // ---- S3: przekierowania, nagłówki, robots.txt, sitemap, llms.txt ----
+    // v1.4.1 (przebieg H): strona 404, title zmieniany późno przez JS, strona do sondy układu.
+    if (req.url === '/v141/404') { res.statusCode = 404; return res.end(V141_404); }
+    if (req.url === '/v141/late') return res.end(V141_LATE);
+    if (req.url === '/v141/layout') return res.end(V141_LAYOUT(port));
+    if (req.url === '/v143/noindex') return res.end(V143_NOINDEX);
+    if (req.url.startsWith('/v150/page')) return res.end(V150_PAGE(req.url.includes('zmiana') ? 'Buty Turbo 2 — sklep Biegacz' : 'Buty Turbo — sklep'));
+    if (req.url === '/v150/other') return res.end(V150_OTHER);
+    if (req.url.startsWith('/v150/img.png')) { res.setHeader('content-type', 'image/png'); return res.end(PNG_1); }
     if (req.url === '/stary') { res.statusCode = 301; res.setHeader('location', '/buty/asfalt/'); return res.end(); }
     if (req.url === '/tymczasowy') { res.statusCode = 302; res.setHeader('location', '/nowy-cel'); return res.end(); }
     if (req.url.startsWith('/nowy-cel')) {
@@ -366,10 +409,12 @@ async function partB(port) {
     const sumLabels = await panel.$$eval('#overview-summary dt', (dt) => dt.map((d) => d.textContent));
     const sumTitle = sum[sumLabels.indexOf('Title')];
     ok(sumTitle.startsWith('Buty do biegania po asfalcie – sklep Biegacz.pl') && /47 znaków · \d+ px \/ 580 px/.test(sumTitle), 'Przegląd: title z długością w znakach i px', sumTitle.slice(-40));
-    ok(sum[sumLabels.indexOf('Indeksowalność (Googlebot)')].startsWith('nieindeksowalna (częściowo)') && sum[sumLabels.indexOf('Status HTTP')] === '— (nie pobrano)', 'Przegląd: werdykt częściowy (canonical na biegacz.pl), status HTTP niepobrany bez kliknięcia');
+    // v1.4.1 (D-153): bez kliknięcia status pochodzi z nawigacji karty (Navigation Timing), bez dodatkowego żądania.
+    ok(sum[sumLabels.indexOf('Indeksowalność (Googlebot)')].startsWith('nieindeksowalna — wstępnie') && sum[sumLabels.indexOf('Status HTTP')].startsWith('200 (status nawigacji'), 'Przegląd: werdykt wstępny (canonical na biegacz.pl), status HTTP z nawigacji bez kliknięcia', sum[sumLabels.indexOf('Status HTTP')]);
     ok(sum[sumLabels.indexOf('CMS / framework')].includes('WordPress'), 'Przegląd: wykryty WordPress');
     ok((await panel.textContent('#serp-preview .ion-serp-url')) === '127.0.0.1 › buty › asfalt', 'Przegląd: podgląd SERP');
-    const findings = await panel.$$eval('#overview-findings li', (li) => li.map((x) => x.textContent));
+    // v1.5.0 (U-09): karta „Problemy” domyślnie ukryta — lista z danych panelu (te same teksty).
+    const findings = await panel.evaluate(() => window.IonPanel.allFindings(window.IonPanel.state.analysis).map((f) => window.IonSEO.t(f.msgKey, ...f.params)));
     ok(findings.some((f) => f.includes('Canonical wskazuje inny adres')) && findings.some((f) => f.includes('nie wczytały: 3')), 'Przegląd: canonical na biegacz.pl ≠ 127.0.0.1 i 3 obrazy 404 (serwer testowy) wykryte', findings.join(' | '));
 
     await openView(panel, 'headings');
@@ -439,7 +484,7 @@ async function partB(port) {
     await side.evaluate(() => window.IonPanel.ready);
     await sw.evaluate(async (t) => { await self.IonSEO.ContextMenu.handleClick({ menuItemId: 'ion-seo-analyze-page', frameId: 0, pageUrl: t.url }, { id: t.id, windowId: t.windowId, url: t.url }); }, { id: tab.id, windowId: tab.windowId, url: `http://127.0.0.1:${port}/problemy` });
     await side.waitForFunction(() => window.IonPanel.state.analysis && window.IonPanel.state.analysis.meta.title.text === 'Za krótki', null, { timeout: 8000 }).catch(() => null);
-    const menuRun = await side.evaluate(() => ({ log: window.IonPanel.menuLog.length, view: window.IonPanel.state.view, h1: (document.getElementById('overview-findings').textContent || '').includes('Brak nagłówka H1') }));
+    const menuRun = await side.evaluate(() => ({ log: window.IonPanel.menuLog.length, view: window.IonPanel.state.view, h1: window.IonPanel.allFindings(window.IonPanel.state.analysis).some((f) => window.IonSEO.t(f.msgKey, ...f.params).includes('Brak nagłówka H1')) }));
     ok(menuRun.log === 1 && menuRun.view === 'overview' && menuRun.h1, 'B: akcja PPM „Analizuj stronę” (SW → storage.session + broadcast) wykonana raz, problemy na liście', JSON.stringify(menuRun));
     const pending = await sw.evaluate(async () => (await chrome.storage.session.get('ionseo_menu_pending')).ionseo_menu_pending || null);
     ok(pending === null, 'B: wykonana akcja usunięta ze storage.session');
@@ -482,7 +527,7 @@ async function verifyS2(ctx, sw, panel, target, tab, port) {
   ok(imgRows === 5 && broken === 4, 'Obrazy: 5 obrazów, 4 niezaładowane (404 z serwera testowego) wykryte w Blinku', `${imgRows} / broken ${broken}`);
   await openView(panel, 'schema');
   const types = await panel.$$eval('#schema-types .ion-chip', (c) => c.map((x) => x.textContent));
-  ok(types.join('|') === 'Offer ×1 (Microdata)|Person ×1 (RDFa)|Product ×1 (Microdata)', 'Schema: Microdata + RDFa, błędny JSON-LD', types.join(' | '));
+  ok(types.join('|') === 'Person ×1 (RDFa)|Product ×1 (Microdata)|pozostałe typy (zagnieżdżone, inne słowniki): 1', 'Schema: Microdata + RDFa, błędny JSON-LD; zagnieżdżony Offer w chipie „pozostałe” (v1.4.1, F-15)', types.join(' | '));
   if (await panel.isVisible('[data-schema-view="tree"]').catch(() => false)) await panel.click('[data-schema-view="tree"]'); // v1.0.1: drzewa pod „Drzewo”
   const jsonErr = await panel.textContent('#schema-jsonld');
   ok(/Błąd parsowania \(wiersz 1, kolumna \d+\)/.test(jsonErr), 'Schema: błąd JSON-LD z pozycją z komunikatu V8', jsonErr.slice(0, 80));
@@ -598,7 +643,7 @@ async function verifyS4(sw, panel, target, tab, port, extId, ctx) {
   ok(JSON.stringify(hidden) === JSON.stringify(['aria-hidden', 'css', 'details', 'hidden-attr']), 'Blink: treść ukryta (details, hidden, display:none z CSS, aria-hidden)', hidden.join(','));
   await panel.click('#ngram-widget [data-n="3"]');
   const row = await panel.evaluate(() => { const r = [...document.querySelectorAll('#ngram-widget tbody tr')].find((x) => x.firstChild.textContent === 'buty do biegania'); return r && [...r.children].map((c) => c.textContent); });
-  ok(row && row[1] === '5' && row[3] === '✓' && row[5] === '✓', 'n-gramy: „buty do biegania” ×5, w title i H1', JSON.stringify(row));
+  ok(row && row[1] === '5' && row[4] === '✓' && row[6] === '✓', 'n-gramy: „buty do biegania” ×5, w title i H1 (v1.6.0: kolumna linii 2 po liczbie)', JSON.stringify(row));
   await panel.evaluate(() => [...document.querySelectorAll('#ngram-widget tbody tr')].find((x) => x.firstChild.textContent === 'buty do biegania').click());
   await panel.waitForFunction(() => document.getElementById('ngram-status').textContent.includes('buty do biegania'), null, { timeout: 4000 });
   const st = await overlayState(sw, tab.id);
@@ -697,7 +742,7 @@ async function verifyS56(sw, panel, target, tab, port, extId, ctx, requestLog) {
   const docReqs = requestLog.slice(before).filter((r) => r.url === '/ssr/pure-csr');
   ok(docReqs.length === 1 && docReqs[0].cookie.includes('ionssr=1') && requestLog.slice(before).length === 1, 'Blink: „Analizuj SSR vs CSR” = 1 żądanie (dokument, z cookie strony)', JSON.stringify(requestLog.slice(before)));
   const warn = await panel.textContent('#ssr-warnings');
-  ok(warn.includes('Re-fetch ≠ oryginał') && (await panel.textContent('#ssr-source')).includes('jak użytkownik'), 'Blink: etykieta źródła i ostrzeżenie re-fetch ≠ oryginał');
+  ok(warn.includes('Ponowne pobranie ≠ oryginał') && (await panel.textContent('#ssr-source')).includes('jak użytkownik'), 'Blink: etykieta źródła i ostrzeżenie re-fetch ≠ oryginał');
   await panel.waitForFunction(() => window.IonPanel.state.ssr.diff && window.IonPanel.state.ssr.diff.result, null, { timeout: 8000 }).catch(() => null);
   const diff = await panel.evaluate(() => ({ engine: window.IonPanel.diffEngine, pct: window.IonPanel.state.ssr.diff && window.IonPanel.state.ssr.diff.result && window.IonPanel.state.ssr.diff.result.pctAfterJs, ins: document.querySelectorAll('#ssr-diff ins').length }));
   ok(diff.engine === 'worker' && diff.pct === 100 && diff.ins > 0, 'Blink: diff treści w Web Workerze (CSP script-src self), 100% słów po JS', JSON.stringify(diff));
@@ -1012,8 +1057,11 @@ async function verifyS10(sw, panel, target, tab, port, extId, ctx) {
   await panel.waitForFunction(() => { const a = window.IonPanel.state.analysis; return a && a.scan.url.endsWith('/s10/page') && window.IonPanel.state.a11yFacts; }, null, { timeout: 8000 });
   const r0 = requestLog.length;
   await openView(panel, 'audit');
+  // v1.4.1 (U-08): domyślnie „Błędy i ostrzeżenia” — pełną listę daje „Pokaż wszystkie reguły”.
+  const problemsOnly = await panel.evaluate(() => document.getElementById('audit-filter').value === 'problems' && [...document.querySelectorAll('#audit-list .ion-audit-row')].every((r) => /st-(fail|warn)/.test(r.className)));
+  if (await panel.isVisible('#audit-list .ion-audit-rest button')) await panel.click('#audit-list .ion-audit-rest button');
   const au = await panel.evaluate(() => ({ score: window.IonPanel.state.audit && window.IonPanel.state.audit.score, rules: document.querySelectorAll('#audit-list .ion-audit-row').length, hreflang: (window.IonPanel.state.audit.results.find((r) => r.id === 'hreflang') || {}).status, btn: document.getElementById('a11y-list').textContent.includes('Przyciski bez dostępnej nazwy: 1') }));
-  ok(typeof au.score === 'number' && au.rules >= 40 && au.hreflang === 'fail' && au.btn, 'Blink: audyt — wynik, ≥ 40 reguł, hreflang en-UK = błąd, dostępność (przycisk bez nazwy)', JSON.stringify(au));
+  ok(problemsOnly && typeof au.score === 'number' && au.rules >= 40 && au.hreflang === 'fail' && au.btn, 'Blink: audyt — domyślnie błędy i ostrzeżenia, po „Pokaż wszystkie” ≥ 40 reguł, hreflang en-UK = błąd, dostępność (przycisk bez nazwy)', JSON.stringify(au));
   ok(requestLog.length === r0, 'Blink: audyt i dostępność bez żądań do serwera');
 
   // Raport: karta rozszerzenia z danymi ze storage.session, druk A4 bez ucinania.
@@ -2038,6 +2086,999 @@ async function partG() {
   }
 }
 
+// ---------------- H: v1.4.1 — poprawki z przeglądu Fable ----------------
+async function partH(port) {
+  console.log('\n— H: v1.4.1 — status 404 z nawigacji, zmiany po analizie, układ 280–480 px —');
+  const { ctx, sw, extId } = await launch(makeTestCopy());
+  const errors = [];
+  const out = process.env.UX_OUT ? path.resolve(process.env.UX_OUT) : null;
+  try {
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1000, height: 900 });
+    await target.goto(`http://127.0.0.1:${port}/v141/404`);
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, 'panel-h');
+    await panel.setViewportSize({ width: 400, height: 860 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    // F-01: bez żadnego kliknięcia.
+    const f01 = await panel.evaluate(() => {
+      const a = window.IonPanel.state.analysis;
+      const g = a.indexing.bots.find((b) => b.bot.id === 'googlebot');
+      return { nav: a.scan.nav, verdict: g.verdict, reasons: g.reasons.map((r) => r.msgKey), summary: document.getElementById('overview-summary').textContent, http: window.IonPanel.httpFor(a.scan) };
+    });
+    ok(f01.nav && f01.nav.responseStatus === 404 && f01.verdict === 'not-indexable' && !f01.http, 'H: F-01 — Blink: status 404 z PerformanceNavigationTiming bez „Sprawdź HTTP” → nieindeksowalna', JSON.stringify({ nav: f01.nav, verdict: f01.verdict }));
+    ok(f01.summary.includes('404 (status nawigacji') && !f01.summary.includes('przy statusie 200') && !f01.reasons.includes('idxSoft404'), 'H: F-01 — Przegląd: „Status HTTP: 404 (status nawigacji…)”, bez „soft 404 przy statusie 200”');
+    const reqs404 = requests.filter((r) => r === '/v141/404').length;
+    ok(reqs404 === 1, 'H: F-01 — zero dodatkowych żądań (tylko nawigacja karty)', `żądań: ${reqs404}`);
+    // F-03: title zmieniony przez JS 3,5 s po load → pasek „Strona zmieniła się po analizie”.
+    await target.goto(`http://127.0.0.1:${port}/v141/late`);
+    await panel.waitForFunction(() => window.IonPanel.state.analysis && /\/v141\/late/.test(window.IonPanel.state.analysis.scan.url), null, { timeout: 10000 });
+    const t0 = await panel.evaluate(() => window.IonPanel.state.scan.titles[0]);
+    await panel.waitForSelector('#changed-bar:not(.ion-hidden)', { timeout: 8000 }).catch(() => null);
+    const bar = await panel.evaluate(() => ({ shown: !document.getElementById('changed-bar').classList.contains('ion-hidden'), text: document.getElementById('changed-text').textContent }));
+    ok(t0 === 'Ładowanie…' && bar.shown && bar.text.includes('title'), 'H: F-03 — Blink: title zmieniony po analizie → pasek „Strona zmieniła się po analizie: title”', JSON.stringify({ t0, bar }));
+    if (out) await panel.screenshot({ path: path.join(out, 'v141-changed-bar-400.png') });
+    await panel.click('#btn-changed-reanalyze');
+    await panel.waitForFunction(() => /po 3,5 s/.test(window.IonPanel.state.scan.titles[0]) && document.getElementById('changed-bar').classList.contains('ion-hidden'), null, { timeout: 8000 }).catch(() => null);
+    const t1 = await panel.evaluate(() => ({ title: window.IonPanel.state.scan.titles[0], hidden: document.getElementById('changed-bar').classList.contains('ion-hidden') }));
+    ok(/po 3,5 s/.test(t1.title) && t1.hidden, 'H: F-03 — „Analizuj ponownie” → aktualny title, pasek znika', JSON.stringify(t1));
+    // U-01/U-02/U-05: 22 widoki × 280/320/400/480 px — nic poza ekranem, okruszek z pełną nazwą widoku.
+    await target.goto(`http://127.0.0.1:${port}/v141/layout`);
+    await panel.waitForFunction(() => window.IonPanel.state.analysis && /\/v141\/layout/.test(window.IonPanel.state.analysis.scan.url), null, { timeout: 10000 });
+    const views = await panel.evaluate(() => Object.keys(window.IonPanel.VIEW_META));
+    const bad = [];
+    const crumbBad = [];
+    const brokenWords = [];
+    for (const w of [280, 320, 400, 480]) {
+      await panel.setViewportSize({ width: w, height: 800 });
+      for (const v of views) {
+        await openView(panel, v);
+        await panel.waitForTimeout(60);
+        if (await panel.isVisible('#launcher').catch(() => false)) await panel.keyboard.press('Escape');
+        const lp = await panel.evaluate(layoutProbe, `#view-${v}`);
+        const boxes = await panel.evaluate((sel) => {
+          const vw = document.documentElement.clientWidth;
+          return [...document.querySelectorAll(`${sel} .ion-table-wrap, ${sel} .ion-sch-graph`)].filter((e) => e.offsetParent !== null && e.getBoundingClientRect().right > vw + 1).length;
+        }, `#view-${v}`);
+        if (lp.hscroll || lp.outsideCount || boxes) bad.push(`${v}@${w}: ${lp.outside.join(' | ')}${boxes ? ` (kontenery: ${boxes})` : ''}${lp.hscroll ? ' hscroll' : ''}`);
+        if (w === 320 || w === 400) {
+          // U-03: słowo < 20 znaków w komórce tabeli (poza adresami) nie może być podzielone na dwie linie.
+          const broken = await panel.evaluate((sel) => {
+            const outw = [];
+            for (const td of document.querySelectorAll(`${sel} .ion-table td`)) {
+              if (td.offsetParent === null || td.closest('.ion-col-url, .ion-wrap-anywhere') || td.classList.contains('ion-col-url')) continue;
+              const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
+              for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                for (const m of n.data.matchAll(/[\p{L}\p{N}]{2,19}/gu)) {
+                  const r = document.createRange();
+                  r.setStart(n, m.index);
+                  r.setEnd(n, m.index + m[0].length);
+                  const tops = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+                  if (tops.size > 1 && outw.length < 4) outw.push(m[0]);
+                }
+              }
+            }
+            return outw;
+          }, `#view-${v}`);
+          if (broken.length) brokenWords.push(`${v}@${w}: ${broken.join(', ')}`);
+        }
+        const cr = await panel.evaluate(() => { const e = document.querySelector('#nav-crumb .ion-crumb-view'); return e && e.offsetParent !== null ? e.scrollWidth <= e.clientWidth + 1 : true; });
+        if (!cr) crumbBad.push(`${v}@${w}`);
+        if (out && w === 320 && ['links', 'schema', 'cache', 'content'].includes(v)) await panel.screenshot({ path: path.join(out, `v141-${v}-320.png`) });
+      }
+    }
+    ok(!bad.length, `H: U-01 — ${views.length} widoków × 280/320/400/480 px po analizie: bez poziomego przewijania panelu, tabele i graf @id w swoich kontenerach`, bad.slice(0, 6).join(' || '));
+    ok(!brokenWords.length, 'H: U-03 — w komórkach tabel (poza adresami) żadne słowo krótsze niż 20 znaków nie jest dzielone (320 i 400 px)', brokenWords.slice(0, 8).join(' || '));
+    ok(!crumbBad.length, 'H: U-02 — okruszek: pełna nazwa widoku przy 280–480 px (ucinana jest grupa)', crumbBad.slice(0, 6).join(', '));
+    await panel.setViewportSize({ width: 400, height: 860 });
+    // U-06: duplikaty linków — pary menu / stopka zwinięte do licznika.
+    await openView(panel, 'links');
+    const dup = await panel.evaluate(() => ({ cards: document.querySelectorAll('#dup-list .ion-dup').length, typical: (document.querySelector('#dup-list .ion-dup-typical') || { textContent: '' }).textContent, h: document.getElementById('view-links').getBoundingClientRect().height }));
+    ok(dup.cards === 0 && /Ukryto 5 typowych powtórzeń/.test(dup.typical), 'H: U-06 — 5 par menu + stopka jako jedno zdanie zamiast 5 kart', JSON.stringify(dup));
+    // U-19: paleta z kartą.
+    await panel.click('#btn-launcher');
+    await panel.fill('#launcher-search', 'canonical');
+    const hit = await panel.isVisible('#launcher-results [data-card="idx-canonical"]');
+    if (hit) await panel.click('#launcher-results [data-card="idx-canonical"]');
+    await panel.waitForTimeout(150);
+    const atCard = await panel.evaluate(() => { const c = document.getElementById('idx-canonical').closest('.ion-card'); const r = c.getBoundingClientRect(); return window.IonPanel.state.view === 'indexing' && r.top < window.innerHeight && r.bottom > 0; });
+    ok(hit && atCard, 'H: U-19 — Ctrl+K „canonical” → karta Canonical w widoku Indeksacja (przewinięta do widoku)');
+    ok(errors.length === 0, 'H: brak błędów konsoli panelu', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+  }
+}
+
+// v1.4.2 — przebieg I (branding ion301, D-160…D-163): logo z paczki w nagłówku / stopce / Ustawieniach /
+// pełnej karcie / raporcie, zero żądań poza wtyczką i serwerem testowym, kontrast elementów w barwach marki
+// (jasny i ciemny motyw) liczony z computed style Blinka, brak przepełnienia nagłówka przy 280–480 px.
+function brandProbe() {
+  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+  const lum = ({ r, g, b }) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const rs = getComputedStyle(document.documentElement);
+  const brand = ['--ion-primary', '--ion-primary-dark', '--ion-brand-dark'].map((k) => rs.getPropertyValue(k).trim().toLowerCase());
+  const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a >= 0.99) return c; } return { r: 255, g: 255, b: 255, a: 1 }; };
+  const bad = [];
+  let checked = 0;
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') continue;
+    if (el.disabled || el.closest('[disabled], .ion-hidden')) continue;
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+    if (!own) continue;
+    const cs = getComputedStyle(el);
+    if (parseFloat(cs.opacity) < 1) continue;
+    const fg = parse(cs.color);
+    const bg = bgOf(el);
+    if (!fg) continue;
+    if (!brand.includes(hex(fg)) && !brand.includes(hex(bg))) continue; // tylko elementy w barwach marki
+    checked++;
+    const r = ratio(fg, bg);
+    if (r < 4.5 && bad.length < 6) bad.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} „${el.textContent.trim().slice(0, 20)}” ${hex(fg)}/${hex(bg)} ${r.toFixed(2)}`);
+  }
+  const logo = document.querySelector('.ion-header .ion-brand-logo');
+  const plate = document.querySelector('.ion-footer .ion-brand-plate');
+  const header = document.querySelector('.ion-header');
+  const h1 = document.querySelector('.ion-header h1');
+  const lr = logo && logo.getBoundingClientRect();
+  return {
+    theme: document.documentElement.dataset.theme,
+    headerBg: hex(parse(getComputedStyle(header).backgroundColor)),
+    logo: logo ? { src: logo.getAttribute('src'), ok: logo.complete && logo.naturalWidth > 0, w: Math.round(lr.width), h: Math.round(lr.height), right: Math.round(lr.right) } : null,
+    plate: plate ? { ok: plate.complete && plate.naturalWidth > 0, h: Math.round(plate.getBoundingClientRect().height) } : null,
+    h1: h1 ? { text: h1.textContent, clipped: h1.scrollWidth > h1.clientWidth + 1 } : null,
+    headerOverflow: header.scrollWidth > header.clientWidth + 1,
+    hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+    checked, bad,
+  };
+}
+
+async function partI(port) {
+  console.log('\n— I: v1.4.2 — branding ion301: logo z paczki, paleta marki, kontrast w obu motywach —');
+  const { ctx, sw, extId } = await launch(makeTestCopy());
+  const errors = [];
+  const out = process.env.UX_OUT ? path.resolve(process.env.UX_OUT) : null;
+  const foreign = [];
+  ctx.on('request', (r) => { const u = r.url(); if (!/^(chrome-extension:|data:|blob:|about:)/.test(u) && !u.startsWith(`http://127.0.0.1:${port}/`)) foreign.push(u); });
+  const extReq = [];
+  ctx.on('request', (r) => { if (/\/assets\/brand\//.test(r.url())) extReq.push(r.url()); });
+  try {
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1000, height: 900 });
+    await target.goto(`http://127.0.0.1:${port}/v141/layout`);
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, 'panel-i');
+    await panel.setViewportSize({ width: 400, height: 860 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    const rows = [];
+    const badAll = [];
+    for (const scheme of ['light', 'dark']) {
+      await panel.emulateMedia({ colorScheme: scheme });
+      for (const w of [280, 400, 480]) {
+        await panel.setViewportSize({ width: w, height: 800 });
+        for (const v of ['overview', 'audit', 'schema', 'links']) {
+          await openView(panel, v);
+          await panel.waitForTimeout(80);
+          if (await panel.isVisible('#launcher').catch(() => false)) await panel.keyboard.press('Escape');
+          const p = await panel.evaluate(brandProbe);
+          rows.push({ scheme, w, v, p });
+          if (p.bad.length) badAll.push(`${scheme}@${w}/${v}: ${p.bad.join(' | ')}`);
+        }
+        await openView(panel, 'overview');
+        await panel.evaluate(() => window.scrollTo(0, 0));
+        if (out) await panel.screenshot({ path: path.join(out, `v142-overview-${w}-${scheme}.png`) });
+      }
+    }
+    const first = rows[0].p;
+    ok(rows.every((r) => r.p.logo && r.p.logo.ok && r.p.logo.src === '../assets/brand/ion301-logo.svg' && r.p.logo.h === 16 && r.p.logo.w >= 60), 'I: logo ion301 w nagłówku wczytane z paczki (16 px wysokości) przy 280 / 400 / 480 px w obu motywach', JSON.stringify(first.logo));
+    ok(rows.every((r) => r.p.plate && r.p.plate.ok && r.p.plate.h === 22), 'I: logo na tabliczce w stopce wczytane (22 px)');
+    ok(rows.every((r) => r.p.headerBg === '#08351a'), 'I: nagłówek #08351A (ciemny kolor marki) w jasnym i ciemnym motywie', [...new Set(rows.map((r) => r.p.headerBg))].join(','));
+    ok(rows.every((r) => r.p.theme === r.scheme), 'I: motyw ciemny przełącza się z prefers-color-scheme', [...new Set(rows.map((r) => r.p.theme))].join(','));
+    ok(rows.every((r) => !r.p.headerOverflow && !r.p.hscroll && r.p.h1.text === 'Ion SEO' && !r.p.h1.clipped), 'I: nagłówek bez przepełnienia, „Ion SEO” nieucięte, bez poziomego przewijania (280–480 px)', JSON.stringify(rows.filter((r) => r.p.headerOverflow || r.p.hscroll || r.p.h1.clipped).map((r) => `${r.scheme}@${r.w}/${r.v}`)));
+    const checked = rows.reduce((a, r) => a + r.p.checked, 0);
+    ok(!badAll.length && checked > 50, `I: kontrast ≥ 4,5:1 wszystkich tekstów w barwach marki (computed style Blinka, ${checked} pomiarów, 4 widoki × 3 szerokości × 2 motywy)`, badAll.slice(0, 4).join(' || '));
+    // forced-colors (Windows, D-147): białe logo zachowuje własne ciemne tło marki.
+    await panel.emulateMedia({ colorScheme: 'light', forcedColors: 'active' });
+    const fc = await panel.evaluate(() => { const i = document.querySelector('.ion-header .ion-brand-logo'); return { bg: getComputedStyle(i).backgroundColor, adj: getComputedStyle(i).forcedColorAdjust, fc: matchMedia('(forced-colors: active)').matches }; });
+    ok(fc.fc && fc.bg === 'rgb(8, 53, 26)' && fc.adj === 'none', 'I: forced-colors — logo w nagłówku na własnym tle #08351A (nie znika na systemowym tle)', JSON.stringify(fc));
+    await panel.emulateMedia({ forcedColors: 'none' });
+    // Pełna karta ⤢ — logo 20 px.
+    const full = await ctx.newPage();
+    trackErrors(errors, full, 'full-i');
+    await full.setViewportSize({ width: 1200, height: 800 });
+    await full.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await full.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    const fp = await full.evaluate(brandProbe);
+    ok(fp.logo && fp.logo.ok && fp.logo.h === 20 && !fp.headerOverflow, 'I: pełna karta ⤢ — logo 20 px, nagłówek bez przepełnienia', JSON.stringify(fp.logo));
+    if (out) await full.screenshot({ path: path.join(out, 'v142-fulltab-1200.png') });
+    await full.close();
+    // Ustawienia → Polecane.
+    const opts = await ctx.newPage();
+    trackErrors(errors, opts, 'options-i');
+    for (const scheme of ['light', 'dark']) {
+      await opts.emulateMedia({ colorScheme: scheme });
+      await opts.setViewportSize({ width: 400, height: 900 });
+      await opts.goto(`chrome-extension://${extId}/options/options.html`);
+      await opts.waitForSelector('#recommended-card .ion-recommended-logo', { timeout: 5000 });
+      const op = await opts.evaluate(() => { const i = document.querySelector('#recommended-card .ion-recommended-logo'); i.scrollIntoView({ block: 'center' }); return { ok: i.complete && i.naturalWidth > 0, h: Math.round(i.getBoundingClientRect().height), hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }; });
+      const ob = await opts.evaluate(brandProbe);
+      ok(op.ok && op.h === 24 && !op.hscroll && ob.logo && ob.logo.ok && !ob.bad.length, `I: Ustawienia (${scheme}) — logo w „Polecane” i w nagłówku, kontrast barw marki`, JSON.stringify({ op, bad: ob.bad }));
+      if (out) await opts.screenshot({ path: path.join(out, `v142-options-recommended-400-${scheme}.png`) });
+    }
+    await opts.close();
+    // Raport do druku: logo inline, wydruk A4 z tłem tabliczki.
+    await sw.evaluate(() => chrome.storage.session.set({ ionseo_report: { meta: { version: '1.4.2', generatedLocal: '22.12.2026', url: 'http://127.0.0.1/v141/layout', title: 'Demo' }, labels: { heading: 'Raport SEO', url: 'Adres', pageTitle: 'Tytuł', generated: 'Wygenerowano', footer: 'Ion SEO', none: '—' }, sections: [] } }));
+    const rep = await ctx.newPage();
+    trackErrors(errors, rep, 'report-i');
+    await rep.setViewportSize({ width: 900, height: 700 });
+    await rep.goto(`chrome-extension://${extId}/popup/report.html`);
+    await rep.waitForSelector('#report-root svg.brand', { timeout: 5000 });
+    const rp = await rep.evaluate(() => { const s = document.querySelector('#report-root svg.brand'); const r = s.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), paths: s.querySelectorAll('path').length, pri: getComputedStyle(document.querySelector('.ion-report h1')).color }; });
+    ok(rp.h === 26 && rp.w > 60 && rp.paths === 8 && rp.pri === 'rgb(35, 123, 35)', 'I: raport do druku — logo inline (26 px, 8 ścieżek), nagłówek w zieleni marki', JSON.stringify(rp));
+    const pdf = await rep.pdf({ format: 'A4', printBackground: false });
+    ok(pdf.length > 1000, 'I: raport → PDF A4', `${pdf.length} B`);
+    if (out) await rep.screenshot({ path: path.join(out, 'v142-report.png') });
+    await rep.close();
+    ok(extReq.length > 0 && extReq.every((u) => u.startsWith(`chrome-extension://${extId}/assets/brand/`)), 'I: pliki logo pobierane wyłącznie z paczki (chrome-extension://…/assets/brand/)', `${extReq.length} żądań`);
+    ok(foreign.length === 0, 'I: zero żądań poza wtyczką i serwerem testowym (żadnego logo ani fontu z sieci)', foreign.slice(0, 3).join(' | '));
+    ok(errors.length === 0, 'I: brak błędów konsoli', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+  }
+}
+
+// v1.4.3 — przebieg J (konfigurowalny Przegląd, D-166…D-170): domyślny wygląd bez zapisu, „Dostosuj”
+// z klawiatury (Enter / Spacja / Alt+↓, fokus i aria-live), przeciąganie myszą (HTML5 DnD w Blinku),
+// preset, „Przywróć domyślne”, trwałość po przeładowaniu, lustro w Ustawieniach (storage.onChanged
+// na żywo), pasek krytyczny, układ i kontrast przy 280 / 400 / 480 px w obu motywach.
+function ovProbe(sel) {
+  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+  const lum = ({ r, g, b }) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a >= 0.99) return c; } return { r: 255, g: 255, b: 255, a: 1 }; };
+  const root = document.querySelector(sel);
+  const bad = [];
+  let checked = 0;
+  for (const el of root.querySelectorAll('*')) {
+    if (el.offsetParent === null || el.disabled || el.closest('[disabled], .ion-hidden')) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+    const cs = getComputedStyle(el);
+    let op = 1;
+    for (let e = el; e; e = e.parentElement) op *= parseFloat(getComputedStyle(e).opacity);
+    if (op < 1) continue;
+    const fg = parse(cs.color);
+    if (!fg) continue;
+    checked++;
+    const r = ratio(fg, bgOf(el));
+    if (r < 4.5 && bad.length < 5) bad.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} „${el.textContent.trim().slice(0, 18)}” ${r.toFixed(2)}`);
+  }
+  const small = [...root.querySelectorAll('button, input, select')].filter((b) => b.offsetParent !== null).map((b) => b.getBoundingClientRect()).filter((r) => r.width < 24 && r.height < 24 && !(r.width >= 16 && r.height >= 16)).length;
+  const moves = [...root.querySelectorAll('.ion-ov-move')].filter((b) => b.offsetParent !== null).map((b) => b.getBoundingClientRect());
+  return { checked, bad, small, minMove: moves.length ? Math.min(...moves.map((r) => Math.min(r.width, r.height))) : null, hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1, overflow: [...root.querySelectorAll('.ion-ov-item')].some((li) => li.scrollWidth > li.clientWidth + 1) };
+}
+
+async function partJ(port) {
+  console.log('\n— J: v1.4.3 — konfigurowalny Przegląd —');
+  const { ctx, sw, extId } = await launch(makeTestCopy());
+  const errors = [];
+  const out = process.env.UX_OUT ? path.resolve(process.env.UX_OUT) : null;
+  const foreign = [];
+  ctx.on('request', (r) => { const u = r.url(); if (!/^(chrome-extension:|data:|blob:|about:)/.test(u) && !u.startsWith(`http://127.0.0.1:${port}/`)) foreign.push(u); });
+  const stored = () => sw.evaluate(() => chrome.storage.local.get('ionseo_overview').then((r) => r.ionseo_overview || null));
+  const order = (p) => p.evaluate(() => [...document.querySelectorAll('#overview-results > [data-ov-seg], #overview-results > [data-ov]')].filter((c) => !c.classList.contains('ion-hidden')).map((c) => (c.dataset.ovSeg ? `rows:${c.dataset.ovRows}` : c.dataset.ov)));
+  const focused = (p) => p.evaluate(() => { const a = document.activeElement; const li = a && a.closest('[data-ov-item]'); return { id: a && a.id, move: a && a.dataset.ovMove, item: li && li.dataset.ovItem }; });
+  try {
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1000, height: 900 });
+    await target.goto(`http://127.0.0.1:${port}/v141/layout`);
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, 'panel-j');
+    await panel.setViewportSize({ width: 400, height: 860 });
+    const url = `chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`;
+    await panel.goto(url);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    const def = await order(panel);
+    const rows = await panel.$$eval('#overview-summary dt', (d) => d.length);
+    ok(def.join('|') === 'rows:audit,indexability,meta,headings,quick,schema,tech,ssr|serp|todo|report' && rows === 18 && (await stored()) === null, 'J: domyślny Przegląd (18 wierszy Podsumowania, 4 karty — „Problemy” domyślnie ukryte od v1.5.0, U-09), nic nie zapisano', def.join('|'));
+    if (out) { await panel.evaluate(() => window.scrollTo(0, 0)); await panel.screenshot({ path: path.join(out, 'v143-overview-default-400.png') }); }
+
+    // klawiatura: Enter na „Dostosuj”
+    await panel.focus('#btn-overview-customize');
+    await panel.keyboard.press('Enter');
+    await panel.waitForSelector('#overview-customize:not(.ion-hidden)', { timeout: 3000 });
+    const f0 = await focused(panel);
+    ok(f0.id === 'ovp-preset' && (await panel.getAttribute('#btn-overview-customize', 'aria-expanded')) === 'true', 'J: Enter na „Dostosuj” otwiera edytor, fokus na zestawie, aria-expanded', JSON.stringify(f0));
+    // Spacja na przełączniku „Podgląd w Google”
+    await panel.focus('#ovp-item-serp');
+    await panel.keyboard.press('Space');
+    await panel.waitForFunction(() => document.querySelector('[data-ov="serp"]').classList.contains('ion-hidden'), null, { timeout: 3000 });
+    const live1 = await panel.textContent('#ovp-live');
+    ok(live1 === '„Podgląd w Google” — ukryta w Przeglądzie.' && (await focused(panel)).id === 'ovp-item-serp' && ((await stored()) || { off: [] }).off.includes('serp'), 'J: Spacja przełącza kartę, aria-live, fokus zostaje, zapis w storage.local', live1);
+    // Enter na ↑ „Meta”
+    await panel.focus('[data-ov-item="meta"] [data-ov-move="up"]');
+    await panel.keyboard.press('Enter');
+    await panel.waitForFunction(() => window.IonPanel.overviewLayout().order[1] === 'meta', null, { timeout: 3000 });
+    const f1 = await focused(panel);
+    const live2 = await panel.textContent('#ovp-live');
+    ok(f1.item === 'meta' && f1.move === 'up' && live2 === '„Meta” — pozycja 2 z 13.', 'J: Enter na ↑ przesuwa „Meta”, fokus na tym samym przycisku, komunikat pozycji', JSON.stringify({ f1, live2 }));
+    await panel.keyboard.press('Enter');
+    await panel.waitForFunction(() => window.IonPanel.overviewLayout().order[0] === 'meta', null, { timeout: 3000 });
+    const f2 = await focused(panel);
+    ok(f2.item === 'meta' && f2.move === 'down', 'J: na górze ↑ nieaktywne — fokus przechodzi na ↓ (nie ginie)', JSON.stringify(f2));
+    // Alt+↓ na przełączniku
+    await panel.focus('#ovp-item-meta');
+    await panel.keyboard.press('Alt+ArrowDown');
+    await panel.waitForFunction(() => window.IonPanel.overviewLayout().order[1] === 'meta', null, { timeout: 3000 });
+    ok((await focused(panel)).id === 'ovp-item-meta', 'J: Alt+↓ na przełączniku przesuwa element, fokus zostaje');
+    const sumFirst = await panel.$$eval('#overview-summary dt', (d) => d.slice(0, 2).map((x) => x.textContent));
+    ok(sumFirst[0] === 'Audyt on-page' && sumFirst[1] === 'Title', 'J: Podsumowanie od razu w nowej kolejności (Meta przed Indeksowalnością)', sumFirst.join(','));
+    // przeciąganie myszą: „Raport i eksport” nad „Wynik audytu”
+    // Cała lista w kadrze (headless nie przewija strony w trakcie przeciągania).
+    await panel.setViewportSize({ width: 400, height: 1800 });
+    await panel.evaluate(() => document.getElementById('overview-customize').scrollIntoView({ block: 'start' }));
+    const box = await panel.locator('[data-ov-item="audit"]').boundingBox();
+    await panel.locator('[data-ov-item="report"] .ion-ov-handle').dragTo(panel.locator('[data-ov-item="audit"]'), { targetPosition: { x: 20, y: 3 } });
+    await panel.waitForTimeout(150);
+    const lay = await panel.evaluate(() => window.IonPanel.overviewLayout().order);
+    ok(lay.indexOf('report') === lay.indexOf('audit') - 1 && /^„Raport i eksport” — pozycja \d+ z 13\.$/.test(await panel.textContent('#ovp-live')), 'J: przeciąganie myszą (HTML5 DnD) wstawia „Raport” przed „Wynik audytu”', JSON.stringify({ lay: lay.slice(0, 4), box: box && Math.round(box.height) }));
+    const ord2 = await order(panel);
+    ok(ord2.indexOf('report') >= 0 && ord2.indexOf('report') < ord2.findIndex((x) => x.includes('audit')), 'J: karty w DOM w nowej kolejności (Raport przed kartą z wynikiem audytu)', ord2.join('|'));
+    // układ i kontrast edytora 280 / 400 / 480 px, jasny / ciemny
+    const probes = [];
+    for (const scheme of ['light', 'dark']) {
+      await panel.emulateMedia({ colorScheme: scheme });
+      for (const w of [280, 400, 480]) {
+        await panel.setViewportSize({ width: w, height: 860 });
+        await panel.waitForTimeout(60);
+        const p = await panel.evaluate(ovProbe, '#overview-customize');
+        probes.push({ scheme, w, p });
+        if (out) { await panel.evaluate(() => document.getElementById('overview-customize').scrollIntoView({ block: 'start' })); await panel.screenshot({ path: path.join(out, `v143-customize-${w}-${scheme}.png`) }); }
+      }
+    }
+    ok(probes.every((x) => !x.p.hscroll && !x.p.overflow), 'J: edytor bez poziomego przewijania i przepełnienia przy 280 / 400 / 480 px (oba motywy)', JSON.stringify(probes.filter((x) => x.p.hscroll || x.p.overflow).map((x) => `${x.scheme}@${x.w}`)));
+    ok(probes.every((x) => x.p.minMove >= 24 && x.p.small === 0), 'J: cele dotyku ≥ 24 px (↑ ↓ ' + probes[0].p.minMove + ' px)', JSON.stringify(probes.map((x) => [x.w, x.p.minMove, x.p.small])));
+    ok(probes.every((x) => !x.p.bad.length && x.p.checked > 30), `J: kontrast tekstów edytora ≥ 4,5:1 (${probes.reduce((a, x) => a + x.p.checked, 0)} pomiarów, computed style)`, probes.filter((x) => x.p.bad.length).map((x) => `${x.scheme}@${x.w}: ${x.p.bad.join(' | ')}`).join(' || '));
+    await panel.emulateMedia({ colorScheme: 'light' });
+    await panel.setViewportSize({ width: 400, height: 860 });
+    // preset
+    await panel.selectOption('#ovp-preset', 'developer');
+    await panel.waitForFunction(() => window.IonPanel.overviewLayout().order[0] === 'indexability', null, { timeout: 3000 });
+    const dev = await order(panel);
+    ok(dev.join('|') === 'rows:indexability,ssr,cwv,tech,meta,schema|todo|report', 'J: preset Developer', dev.join('|'));
+    ok(!(await panel.evaluate(() => !!window.IonPanel.state.perf)), 'J: włączony wiersz CWV nie uruchamia pomiaru w tle');
+    // reset
+    await panel.click('#ovp-reset');
+    await panel.waitForFunction(() => document.getElementById('ovp-live').textContent.includes('domyślny'), null, { timeout: 3000 });
+    ok((await stored()) === null && (await order(panel)).join('|') === def.join('|') && (await focused(panel)).id === 'ovp-preset', 'J: „Przywróć domyślne” — zapis usunięty, układ domyślny, fokus na zestawie');
+    // Escape
+    await panel.keyboard.press('Escape');
+    ok((await panel.isHidden('#overview-customize')) && (await focused(panel)).id === 'btn-overview-customize', 'J: Escape zamyka edytor, fokus wraca na „Dostosuj”');
+    // trwałość po przeładowaniu
+    await panel.click('#btn-overview-customize');
+    await panel.selectOption('#ovp-preset', 'auditor');
+    await panel.waitForFunction(() => window.IonPanel.overviewLayout().order[0] === 'audit' && document.getElementById('ovp-preset').value === 'auditor', null, { timeout: 3000 });
+    const aud = await order(panel);
+    await panel.reload();
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    const after = await order(panel);
+    ok(after.join('|') === aud.join('|') && aud.join('|') === 'rows:audit,indexability,meta,headings,quick,schema|todo|serp|report', 'J: układ „Audytor SEO” zostaje po przeładowaniu panelu', after.join('|'));
+    // Ustawienia: lustro + zmiana na żywo w otwartym panelu
+    const opts = await ctx.newPage();
+    trackErrors(errors, opts, 'options-j');
+    await opts.setViewportSize({ width: 400, height: 900 });
+    await opts.goto(`chrome-extension://${extId}/options/options.html`);
+    await opts.waitForSelector('#opt-ov-preset', { timeout: 5000 });
+    ok((await opts.inputValue('#opt-ov-preset')) === 'auditor', 'J: Ustawienia → Przegląd pokazują ten sam zestaw (Audytor SEO)');
+    await opts.check('#opt-ov-item-cwv');
+    await panel.waitForFunction(() => window.IonPanel.overviewShows('cwv'), null, { timeout: 3000 }).catch(() => null);
+    ok(await panel.evaluate(() => window.IonPanel.overviewShows('cwv') && [...document.querySelectorAll('#overview-results dt')].some((d) => d.textContent === 'Core Web Vitals')), 'J: zmiana w Ustawieniach → otwarty panel odświeża Przegląd bez przeładowania');
+    for (const scheme of ['light', 'dark']) {
+      await opts.emulateMedia({ colorScheme: scheme });
+      for (const w of [280, 480]) {
+        await opts.setViewportSize({ width: w, height: 900 });
+        await opts.evaluate(() => document.getElementById('overview-card').scrollIntoView({ block: 'start' }));
+        const p = await opts.evaluate(ovProbe, '#overview-card');
+        ok(!p.hscroll && !p.overflow && !p.bad.length && p.minMove >= 24, `J: Ustawienia (${scheme}, ${w} px) — edytor bez przepełnienia, kontrast ≥ 4,5:1, cele ≥ 24 px`, JSON.stringify(p.bad));
+        if (out && w === 480) await opts.screenshot({ path: path.join(out, `v143-options-overview-${w}-${scheme}.png`) });
+      }
+    }
+    await opts.click('#opt-ov-reset');
+    await panel.waitForFunction(() => window.IonPanel.overviewLayout().order[0] === 'audit' && !window.IonPanel.overviewShows('cwv') && window.IonPanel.overviewShows('serp'), null, { timeout: 3000 }).catch(() => null);
+    ok((await stored()) === null && (await order(panel)).join('|') === def.join('|'), 'J: „Przywróć domyślne” w Ustawieniach → panel wraca do układu domyślnego');
+    await opts.close();
+    // moduł wyłączony → karta znika, Przegląd zostaje
+    await sw.evaluate(() => chrome.storage.local.get('ionseo_settings').then((r) => chrome.storage.local.set({ ionseo_settings: Object.assign({}, r.ionseo_settings || {}, { modules: { audit: false } }) })));
+    await panel.waitForFunction(() => document.getElementById('overview-todo-card').classList.contains('ion-hidden') && ![...document.querySelectorAll('#overview-summary dt')].some((d) => d.textContent === 'Audyt on-page'), null, { timeout: 4000 }).catch(() => null);
+    const modOff = await order(panel);
+    ok(!modOff.some((x) => x === 'todo' || x.includes('audit')) && modOff.includes('serp') && modOff.includes('report'), 'J: wyłączony moduł Audyt → „Wynik audytu” i „Do poprawy” znikają, reszta Przeglądu zostaje', modOff.join('|'));
+    await sw.evaluate(() => chrome.storage.local.get('ionseo_settings').then((r) => chrome.storage.local.set({ ionseo_settings: Object.assign({}, r.ionseo_settings || {}, { modules: {} }) })));
+    // pasek krytyczny: ukryta Indeksowalność + noindex
+    await panel.evaluate(() => window.IonPanel.setOverviewLayout(window.IonSEO.OverviewLayout.setOn(window.IonPanel.overviewLayout(), 'indexability', false)));
+    await target.goto(`http://127.0.0.1:${port}/v143/noindex`);
+    await panel.waitForFunction(() => window.IonPanel.state.analysis && /noindex/.test(window.IonPanel.state.analysis.scan.url), null, { timeout: 10000 });
+    await panel.waitForFunction(() => !document.getElementById('overview-critical').classList.contains('ion-hidden'), null, { timeout: 4000 }).catch(() => null);
+    const crit = await panel.evaluate(() => ({ shown: !document.getElementById('overview-critical').classList.contains('ion-hidden'), text: document.getElementById('overview-critical-text').textContent }));
+    ok(crit.shown && /nieindeksowalna/.test(crit.text) && /noindex/.test(crit.text), 'J: noindex przy ukrytej karcie Indeksowalności → pasek ostrzeżenia', crit.text);
+    for (const scheme of ['light', 'dark']) {
+      await panel.emulateMedia({ colorScheme: scheme });
+      const p = await panel.evaluate(ovProbe, '#overview-critical');
+      ok(!p.bad.length && p.checked > 0, `J: pasek krytyczny — kontrast ≥ 4,5:1 (${scheme})`, p.bad.join(' | '));
+      if (out) await panel.screenshot({ path: path.join(out, `v143-critical-400-${scheme}.png`) });
+    }
+    await panel.emulateMedia({ colorScheme: 'light' });
+    await panel.click('#btn-overview-critical-show');
+    await panel.waitForFunction(() => document.getElementById('overview-critical').classList.contains('ion-hidden'), null, { timeout: 3000 }).catch(() => null);
+    ok(await panel.evaluate(() => document.getElementById('overview-critical').classList.contains('ion-hidden') && window.IonPanel.overviewShows('indexability') && document.activeElement && document.activeElement.dataset.goto === 'indexing'), 'J: „Pokaż kartę” przywraca Indeksowalność i ustawia fokus na jej wierszu');
+    await panel.evaluate(() => window.IonSEO.OverviewLayout.reset());
+    ok(foreign.length === 0, 'J: zero żądań poza wtyczką i serwerem testowym', foreign.slice(0, 3).join(' | '));
+    ok(errors.length === 0, 'J: brak błędów konsoli', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+  }
+}
+
+// v1.5.0 — przebieg K (raport i porównanie, D-172…D-183): U-10 w Audycie, „Pełny audyt” (lista żądań przed
+// kliknięciem, tylko domena karty, „Anuluj” i licznik), raport „Dla klienta” (≤ 2 strony A4, bez instrukcji dla
+// operatora, bez wartości ciasteczek i sekretów, logo wykonawcy), „Dla developera”, porównanie przed / po i dwóch
+// adresów z eksportem, tekst alt na obrazach (F-12), U-13, jeden przycisk zgodności w Schema, 280 / 400 / 480 px.
+async function partK(port) {
+  console.log('\n— K: v1.5.0 — raport i porównanie —');
+  const { ctx, sw, extId } = await launch(makeTestCopy());
+  const errors = [];
+  const out = process.env.UX_OUT ? path.resolve(process.env.UX_OUT) : null;
+  const foreign = [];
+  ctx.on('request', (r) => { const u = r.url(); if (!/^(chrome-extension:|data:|blob:|about:)/.test(u) && !u.startsWith(`http://127.0.0.1:${port}/`)) foreign.push(u); });
+  try {
+    await sw.evaluate((logo) => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true }, ionseo_report_brand: { contractor: 'Agencja Testowa', logo } }), `data:image/png;base64,${PNG_1.toString('base64')}`);
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1000, height: 900 });
+    await target.goto(`http://127.0.0.1:${port}/v150/page?token=SEKRET150`);
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, 'panel-k');
+    await panel.setViewportSize({ width: 400, height: 900 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis && window.IonPanel.state.reportBrand, null, { timeout: 10000 });
+
+    // U-10 + pełny audyt
+    await openView(panel, 'audit');
+    const alt = await panel.textContent('#audit-list [data-rule="img-alt"]').catch(() => '');
+    ok(/Obrazy bez atrybutu alt/.test(alt), 'K: U-10 — reguła z błędem nazwana jako problem', alt.trim().slice(0, 60));
+    const reqs = await panel.$$eval('#full-audit-req-list li', (li) => li.map((x) => x.textContent));
+    ok(reqs.length >= 3 && reqs.every((r) => r.includes(`http://127.0.0.1:${port}/`)) && !reqs.join(' ').includes('SEKRET150'), 'K: lista żądań „Pełnego audytu” przed kliknięciem — tylko domena karty, sekret w adresie zredagowany', reqs.join(' | '));
+    const n0 = requestLog.length;
+    await panel.click('#btn-full-audit');
+    const cancelVisible = await panel.waitForSelector('.ion-op[data-op="full-audit"] .ion-op-cancel', { timeout: 3000 }).then(() => true).catch(() => false);
+    await panel.waitForFunction(() => /Pełny audyt (gotowy|przerwany)/.test(document.getElementById('full-audit-status').textContent), null, { timeout: 20000 }).catch(() => null);
+    const fa = await panel.evaluate(() => ({ status: document.getElementById('full-audit-status').textContent, http: !!window.IonPanel.httpFor(window.IonPanel.state.scan), ssr: !!window.IonPanel.ssrFor(), perf: !!window.IonPanel.perfFor(), res: !!window.IonPanel.resFor(), cov: window.IonPanel.auditFor().coverage }));
+    const sent = requestLog.slice(n0).filter((r) => !r.url.startsWith('/v150/img.png'));
+    ok(cancelVisible && /gotowy/.test(fa.status) && fa.http && fa.ssr && fa.perf && fa.res, 'K: „Pełny audyt” jednym kliknięciem — HTTP, SSR vs CSR, wydajność, zasoby; „Anuluj” widoczne w trakcie', JSON.stringify(fa));
+    ok(sent.length >= 2 && sent.length <= reqs.length && sent.every((r) => r.host === `127.0.0.1:${port}`), 'K: pełny audyt — żądania tylko do domeny karty i nie więcej niż na liście', sent.map((r) => r.url).join(' '));
+    const n1 = requestLog.length;
+    await panel.click('#btn-full-audit');
+    await panel.waitForTimeout(800);
+    ok(requestLog.slice(n1).filter((r) => !r.url.startsWith('/v150/img.png')).length === 0, 'K: drugi pełny audyt nie powtarza żądań');
+
+    // F-12 tekst alt na obrazach
+    await openView(panel, 'images');
+    await panel.selectOption('#images-hl-kind', 'alttext');
+    await panel.click('#btn-images-highlight');
+    await panel.waitForTimeout(400);
+    const ov = await overlayState(sw, tab.id);
+    const kinds = await panel.evaluate(() => window.IonPanel.altOverlayItems(window.IonPanel.state.analysis).map((i) => i.kind));
+    ok(ov && ov.counts.images === 9 && kinds.filter((k) => k === 'noalt').length === 5 && (ov.legend.images || []).some((x) => x.includes('(5)')), 'K: F-12 — 9 obrazów z etykietą alt, 5 czerwonych „brak alt”, legenda', JSON.stringify(ov && { c: ov.counts, l: ov.legend.images }));
+    if (out) { await target.bringToFront(); await target.screenshot({ path: path.join(out, 'v150-alt-overlay.png') }); }
+    await panel.click('#btn-images-highlight');
+
+    // U-13 + Schema
+    await openView(panel, 'perf');
+    ok(await panel.evaluate(() => !document.getElementById('perf-third') && !!document.getElementById('btn-perf-res-open')), 'K: U-13 — Wydajność bez kopii tabel Zasobów, przycisk „Otwórz Zasoby”');
+    await openView(panel, 'schema');
+    ok(await panel.evaluate(() => document.querySelectorAll('#view-schema #btn-rich-visible').length === 1 && document.getElementById('btn-rich-visible').closest('.ion-card').contains(document.getElementById('schema-summary'))), 'K: jeden przycisk „Sprawdź zgodność” na górze widoku Schema');
+
+    // Raport dla klienta
+    await openView(panel, 'report');
+    await panel.selectOption('#report-template', 'client');
+    await panel.fill('#report-client', 'Sklep Turbo — audyt przed migracją');
+    await panel.fill('#report-comment', 'Najpierw obrazy, potem meta.');
+    await panel.dispatchEvent('#report-comment', 'change');
+    const pagePromise = ctx.waitForEvent('page');
+    await panel.click('#btn-report-open');
+    const rp = await pagePromise;
+    trackErrors(errors, rp, 'report-k');
+    await rp.waitForFunction(() => window.IonReport && window.IonReport.data && document.querySelector('.ion-report h1'), null, { timeout: 8000 }).catch(() => null);
+    const rtext = await rp.evaluate(() => document.querySelector('.ion-report').textContent);
+    const logo = await rp.evaluate(() => { const i = document.querySelector('.ion-report .hdr img'); return i ? { w: i.naturalWidth, src: i.getAttribute('src').slice(0, 22) } : null; });
+    ok(/^Raport SEO: 127\.0\.0\.1/.test(await rp.textContent('.ion-report h1')) && rtext.includes('Sklep Turbo — audyt przed migracją') && rtext.includes('Agencja Testowa') && logo && logo.w === 1, 'K: raport „Dla klienta” — nagłówek, klient, wykonawca, logo z data URL', JSON.stringify(logo));
+    ok(!/kliknij|zakładk|brak danych/i.test(rtext) && /Dlaczego to ważne/.test(rtext) && /Co zrobić/.test(rtext) && /Nie sprawdzono/.test(rtext), 'K: raport dla klienta bez „kliknij / zakładka / brak danych”, z „dlaczego” i „co zrobić”, sekcja „Nie sprawdzono”');
+    const rhtml = await rp.content();
+    ok(!rhtml.includes('TAJNA_WARTOSC_V150') && !rhtml.includes('SEKRET150'), 'K: raport bez wartości ciasteczka strony i sekretu z adresu');
+    await rp.emulateMedia({ media: 'print' });
+    const pdf = await rp.pdf({ format: 'A4' });
+    const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+    ok(pages >= 1 && pages <= 2, `K: raport „Dla klienta” mieści się na ≤ 2 stronach A4 (${pages})`);
+    if (out) { await rp.emulateMedia({ media: 'screen' }); await rp.setViewportSize({ width: 900, height: 1200 }); await rp.screenshot({ path: path.join(out, 'v150-report-client.png'), fullPage: true }); }
+    await rp.close();
+    // Dla developera
+    await panel.selectOption('#report-template', 'dev');
+    const p2 = ctx.waitForEvent('page');
+    await panel.click('#btn-report-open');
+    const rd = await p2;
+    await rd.waitForFunction(() => window.IonReport && window.IonReport.data && document.querySelector('.ion-report ol.rec'), null, { timeout: 8000 }).catch(() => null);
+    const dev = await rd.evaluate(() => ({ h1: document.querySelector('.ion-report h1').textContent, recs: document.querySelectorAll('.ion-report ol.rec li').length, txt: document.body.innerHTML.includes('TAJNA_WARTOSC_V150') }));
+    ok(dev.h1 === 'Raport SEO strony — Ion SEO' && dev.recs >= 3 && !dev.txt, 'K: raport „Dla developera” — pełna lista zaleceń, bez wartości ciasteczek', JSON.stringify(dev));
+    await rd.close();
+
+    // Porównanie przed / po
+    await panel.click('#btn-snap-save');
+    await panel.waitForFunction(() => document.querySelectorAll('#snap-list .ion-snap').length >= 1, null, { timeout: 4000 }).catch(() => null);
+    await target.evaluate(() => { document.title = 'Buty Turbo 2 — sklep Biegacz'; document.querySelector('h1').textContent = 'Buty Turbo 2'; });
+    await panel.evaluate(() => window.IonPanel.analyze());
+    await openView(panel, 'report');
+    await panel.evaluate(() => window.IonPanel.renderCompareOptions());
+    const ba = await panel.evaluate(() => { const P = window.IonPanel; const a = document.getElementById('cmp-a'); a.value = a.options[0].value; document.getElementById('cmp-b').value = 'current'; const d = P.compareRun(); return { mode: d.mode, rows: d.rows.length, title: d.rows.find((r) => r.key === 'title').status, ins: !!document.querySelector('#cmp-output tr[data-key="title"] ins'), audit: d.audit.known && d.audit.common > 0 }; });
+    ok(ba.mode === 'before-after' && ba.title === 'changed' && ba.ins && ba.audit, 'K: przed / po wdrożeniu — title słowo po słowie, wynik na wspólnych regułach', JSON.stringify(ba));
+    // Dwa adresy
+    await target.goto(`http://127.0.0.1:${port}/v150/other`);
+    await panel.waitForFunction(() => window.IonPanel.state.analysis && /other/.test(window.IonPanel.state.analysis.scan.url), null, { timeout: 10000 }).catch(() => null);
+    await openView(panel, 'report');
+    await panel.evaluate(() => window.IonPanel.renderCompareOptions());
+    const pair = await panel.evaluate(() => { const a = document.getElementById('cmp-a'); a.value = a.options[0].value; document.getElementById('cmp-b').value = 'current'; const d = window.IonPanel.compareRun(); return { mode: d.mode, rows: d.rows.length, schema: d.rows.find((r) => r.key === 'schemaTypes').b }; });
+    ok(pair.mode === 'pair' && pair.rows >= 10 && /Product/.test(pair.schema), 'K: F-07 — dwa adresy obok siebie, ≥ 10 wierszy', JSON.stringify(pair));
+    const dl = panel.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+    await panel.click('#btn-cmp-md');
+    const d = await dl;
+    const mdPath = d ? await d.path() : null;
+    const md = mdPath ? fs.readFileSync(mdPath, 'utf8') : '';
+    ok(md.includes('Porównanie dwóch adresów') && !md.includes('SEKRET150'), 'K: eksport porównania do .md (Pobrane), bez sekretów', d ? d.suggestedFilename() : 'brak pobrania');
+    // Układ 280 / 400 / 480 px (oba motywy): widok Raport i Audyt
+    const probes = [];
+    for (const scheme of ['light', 'dark']) {
+      await panel.emulateMedia({ colorScheme: scheme });
+      for (const w of [280, 400, 480]) {
+        await panel.setViewportSize({ width: w, height: 900 });
+        await panel.waitForTimeout(60);
+        probes.push({ scheme, w, p: await panel.evaluate(ovProbe, '#view-report') });
+        if (out && w === 400) { await panel.evaluate(() => document.getElementById('cmp-card').scrollIntoView({ block: 'start' })); await panel.screenshot({ path: path.join(out, `v150-compare-400-${scheme}.png`) }); }
+      }
+    }
+    ok(probes.every((x) => !x.p.hscroll), 'K: widok Raport / Porównanie bez poziomego przewijania przy 280 / 400 / 480 px', JSON.stringify(probes.filter((x) => x.p.hscroll).map((x) => `${x.scheme}@${x.w}`)));
+    ok(probes.every((x) => !x.p.bad.length && x.p.small === 0), `K: kontrast ≥ 4,5:1 i cele ≥ 24 px w widoku Raport (${probes.reduce((a, x) => a + x.p.checked, 0)} pomiarów)`, probes.filter((x) => x.p.bad.length || x.p.small).map((x) => `${x.scheme}@${x.w}: ${x.p.bad.join(' | ')} small=${x.p.small}`).join(' || '));
+    await panel.emulateMedia({ colorScheme: 'light' });
+    await panel.setViewportSize({ width: 400, height: 900 });
+    await openView(panel, 'audit');
+    const ap = await panel.evaluate(ovProbe, '.ion-full-audit');
+    ok(!ap.hscroll && !ap.bad.length, 'K: blok „Pełny audyt” — kontrast ≥ 4,5:1', ap.bad.join(' | '));
+    // Ustawienia → Raport: logo + eksport ustawień
+    const opts = await ctx.newPage();
+    trackErrors(errors, opts, 'options-k');
+    await opts.setViewportSize({ width: 480, height: 900 });
+    await opts.goto(`chrome-extension://${extId}/options/options.html`);
+    await opts.waitForSelector('#report-contractor', { timeout: 5000 });
+    ok((await opts.inputValue('#report-contractor')) === 'Agencja Testowa' && (await opts.isVisible('#report-logo-preview')), 'K: Ustawienia → Raport: wykonawca i podgląd logo');
+    const dls = opts.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+    await opts.click('#btn-settings-export');
+    const sd = await dls;
+    const sj = sd && (await sd.path()) ? JSON.parse(fs.readFileSync(await sd.path(), 'utf8')) : null;
+    ok(sj && sj.format === 'ion-seo-settings' && !('adv' in sj.settings) && !JSON.stringify(sj).includes('TAJNA'), 'K: eksport ustawień (JSON) — bez trybu zaawansowanego i wartości ciasteczek');
+    if (out) { await opts.evaluate(() => document.getElementById('report-brand-card').scrollIntoView({ block: 'start' })); await opts.screenshot({ path: path.join(out, 'v150-options-report.png') }); }
+    await opts.close();
+    ok(foreign.length === 0, 'K: zero żądań poza wtyczką i serwerem testowym', foreign.slice(0, 3).join(' | '));
+    ok(errors.length === 0, 'K: brak błędów konsoli', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+  }
+}
+
+// ---------------- L: v1.5.1 — podpowiedzi (tooltipy) ----------------
+// Stan dymka względem elementu: widoczność, tekst, prostokąty, kontrast tekstu do tła dymka.
+function tipProbe(sel) {
+  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2] }; };
+  const lum = ({ r, g, b }) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const el = document.querySelector(sel);
+  const tip = document.getElementById('ion-tip');
+  const vw = document.documentElement.clientWidth;
+  const vh = document.documentElement.clientHeight;
+  if (!el) return { missing: true };
+  const er = el.getBoundingClientRect();
+  if (!tip || tip.hidden) return { visible: false, vw, vh, desc: el.getAttribute('aria-describedby') };
+  const tr = tip.getBoundingClientRect();
+  const cs = getComputedStyle(tip);
+  const overlap = !(tr.bottom <= er.top || tr.top >= er.bottom || tr.right <= er.left || tr.left >= er.right);
+  return {
+    visible: true, text: tip.textContent, vw, vh,
+    inside: tr.left >= 0 && tr.top >= 0 && tr.right <= vw + 0.5 && tr.bottom <= vh + 0.5,
+    overlap, side: tip.dataset.side, ratio: Math.round(ratio(parse(cs.color), parse(cs.backgroundColor)) * 100) / 100,
+    desc: el.getAttribute('aria-describedby'), title: el.hasAttribute('title'), name: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 30),
+    tip: { l: Math.round(tr.left), r: Math.round(tr.right), t: Math.round(tr.top), b: Math.round(tr.bottom) },
+  };
+}
+
+async function partL(port) {
+  console.log('\n— L: v1.5.1 — podpowiedzi (tooltipy) —');
+  const { ctx, sw, extId } = await launch(makeTestCopy());
+  const errors = [];
+  const out = process.env.UX_OUT ? path.resolve(process.env.UX_OUT) : null;
+  const foreign = [];
+  ctx.on('request', (r) => { const u = r.url(); if (!/^(chrome-extension:|data:|blob:|about:)/.test(u) && !u.startsWith(`http://127.0.0.1:${port}/`)) foreign.push(u); });
+  const away = async (p) => { await p.mouse.move(2, 2); await p.waitForTimeout(260); };
+  try {
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1000, height: 900 });
+    await target.goto(`http://127.0.0.1:${port}/v150/page`);
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, 'panel-l');
+    await panel.setViewportSize({ width: 400, height: 760 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis && window.IonSEO.Tooltip, null, { timeout: 10000 });
+    const pending0 = await panel.evaluate(() => window.IonPanel.pendingViews().length);
+    const css0 = await panel.evaluate(() => !!document.getElementById('ion-tip-css'));
+
+    // Krawędzie panelu × motywy: lewa (☰), prawa (⤢ w nagłówku), środek (↻), dół okna (przycisk przy dolnej krawędzi).
+    const cells = [];
+    for (const theme of ['light', 'dark']) {
+      await sw.evaluate((th) => chrome.storage.local.get('ionseo_settings').then((r) => chrome.storage.local.set({ ionseo_settings: Object.assign({}, r.ionseo_settings, { theme: th }) })), theme);
+      await panel.waitForFunction((th) => document.documentElement.dataset.theme === th, theme, { timeout: 3000 });
+      for (const w of [280, 400, 480]) {
+        await panel.setViewportSize({ width: w, height: 760 });
+        await panel.evaluate(() => window.scrollTo(0, 0));
+        await away(panel);
+        for (const [name, sel] of [['lewa krawędź ☰', '#btn-launcher'], ['prawa krawędź ⤢', '.ion-fullscreen-btn'], ['↻', '#btn-nav-analyze'], ['dół okna', '#btn-copy-summary-md']]) {
+          if (name === 'dół okna') {
+            await panel.evaluate((s) => { const el = document.querySelector(s); el.scrollIntoView({ block: 'end' }); window.scrollBy(0, 0); }, sel);
+            await panel.waitForTimeout(80);
+          }
+          await panel.hover(sel);
+          await panel.waitForTimeout(650);
+          const p = await panel.evaluate(tipProbe, sel);
+          const good = p.visible && p.inside && !p.overlap && p.ratio >= 4.5 && !p.title && p.text.length > 10 && (name !== 'dół okna' || p.side === 'top');
+          cells.push({ theme, w, name, good, p });
+          if (!good) ok(false, `L: ${w} px ${theme} — ${name}`, JSON.stringify(p));
+          if (out && theme === 'light' && w === 400 && name === '↻') {
+            await panel.screenshot({ path: path.join(out, 'tooltip.png'), clip: { x: 0, y: 0, width: 400, height: 300 } });
+          }
+          if (out && theme === 'dark' && w === 280 && name === 'prawa krawędź ⤢') await panel.screenshot({ path: path.join(out, 'tooltip-dark-280.png'), clip: { x: 0, y: 0, width: 280, height: 240 } });
+          await away(panel);
+        }
+      }
+    }
+    const goodCells = cells.filter((c) => c.good).length;
+    ok(goodCells === cells.length, `L: najechanie myszą — ${goodCells}/${cells.length} (280 / 400 / 480 px × jasny / ciemny × lewa / prawa krawędź / środek / dół): w oknie, nie zasłania elementu, kontrast ≥ 4,5:1, bez natywnego title, przy dole — nad elementem`, `kontrast: jasny ${cells.find((c) => c.theme === 'light').p.ratio}, ciemny ${cells.find((c) => c.theme === 'dark').p.ratio}`);
+    const descOk = cells.find((c) => c.name === '↻').p.desc === 'ion-tip';
+    ok(descOk, 'L: aria-describedby="ion-tip" przy pokazaniu (tekst ≠ nazwa dostępna)');
+    const hidden = await panel.evaluate(() => ({ hidden: document.getElementById('ion-tip').hidden, desc: document.getElementById('btn-nav-analyze').getAttribute('aria-describedby') }));
+    ok(hidden.hidden && !hidden.desc, 'L: kursor poza elementem — dymek znika, aria-describedby zdjęte', JSON.stringify(hidden));
+
+    // Klawiatura: Tab do „↻” → od razu; Esc chowa; fokus po kliknięciu — bez dymka.
+    await sw.evaluate(() => chrome.storage.local.get('ionseo_settings').then((r) => chrome.storage.local.set({ ionseo_settings: Object.assign({}, r.ionseo_settings, { theme: 'light' }) })));
+    await panel.setViewportSize({ width: 400, height: 760 });
+    await panel.evaluate(() => { window.scrollTo(0, 0); document.getElementById('btn-launcher').focus(); });
+    await panel.keyboard.press('Tab');
+    await panel.keyboard.press('Shift+Tab');
+    const k1 = await panel.evaluate(() => ({ active: document.activeElement.id }));
+    const kp = await panel.evaluate(tipProbe, `#${k1.active}`);
+    ok(k1.active === 'btn-launcher' && kp.visible && kp.inside && !kp.overlap, 'L: fokus z klawiatury (Tab / Shift+Tab) — podpowiedź od razu, w oknie', JSON.stringify({ k1, kp }));
+    await panel.keyboard.press('Escape');
+    const ke = await panel.evaluate(tipProbe, '#btn-launcher');
+    ok(!ke.visible && !ke.desc, 'L: Esc chowa podpowiedź przy fokusie', JSON.stringify(ke));
+    await panel.click('#btn-nav-palette');
+    await panel.waitForSelector('#launcher:not([hidden])', { timeout: 3000 }).catch(() => null);
+    const kc = await panel.evaluate(() => ({ open: window.IonPanel.launcherOpen(), tip: !document.getElementById('ion-tip').hidden, active: document.activeElement && document.activeElement.id }));
+    await panel.keyboard.press('Tab');
+    const kt = await panel.evaluate(() => ({ active: document.activeElement && (document.activeElement.id || document.activeElement.className), tip: !document.getElementById('ion-tip').hidden }));
+    await panel.keyboard.press('Escape');
+    const kx = await panel.evaluate(() => ({ open: window.IonPanel.launcherOpen(), tip: !document.getElementById('ion-tip').hidden }));
+    ok(kc.open && !kc.tip && kt.tip && !kx.open && !kx.tip, 'L: menu ☰ — po kliknięciu bez dymka, Tab → dymek, jedno Esc chowa dymek i zamyka menu', JSON.stringify({ kc, kt, kx }));
+
+    // Elementy dynamiczne: kafel menu, wiersz tabeli linków (delegacja) i leniwe renderowanie bez zmian.
+    await panel.click('#btn-launcher');
+    await panel.waitForSelector('#launcher .ion-tiles [data-tile="links"]', { timeout: 3000 });
+    await panel.hover('#launcher .ion-tiles:not(.compact) [data-tile="links"]');
+    await panel.waitForTimeout(650);
+    const tp = await panel.evaluate(tipProbe, '#launcher .ion-tiles:not(.compact) [data-tile="links"]');
+    ok(tp.visible && tp.inside && !tp.overlap && /Linki/.test(tp.text), 'L: kafel menu (tworzony dynamicznie) — podpowiedź w oknie, nad nakładką menu', JSON.stringify(tp));
+    await panel.keyboard.press('Escape');
+    // Koszt delegacji: 600 zdarzeń pointerover / focusin na wszystkich przyciskach panelu (bez renderowania widoków).
+    const cost = await panel.evaluate(() => {
+      const btns = [...document.querySelectorAll('button, [role="button"], a[href]')];
+      const t0 = performance.now();
+      for (let i = 0; i < 600; i++) {
+        const b = btns[i % btns.length];
+        b.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+        b.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget: document.body }));
+      }
+      const ms = performance.now() - t0;
+      window.IonSEO.Tooltip.state().hide();
+      return { ms: Math.round(ms * 10) / 10, n: btns.length };
+    });
+    ok(pending0 > 0 && !css0 && cost.ms < 150, `L: leniwe renderowanie bez zmian (po analizie oczekuje ${pending0} widoków), styl dymka dopiero przy pierwszym pokazaniu, 600 zdarzeń na ${cost.n} elementach — ${cost.ms} ms`);
+    await openView(panel, 'links');
+    await panel.waitForSelector('#links-table tbody tr', { timeout: 3000 });
+    await away(panel);
+    await panel.hover('#links-table tbody tr');
+    await panel.waitForTimeout(650);
+    const rp = await panel.evaluate(tipProbe, '#links-table tbody tr');
+    ok(rp.visible && rp.inside && !rp.overlap, 'L: wiersz tabeli linków (role=button / tr klikalny) — podpowiedź', JSON.stringify(rp));
+    await away(panel);
+    const count = await panel.evaluate(() => document.querySelectorAll('#ion-tip').length);
+    ok(count === 1, 'L: jeden element podpowiedzi w dokumencie');
+
+    // Ustawienia (480 px) i strona raportu.
+    const opts = await ctx.newPage();
+    trackErrors(errors, opts, 'options-l');
+    await opts.setViewportSize({ width: 480, height: 800 });
+    await opts.goto(`chrome-extension://${extId}/options/options.html`);
+    await opts.waitForSelector('#btn-add-domain', { timeout: 5000 });
+    await opts.hover('#btn-add-domain');
+    await opts.waitForTimeout(650);
+    const op = await opts.evaluate(tipProbe, '#btn-add-domain');
+    ok(op.visible && op.inside && !op.overlap && op.ratio >= 4.5 && /Poprosi Chrome/.test(op.text), 'L: Ustawienia — „Poproś o dostęp”: podpowiedź z informacją o zgodzie Chrome', JSON.stringify(op));
+    await opts.close();
+    await openView(panel, 'report');
+    const pagePromise = ctx.waitForEvent('page');
+    await panel.click('#btn-report-open');
+    const rpg = await pagePromise;
+    trackErrors(errors, rpg, 'report-l');
+    await rpg.setViewportSize({ width: 800, height: 700 });
+    await rpg.waitForFunction(() => window.IonReport && window.IonReport.data, null, { timeout: 8000 }).catch(() => null);
+    await rpg.hover('#btn-print');
+    await rpg.waitForTimeout(650);
+    const pr = await rpg.evaluate(tipProbe, '#btn-print');
+    const media = await rpg.evaluate(() => { const s = document.getElementById('ion-tip-css'); return !!s && /@media print/.test(s.textContent); });
+    ok(pr.visible && pr.inside && !pr.overlap && pr.ratio >= 4.5 && /Ctrl\+P/.test(pr.text) && media, 'L: strona raportu — „Drukuj”: podpowiedź (Ctrl+P), ukryta w wydruku', JSON.stringify(pr));
+    await rpg.close();
+
+    // Strona analizowana: nic nowego (strona nie może wykryć podpowiedzi wtyczki).
+    const pageSide = await target.evaluate(() => ({ tip: !!document.getElementById('ion-tip'), css: !!document.getElementById('ion-tip-css'), attr: document.querySelectorAll('[data-tip]').length }));
+    ok(!pageSide.tip && !pageSide.css && !pageSide.attr, 'L: analizowana strona bez elementów / stylów / atrybutów podpowiedzi', JSON.stringify(pageSide));
+    ok(foreign.length === 0, 'L: zero żądań poza wtyczką i serwerem testowym', foreign.slice(0, 3).join(' | '));
+    ok(errors.length === 0, 'L: brak błędów konsoli', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+  }
+}
+
+// ---------------- M: v1.6.0 — AEO i hreflang ----------------
+// Kopia z host_permissions 127.0.0.1 + localhost (druga „domena” wersji językowej) i
+// declarativeNetRequestWithHostAccess w `permissions` (headless nie zatwierdzi okna zgody —
+// prośba w geście sprawdzona w jsdom). Paczka wydawnicza bez zmian.
+function makeV16Copy() {
+  const dir = path.join(path.dirname(EXT), `${path.basename(EXT)}-v16`);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.cpSync(EXT, dir, { recursive: true });
+  const mf = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  mf.host_permissions = ['http://127.0.0.1/*', 'http://localhost/*'];
+  const moved = ['declarativeNetRequestWithHostAccess'];
+  mf.permissions = mf.permissions.concat(moved);
+  mf.optional_permissions = mf.optional_permissions.filter((p) => !moved.includes(p));
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(mf, null, 2));
+  return dir;
+}
+const M_PL = 'Buty do biegania to podstawa każdego treningu. W naszym sklepie znajdziesz modele, które są lekkie i wygodne, a także takie, które sprawdzą się na długich dystansach. Każdy but jest testowany przez biegaczy, więc możesz mieć pewność, że wybierasz dobrze. Jeśli nie wiesz, jaki rozmiar wybrać, skorzystaj z tabeli rozmiarów, która jest dostępna przy każdym produkcie.';
+const M_PAGE = (port) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Buty do biegania — sklep testowy v1.6.0</title>
+<meta name="description" content="Strona testowa v1.6.0: hreflang, język treści, sygnały cytowalności, rozbicie LCP i dokumentacja reguł w raporcie dla developera.">
+<meta property="og:locale" content="pl_PL"><meta name="robots" content="max-snippet:160">
+<link rel="canonical" href="http://127.0.0.1:${port}/m/en">
+<link rel="alternate" hreflang="pl" href="http://127.0.0.1:${port}/m/pl"><link rel="alternate" hreflang="en" href="http://127.0.0.1:${port}/m/en">
+<link rel="alternate" hreflang="de" href="http://localhost:${port}/m/de"><link rel="alternate" hreflang="x-default" href="http://127.0.0.1:${port}/m/pl">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Sklep Biegowy","url":"http://127.0.0.1:${port}/"},{"@type":"Article","headline":"Buty do biegania","datePublished":"2026-11-03","dateModified":"2026-12-01","author":{"@type":"Person","name":"Anna Kowalska"}}]}</script></head>
+<body style="margin:0;font-family:sans-serif"><header><nav><a href="/">Start</a> <a href="/kontakt">Kontakt</a></nav></header>
+<main><h1>Buty do biegania</h1><img src="/m/hero.png" loading="lazy" width="900" height="420" alt="Buty na bieżni" style="display:block;width:900px;height:420px">
+<p>${M_PL}</p><h2>Jak dobrać rozmiar?</h2><p>${M_PL}</p><h2>Parametry</h2><ul><li>Waga 240 g</li><li>Drop 8 mm</li></ul>
+<p>Autor: <span class="author">Anna Kowalska</span>, aktualizacja: <time datetime="2026-12-01">1 grudnia 2026</time></p></main></body></html>`;
+const M_VER = (port, lang, links) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>Wersja ${lang}</title>${links.map(([c, u]) => `<link rel="alternate" hreflang="${c}" href="${u}">`).join('')}</head><body><h1>${lang}</h1></body></html>`;
+// PNG 900×420 (szum) — duży element LCP z loading=lazy.
+function mPng() {
+  const w = 900; const h = 420;
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  // Szum (Chrome pomija w LCP obrazy o bardzo niskiej entropii, np. jednolity kolor).
+  let seed = 160;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed & 255; };
+  for (let y = 0; y < h; y++) { raw[y * (w * 3 + 1)] = 0; for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; raw[o] = rnd(); raw[o + 1] = rnd(); raw[o + 2] = rnd(); } }
+  const crc = (buf) => { let c = ~0; for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+function startV16Server() {
+  const log = [];
+  const png = mPng();
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const port = server.address().port;
+    log.push({ path: u.pathname, host: req.headers.host, ua: req.headers['user-agent'] || '', cookie: req.headers.cookie || '' });
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    const self = `http://127.0.0.1:${port}`;
+    if (u.pathname === '/m/en') return res.end(M_PAGE(port));
+    if (u.pathname === '/m/pl') return res.end(M_VER(port, 'pl', [['pl', `${self}/m/pl`], ['en', `${self}/m/en`], ['de', `http://localhost:${port}/m/de`]]));
+    if (u.pathname === '/m/de') return res.end(M_VER(port, 'fr', [['de', `http://localhost:${port}/m/de`]]));
+    if (u.pathname === '/m/hero.png') { res.setHeader('content-type', 'image/png'); return setTimeout(() => res.end(png), 250); }
+    if (u.pathname === '/robots.txt') { res.setHeader('content-type', 'text/plain'); return res.end(`User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: ChatGPT-User\nDisallow: /\n\nSitemap: ${self}/m/sitemap.xml\n`); }
+    if (u.pathname === '/llms.txt') { res.setHeader('content-type', 'text/plain; charset=utf-8'); return res.end('# Sklep testowy\n\n- [Buty](/m/pl)\n'); }
+    if (u.pathname === '/m/sitemap.xml') { res.setHeader('content-type', 'application/xml'); return res.end(`<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"><url><loc>${self}/m/en</loc><xhtml:link rel="alternate" hreflang="pl" href="${self}/m/pl"/><xhtml:link rel="alternate" hreflang="en" href="${self}/m/en"/></url><url><loc>${self}/m/pl</loc></url></urlset>`); }
+    res.statusCode = 404;
+    res.end('<p>404</p>');
+  }).listen(0);
+  return { server, log, port: () => server.address().port };
+}
+function mLayout() {
+  const vw = document.documentElement.clientWidth;
+  const over = [...document.querySelectorAll('#app-body *')].filter((el) => { if (!el.getClientRects().length || el.closest('.ion-table-wrap, pre, .ion-hidden, [hidden], details:not([open]) > :not(summary)')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.right > vw + 1; }).map((el) => `${el.tagName}.${el.className}`.slice(0, 60));
+  return { scroll: document.scrollingElement.scrollWidth > document.scrollingElement.clientWidth + 1, over: over.slice(0, 5) };
+}
+function mContrast(sel) {
+  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v[3] === undefined ? 1 : v[3] }; };
+  const lum = ({ r, g, b }) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const bgOf = (el) => { for (let n = el; n; n = n.parentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c && c.a > 0.5) return c; } return { r: 255, g: 255, b: 255 }; };
+  const out = [];
+  for (const el of document.querySelectorAll(sel)) { if (!el.getClientRects().length || !el.textContent.trim()) continue; out.push(Math.round(ratio(parse(getComputedStyle(el).color), bgOf(el)) * 100) / 100); }
+  return out;
+}
+
+async function partM() {
+  console.log('\n— M: v1.6.0 — AEO, hreflang, jedna tabela botów, LCP, dokumentacja reguł —');
+  const srv = startV16Server();
+  if (!srv.server.listening) await new Promise((r) => srv.server.once('listening', r));
+  const port = srv.port();
+  const dir = makeV16Copy();
+  const { ctx, sw, extId } = await launch(dir);
+  const errors = [];
+  const out = process.env.UX_OUT ? path.resolve(process.env.UX_OUT) : null;
+  const foreign = [];
+  ctx.on('request', (r) => { const u = r.url(); if (!/^(chrome-extension:|data:|blob:|about:)/.test(u) && !u.startsWith(`http://127.0.0.1:${port}/`) && !u.startsWith(`http://localhost:${port}/`)) foreign.push(u); });
+  try {
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1100, height: 900 });
+    await target.goto(`http://127.0.0.1:${port}/m/en`);
+    await target.waitForLoadState('load');
+    // Obraz z loading=lazy nie opóźnia „load” — czekamy na jego wyrenderowanie, zanim karta przestanie być widoczna (LCP).
+    await target.waitForFunction(() => { const i = document.querySelector('main img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 });
+    await target.waitForTimeout(300);
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, 'panel-m');
+    await panel.setViewportSize({ width: 400, height: 900 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 10000 });
+    const n0 = srv.log.length;
+    await openView(panel, 'indexing');
+    await panel.waitForSelector('#idx-geo-signals li[data-aeo]', { timeout: 5000 });
+    const g1 = await panel.evaluate(() => ({
+      sig: [...document.querySelectorAll('#idx-geo-signals li[data-aeo]')].map((li) => li.dataset.aeo),
+      src: [...document.querySelectorAll('#idx-geo-signals .ion-aeo-src')].map((x) => x.textContent).every((x) => /Źródło|Heurystyka/.test(x)),
+      req: document.getElementById('hreflang-requests-summary').textContent,
+      reqN: document.querySelectorAll('#hreflang-requests-list li').length,
+      i18n: document.getElementById('idx-i18n').textContent,
+    }));
+    ok(g1.sig.includes('aeo-snippet-limited') && g1.sig.includes('aeo-first-para-ok') && g1.sig.includes('aeo-questions') && g1.sig.includes('aeo-date-ok') && g1.sig.includes('aeo-author-ok') && g1.src && srv.log.length === n0, 'M: sygnały AEO z DOM Blinka bez żądań (max-snippet, akapit pod H1, pytania, data i autor widoczne), źródło przy każdym', JSON.stringify(g1.sig));
+    ok(g1.reqN === 2 && /inne domeny: 1/.test(g1.req) && /polski/.test(g1.i18n) && /pl_PL/.test(g1.i18n), 'M: hreflang — lista 2 żądań przed kliknięciem (1 inna domena); „Język strony”: lang en, treść po polsku, og:locale pl_PL', JSON.stringify({ req: g1.req, i18n: g1.i18n.slice(0, 160) }));
+    // HTTP → jedna tabela botów
+    await panel.click('#btn-idx-check');
+    await panel.waitForSelector('#idx-robots .ion-bot-sec', { timeout: 8000 });
+    const g2 = await panel.evaluate(() => ({
+      secs: [...document.querySelectorAll('#idx-robots .ion-bot-sec')].map((x) => x.dataset.sec),
+      rows: [...document.querySelectorAll('#idx-robots tbody tr')].map((r) => r.querySelector('td').textContent),
+      geoTables: document.querySelectorAll('#idx-geo table').length,
+      dec: document.querySelectorAll('#idx-geo .ion-geo-decisions li').length,
+      llms: document.getElementById('idx-geo').textContent.includes('Google Search ignoruje pliki llms.txt'),
+      rowH: (() => { const tr = document.querySelector('#idx-robots tbody tr'); return tr ? Math.round(tr.getBoundingClientRect().height) : 0; })(),
+      ws: (() => { const td = document.querySelector('#idx-robots td.ion-r-secondary'); return td ? getComputedStyle(td).whiteSpace : null; })(),
+    }));
+    ok(JSON.stringify(g2.secs) === '["search","ai-search","ai-user","ai-training"]' && g2.rows.includes('GPTBot') && g2.rows.includes('ChatGPT-User') && g2.geoTables === 0 && g2.dec === 3 && g2.llms, 'M: U-12 — jedna tabela botów w karcie robots.txt (4 grupy, wyjątki GPTBot / ChatGPT-User), w GEO trzy decyzje bez tabeli; llms.txt informacyjnie', JSON.stringify(g2));
+    ok(g2.rowH > 0 && g2.rowH <= 60 && g2.ws === 'nowrap', 'M: U-03 — wiersz bota dwuliniowy przy 400 px (≤ 60 px, linia 2 bez łamania słów)', JSON.stringify({ h: g2.rowH, ws: g2.ws }));
+    // Mapa witryny z xhtml:link
+    await panel.click('#btn-sitemap-check');
+    await panel.waitForFunction(() => window.IonPanel.state.analysis.hreflang.sitemap, null, { timeout: 8000 }).catch(() => null);
+    const sm = await panel.evaluate(() => { const h = window.IonPanel.state.analysis.hreflang; return { n: h.sitemap && h.sitemap.count, differs: h.findings.some((f) => f.id === 'hreflang-sitemap-differs') }; });
+    ok(sm.n === 2 && sm.differs, 'M: mapa witryny — 2 wersje (xhtml:link) przy wpisie strony, różnica względem 4 wpisów HTML', JSON.stringify(sm));
+    // Linki zwrotne → macierz (localhost = inna domena, w kopii z host_permissions)
+    const n1 = srv.log.length;
+    await panel.click('#btn-hreflang-check');
+    await panel.waitForSelector('#idx-hreflang-matrix table', { timeout: 8000 }).catch(() => null);
+    const mx = await panel.evaluate(() => ({ rows: document.querySelectorAll('#idx-hreflang-matrix tr').length, no: document.querySelectorAll('#idx-hreflang-matrix td.m-no').length, labels: [...document.querySelectorAll('#idx-hreflang-matrix td')].every((td) => td.getAttribute('aria-label')) }));
+    const sent = srv.log.slice(n1).map((x) => `${x.host.split(':')[0]}${x.path}`).sort();
+    ok(mx.rows === 4 && mx.no >= 2 && mx.labels && JSON.stringify(sent) === JSON.stringify(['127.0.0.1/m/pl', 'localhost/m/de']), 'M: macierz zwrotności 3 × 3 — tylko 2 żądania do wersji z listy (bez crawlowania), DE nie wskazuje PL / EN', JSON.stringify({ mx, sent }));
+    if (out) {
+      await panel.evaluate(() => document.getElementById('idx-hreflang-matrix').closest('.ion-card').scrollIntoView({ block: 'start' }));
+      await panel.screenshot({ path: path.join(out, 'hreflang-matrix.png') });
+    }
+    // „Pobierz jak GPTBot” z karty GEO (DNR w kopii testowej)
+    const n2 = srv.log.length;
+    await panel.click('#btn-geo-gptbot');
+    await panel.waitForFunction(() => document.getElementById('geo-bot-result').textContent.includes('GPTBot'), null, { timeout: 10000 }).catch(() => null);
+    const gb = await panel.evaluate(() => document.getElementById('geo-bot-result').textContent);
+    const bot = srv.log.slice(n2).filter((x) => x.path === '/m/en');
+    const rules = await panel.evaluate(() => chrome.declarativeNetRequest.getSessionRules().then((r) => r.length));
+    ok(/GPTBot: HTTP 200/.test(gb) && bot.length === 1 && /GPTBot/.test(bot[0].ua) && !bot[0].cookie && rules === 0, 'M: GEO „Pobierz jak GPTBot” — 1 żądanie z UA GPTBota bez cookies, wynik w karcie, reguła DNR zdjęta', JSON.stringify({ gb, ua: bot.map((x) => x.ua.slice(0, 60)), rules }));
+    await panel.click('#btn-geo-nojs');
+    await panel.waitForFunction(() => /bot bez JS: HTTP 200/.test(document.getElementById('geo-bot-result').textContent), null, { timeout: 10000 }).catch(() => null);
+    ok(/bot bez JS: HTTP 200/.test(await panel.evaluate(() => document.getElementById('geo-bot-result').textContent)), 'M: GEO „Co widzi bot bez JS” — wynik pod przyciskami');
+    if (out) {
+      await panel.evaluate(() => document.getElementById('idx-geo').closest('.ion-card').scrollIntoView({ block: 'start' }));
+      await panel.screenshot({ path: path.join(out, 'geo-aeo.png') });
+    }
+    // U-11: skoki do sekcji w jednym wierszu
+    const jm = await panel.evaluate(() => { const b = document.querySelector('#view-indexing > .ion-card-jumps'); return { menu: !!(b && b.querySelector('details.ion-card-jumps-menu')), h: b ? Math.round(b.getBoundingClientRect().height) : 0 }; });
+    ok(jm.menu && jm.h <= 34, 'M: U-11 — > 6 sekcji Indeksacji w jednym wierszu „Sekcje (N)” (≤ 34 px)', JSON.stringify(jm));
+    // F-05: wydajność
+    await openView(panel, 'perf');
+    await panel.waitForFunction(() => window.IonPanel.perfFor() && document.querySelectorAll('#perf-lcp-parts li').length === 4, null, { timeout: 10000 }).catch(() => null);
+    const pf = await panel.evaluate(() => {
+      const p = window.IonPanel.perfFor();
+      const l = p && p.analysis.metrics.LCP;
+      const parts = window.IonSEO.Perf.lcpParts(l);
+      return { n: document.querySelectorAll('#perf-lcp-parts li').length, sum: parts && Math.round(parts.sum), lcp: l && Math.round(l.value), el: l && l.el, find: p ? p.analysis.findings.map((f) => f.id) : [], ctx: !!document.querySelector('#view-perf .ion-perf-context'), first: document.querySelector('#perf-results > .ion-card a#perf-psi') !== null, rating: [...document.querySelectorAll('#perf-metrics .ion-cwv-rating .ion-badge')].map((b) => b.textContent).slice(0, 2), inp: document.getElementById('perf-inp-hint').textContent };
+    });
+    ok(pf.n === 4 && Math.abs(pf.sum - pf.lcp) <= 5 && pf.el && pf.el.loading === 'lazy' && pf.find.includes('perf-lcp-lazy'), 'M: F-05 — rozbicie LCP w Blinku (4 części, suma ±5 ms), obraz LCP z loading=lazy → ostrzeżenie', JSON.stringify(pf));
+    ok(pf.ctx && pf.first && pf.rating.every((r) => /w tej sesji/.test(r)) && /INP wymaga interakcji \(teraz: \d+\)|INP z \d+ interakcji/.test(pf.inp), 'M: F-05 — kontekst „Twoje urządzenie…”, PSI / CrUX na górze, ocena „w tej sesji”, INP z licznikiem', JSON.stringify({ rating: pf.rating, inp: pf.inp }));
+    if (out) await panel.screenshot({ path: path.join(out, 'perf-lcp.png') });
+    // Układ 280–480 px w obu motywach + kontrast nowych tekstów
+    const lay = [];
+    const ratios = [];
+    for (const theme of ['light', 'dark']) {
+      await sw.evaluate((th) => chrome.storage.local.get('ionseo_settings').then((r) => chrome.storage.local.set({ ionseo_settings: Object.assign({}, r.ionseo_settings, { theme: th }) })), theme);
+      await panel.waitForFunction((th) => document.documentElement.dataset.theme === th, theme, { timeout: 3000 });
+      for (const wdt of [280, 320, 400, 480]) {
+        await panel.setViewportSize({ width: wdt, height: 900 });
+        for (const v of ['indexing', 'perf', 'content', 'resources']) {
+          await openView(panel, v);
+          if (await panel.isVisible('#launcher:not([hidden])').catch(() => false)) await panel.keyboard.press('Escape');
+          await panel.waitForTimeout(120);
+          const r = await panel.evaluate(mLayout);
+          if (r.scroll || r.over.length) lay.push({ theme, wdt, v, r });
+        }
+        await openView(panel, 'indexing');
+        if (await panel.isVisible('#launcher:not([hidden])').catch(() => false)) await panel.keyboard.press('Escape');
+        ratios.push(...(await panel.evaluate(mContrast, '#idx-geo-signals li > span:not(.ion-aeo-icon), #idx-geo .ion-geo-decisions li, .ion-bot-sec, #idx-i18n dd, #idx-hreflang-matrix td, #idx-hreflang-matrix th')));
+        await openView(panel, 'perf');
+        ratios.push(...(await panel.evaluate(mContrast, '.ion-perf-context, .ion-lcp-legend li, #perf-inp-hint p')));
+      }
+    }
+    ok(lay.length === 0, 'M: 4 widoki × 280 / 320 / 400 / 480 px × jasny / ciemny — bez poziomego przewijania panelu', JSON.stringify(lay.slice(0, 3)));
+    const minR = Math.min(...ratios);
+    ok(ratios.length > 100 && minR >= 4.5, `M: kontrast nowych tekstów (${ratios.length} pomiarów) ≥ 4,5:1 — min ${minR}`);
+    await sw.evaluate(() => chrome.storage.local.get('ionseo_settings').then((r) => chrome.storage.local.set({ ionseo_settings: Object.assign({}, r.ionseo_settings, { theme: 'light' }) })));
+    await panel.setViewportSize({ width: 400, height: 900 });
+    // Raport dla developera: dokumentacja reguł
+    await openView(panel, 'report');
+    await panel.selectOption('#report-template', 'dev');
+    const pagePromise = ctx.waitForEvent('page');
+    await panel.click('#btn-report-open');
+    const rpg = await pagePromise;
+    trackErrors(errors, rpg, 'report-m');
+    await rpg.waitForFunction(() => window.IonReport && window.IonReport.data, null, { timeout: 8000 }).catch(() => null);
+    const rp = await rpg.evaluate(() => { const a = [...document.querySelectorAll('ol.rec .docs a')]; return { n: a.length, ok: a.every((x) => x.target === '_blank' && x.rel === 'noopener noreferrer' && x.href.startsWith('https://')), note: [...document.querySelectorAll('p.note')].some((p) => p.textContent.includes('2026-12-22')), scripts: document.querySelectorAll('.ion-report script').length }; });
+    ok(rp.n > 0 && rp.ok && rp.note && rp.scripts === 0, `M: raport dla developera — ${rp.n} linków dokumentacji przy regułach (nowa karta, noreferrer), data listy`, JSON.stringify(rp));
+    if (out) await rpg.screenshot({ path: path.join(out, 'report-docs.png'), fullPage: false });
+    await rpg.close();
+    ok(foreign.length === 0, 'M: zero żądań poza wtyczką i serwerem testowym (linki dokumentacji nie są pobierane)', foreign.slice(0, 3).join(' | '));
+    ok(errors.length === 0, 'M: brak błędów konsoli', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+    srv.server.close();
+  }
+}
+
 (async () => {
   const server = startServer();
   const port = server.address().port;
@@ -2049,6 +3090,12 @@ async function partG() {
     else if (process.env.ONLY === 'e') await partE();
     else if (process.env.ONLY === 'f') await partF();
     else if (process.env.ONLY === 'g') await partG();
+    else if (process.env.ONLY === 'h') await partH(port);
+    else if (process.env.ONLY === 'i') await partI(port);
+    else if (process.env.ONLY === 'j') await partJ(port);
+    else if (process.env.ONLY === 'k') await partK(port);
+    else if (process.env.ONLY === 'l') await partL(port);
+    else if (process.env.ONLY === 'm') await partM();
     else {
       if (process.env.ONLY !== 'c') {
         await partA(port);
@@ -2060,6 +3107,12 @@ async function partG() {
       await partE();
       await partF();
       await partG();
+      await partH(port);
+      await partI(port);
+      await partJ(port);
+      await partK(port);
+      await partL(port);
+      await partM();
     }
   } catch (e) {
     ok(false, 'wyjątek skryptu weryfikacji', e.stack);

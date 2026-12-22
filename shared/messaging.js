@@ -23,6 +23,7 @@
     GET_SELECTION: 'ionseo/get-selection',
     // Analiza strony (content/pageScan.js) i nakładka (content/highlighter.js)
     SCAN_PAGE: 'ionseo/scan-page',
+    PAGE_CHANGED: 'ionseo/page-changed', // v1.4.1 (F-03): content → panel {scannedAt, fields} — strona zmieniła się po analizie
     SCAN_BACKGROUNDS: 'ionseo/scan-backgrounds', // CSS background-image na żądanie (F-IMG-03)
     HIGHLIGHT: 'ionseo/highlight',
     CLEAR_HIGHLIGHT: 'ionseo/clear-highlight',

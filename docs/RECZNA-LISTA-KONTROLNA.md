@@ -1,4 +1,4 @@
-# Ion SEO 1.3.0 — ręczna lista kontrolna w Chrome stabilnym
+# Ion SEO 1.6.0 — ręczna lista kontrolna w Chrome stabilnym
 
 Konsolidacja wszystkich punktów „niezweryfikowane w prawdziwym Chrome” z O-3 (DECYZJE.md), raportów sprintów (ROADMAP.md, v0.1.0–v0.6.0) i 03-PLAN §7.4. Tych kroków **nie da się wykonać automatycznie**: headless Chromium nie klika ikony na pasku, nie pokazuje natywnego okna zgody ani menu PPM, nie renderuje panelu bocznego, a Chrome stabilny (137+) ignoruje `--load-extension`. Wszystko inne jest sprawdzane przez `npm test` (jsdom) i `scripts/verify-chromium.js` (Chromium: 200/200 dla v1.0.0, 273/273 dla v1.2.0).
 
@@ -10,7 +10,7 @@ Konsolidacja wszystkich punktów „niezweryfikowane w prawdziwym Chrome” z O-
 | # | Krok | Oczekiwany wynik | Wynik |
 |---|---|---|---|
 | 0.1 | Zanotuj wersję Chrome stabilnego (`chrome://version`) i system | — | |
-| 0.2 | `./scripts/build-zip.sh`, rozpakuj `dist/ion-seo-v1.3.0.zip` do pustego katalogu; `chrome://extensions` → Tryb dewelopera → Załaduj rozpakowane | Wtyczka „Ion SEO” 1.3.0 bez błędów; ikona widoczna (przypnij ją) | |
+| 0.2 | `./scripts/build-zip.sh`, rozpakuj `dist/ion-seo-v1.6.0.zip` do pustego katalogu; `chrome://extensions` → Tryb dewelopera → Załaduj rozpakowane | Wtyczka „Ion SEO” 1.6.0 bez błędów; ikona widoczna (przypnij ją) | |
 | 0.3 | Na karcie wtyczki w `chrome://extensions` sprawdź nazwę i opis przy języku UI Chrome PL, potem EN (Ustawienia → Języki → język Chrome, restart) | PL: opis „Analiza SEO strony w panelu bocznym…”; EN: „SEO analysis of the page in a side panel…” (`_locales`, D-95) | |
 | 0.4 | Szczegóły wtyczki → Uprawnienia | Tylko: odczyt i zmiana danych na stronach po kliknięciu… / pobieranie / menu; **brak** dostępu do wszystkich stron | |
 
@@ -167,6 +167,92 @@ Każdą pozycję sprawdź **dwa razy**: z otwartym panelem i z zamkniętym panel
 | 6e.10 | Ustawienia → eksperyment T3 włączony → mapa AJAX „Przeładuj z nagrywaniem” na realnym SPA (React z MessageChannel) | Strona działa bez błędów konsoli; podsumowanie „Eksperyment T3: … podniósł pewność N przypisań” (może być 0 — kontekst gubi się na Promise) | |
 | 6e.11 | Wydajność → „Otwórz w CrUX Vis” | Nowa karta CrUX Vis z originem strony | |
 | 6e.12 | Windows → Kontrast (forced-colors) | Przyciski, fokus i wiersze z ostrzeżeniem czytelne w kolorach systemowych | |
+
+## 6f. Nowe w v1.4.1 — poprawki z przeglądu (status nawigacji, pokrycie audytu, zmiany po analizie, wąski panel, paleta, dane referencyjne) (B)
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6f.1 | Realna strona 404 i 410 (np. literówka w adresie sklepu) → klik ikony, **bez** „Sprawdź HTTP” | Przegląd: „Status HTTP: 404 (status nawigacji…)”, werdykt „nieindeksowalna — wstępnie…”, brak „soft 404 przy statusie 200”; w DevTools → Network żadnych żądań wtyczki | |
+| 6f.2 | Ta sama strona otwarta przez „Wstecz” (bfcache) | Status „nie pobrano” zamiast błędnego 200; po „Sprawdź HTTP” — 404 | |
+| 6f.3 | SPA (np. sklep na Next.js) → przejście na inną podstronę bez przeładowania → „Analizuj” | Status nawigacji nie jest przypisany nowemu adresowi (wiersz „nie pobrano”) | |
+| 6f.4 | Strona, która podmienia `<title>` przez JS kilka sekund po załadowaniu (np. czat, licznik koszyka w tytule) — otwórz panel od razu po załadowaniu | Po zmianie: żółty pasek „Strona zmieniła się po analizie: title” + „Analizuj ponownie”; po kliknięciu pasek znika; na zwykłych stronach (karuzele, reklamy) pasek się **nie** pojawia | |
+| 6f.5 | Otwórz panel w ciągu 1 s od załadowania realnej strony CSR | Status analizy może zawierać „poczekała N ms”; czas do wyniku akceptowalny (≤ ~3 s) | |
+| 6f.6 | Audyt → zapisz migawkę → „Sprawdź HTTP”, „Analizuj SSR vs CSR” → porównaj z migawką | Wiersz „Wynik audytu na N wspólnych regułach: X → X” (bez zmian na stronie) i ostrzeżenie o innym zakresie danych; stara migawka z 1.4.0 → „zakres nieznany” | |
+| 6f.7 | Prawdziwy panel boczny przeciągnięty do minimalnej szerokości (~320 px): Linki, Cache, Schema (strona z grafem `@id`), Treść, Zasoby | Bez poziomego przewijania panelu; graf i tabele przewijają się wewnątrz kart; okruszek pokazuje pełną nazwę widoku; w tabelach słowa nie są dzielone w środku | |
+| 6f.8 | Linki na realnym sklepie (menu + stopka) | Domyślnie tylko grupy z flagą; zdanie „Ukryto N typowych powtórzeń” i „Pokaż wszystkie grupy” | |
+| 6f.9 | Ctrl+K: „canonical”, „lcp”, „nofollow”, „eksport”, „migawka”, „ustawienia”, „słowa kluczowe” | Każde zapytanie ma wynik; „canonical” w sekcji „Karty” przewija do karty Canonical; „ustawienia” otwiera stronę Ustawień | |
+| 6f.10 | Indeksacja → „Sprawdź HTTP” → karta GEO; klik w nazwę bota | Zdanie podsumowania nad tabelą; data „stan na 2026-12-22”; link otwiera dokumentację dostawcy w nowej karcie (sprawdź, czy adresy nadal działają — Bingbot i Bytespider oznaczone „nie potwierdzono”) | |
+| 6f.11 | Strona z `FAQPage` w JSON-LD → Schema | Karta FAQ z odznaką „wycofany” i informacją o 7 maja 2026; brak makiety FAQ „jak może wyglądać w Google”; Rich Results Test na tej stronie nie pokazuje FAQ | |
+| 6f.12 | Raport do druku dla strony z niepełnymi danymi | Zamiast wierszy „Brak danych — otwórz zakładkę…” jedno zdanie „Nie sprawdzono: …”; obok wyniku pokrycie | |
+
+## 6g. Nowe w v1.4.2 — branding ion301 (logo, paleta) (B)
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6g.1 | Prawdziwy panel boczny przeciągnięty do minimalnej szerokości, motyw jasny i ciemny Chrome (Ustawienia Ion SEO → Motyw: auto) | W nagłówku logo ion301 (biało-zielone na ciemnej zieleni), kreska i „Ion SEO” w całości; ⚙ i ⤢ widoczne; zielona linia pod nagłówkiem | |
+| 6g.2 | DevTools panelu → Network, odśwież panel i Ustawienia | Logo ładowane wyłącznie z `chrome-extension://…/assets/brand/`; żadnych żądań do ion301.com ani CDN | |
+| 6g.3 | Stopka panelu i Ustawienia → „Polecane” | Logo na ciemnej „tabliczce”; linki stopki bez zmian; w ciemnym motywie tabliczka słabo odcina się od karty, ale znak czytelny (do oceny właściciela) | |
+| 6g.4 | Raport do druku → podgląd wydruku Chrome, **bez** zaznaczonej opcji „Grafika tła” | Logo z ciemnym tłem drukuje się (tło jest częścią SVG, nie tłem CSS); nagłówek i wynik w zieleni; kolory OK / ostrzeżenie / błąd jak wcześniej | |
+| 6g.5 | Pasek Chrome (jasny i ciemny motyw przeglądarki) obok IonScrape | Ikona Ion SEO bez zmian (koło indygo / fiolet z pomarańczowym słupkiem) — łatwo odróżnić od zielonego kwadratu IonScrape (D-100) | |
+| 6g.6 | Nakładka na stronie: picker (Alt+Shift+E), „Pokaż na stronie”, obrysy landmarków — na jasnej i ciemnej stronie | Ramka i etykieta w ciemnej zieleni marki #0d4a24, czytelne; zieleń klasy SSR / H4 w nakładce odróżnialna od koloru marki | |
+| 6g.7 | Czytnik ekranu w nagłówku | Odczyt „ion301, grafika” i nagłówek „Ion SEO” | |
+
+## 6h. Nowe w v1.4.3 — konfigurowalny Przegląd (B)
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6h.1 | Profil z danymi z 1.4.2 (aktualizacja wtyczki, bez zmian w ustawieniach) → otwórz panel na dowolnej stronie | Przegląd wygląda jak w 1.4.2 (te same karty i wiersze w tej samej kolejności); jedyna nowość: przycisk „✎ Dostosuj” w karcie „Przegląd strony” (od 1.5.0 karta „Problemy” domyślnie ukryta — D-178) | |
+| 6h.2 | Prawdziwy panel boczny w minimalnej szerokości → „✎ Dostosuj” → przeciągnij ⠿ „Raport i eksport” na górę listy myszą i touchpadem | Znacznik miejsca wstawienia (linia), po upuszczeniu karta Raport na górze Przeglądu; brak poziomego przewijania | |
+| 6h.3 | Tylko klawiatura: Tab do „Dostosuj”, Enter, Tab do przełącznika, Spacja, Tab do ↑, Enter kilka razy, Alt+↓ na przełączniku, Escape | Każda zmiana od razu w Przeglądzie; fokus nie ginie (na górze z ↑ przechodzi na ↓); Escape zamyka i wraca na „Dostosuj” | |
+| 6h.4 | Czytnik ekranu (NVDA + Chrome albo VoiceOver) przy krokach 6h.3 | Odczyt nazw przycisków („Przesuń wyżej: Meta”) i komunikatów („„Meta” — pozycja 2 z 13.”, „… ukryta w Przeglądzie.”) | |
+| 6h.5 | Zestawy Minimalny / Audytor SEO / Developer / Content, potem „Przywróć domyślne”; zamknij i otwórz panel ponownie | Zestaw zachowany po ponownym otwarciu; po resecie układ jak w 6h.1 | |
+| 6h.6 | Otwarte jednocześnie: panel i Ustawienia → Przegląd; zmień zestaw w Ustawieniach | Panel odświeża Przegląd bez przeładowania; odwrotnie (zmiana w panelu) — lista w Ustawieniach też | |
+| 6h.7 | Ustawienia → Moduły: wyłącz „Audyt i raporty”, potem „SSR vs CSR” | Z Przeglądu znikają wynik audytu, „Do poprawy” i wiersz SSR vs CSR; w edytorze uwaga „moduł wyłączony”, przełącznik nieaktywny; po włączeniu modułów karty wracają | |
+| 6h.8 | Ukryj „Indeksowalność i HTTP”, wejdź na stronę z `noindex` (albo 404) | Nad kartami żółty pasek „Uwaga — Googlebot: nieindeksowalna …” z „Pokaż kartę”; na stronie indeksowalnej paska brak | |
+| 6h.9 | Włącz „Core Web Vitals” w Dostosuj, sprawdź DevTools panelu → Network / Sources strony | Wiersz „nie zmierzono” bez wstrzykiwania web-vitals; po otwarciu Wydajności wiersz pokazuje LCP / CLS / INP | |
+| 6h.10 | Motyw ciemny Chrome, panel 280 / 480 px, edytor otwarty | Tekst czytelny, przyciski ↑ ↓ ≥ 24 px, nic nie wychodzi poza panel | |
+
+
+## 6i. Nowe w v1.5.0 — raport i porównanie (B)
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6i.1 | Ustawienia → Raport: nazwa wykonawcy + logo PNG; widok Raport: „Dla klienta”, klient, komentarz → „Otwórz raport do druku / PDF” → Drukuj → Zapisz jako PDF (A4) | 1–2 strony A4: „Raport SEO: host”, logo i „Przygotował(a)”, „Dla”, komentarz, wynik z pokryciem, ≤ 8 zaleceń w grupach priorytetu z „Dlaczego to ważne” / „Co zrobić”, „Nie sprawdzono”; brak słów „kliknij”, „zakładka”, „brak danych”; logo ostre w PDF | |
+| 6i.2 | Nowa domena po kliknięciu ikony (grant `activeTab`, bez stałej zgody) → Audyt → rozwiń „Żądania przy pełnym audycie” → „▶ Pełny audyt”; DevTools strony → Network | Lista żądań widoczna PRZED kliknięciem; po kliknięciu tylko żądania z listy, wszystkie do domeny karty; kroki HTTP, SSR vs CSR, wydajność, zasoby mają dane; drugi klik nie wysyła nic | |
+| 6i.3 | Wolna strona (throttling „Slow 3G” w DevTools strony) → „Sprawdź HTTP” i SSR vs CSR | Po 1 s licznik „⏱ N s”, po 3 s „Anuluj”; po „Anuluj” komunikat „Anulowano — nic nie zmieniono.”, panel działa dalej | |
+| 6i.4 | Obrazy → „Podświetl: tekst alt na obrazach” na stronie z galerią | Każdy obraz ma etykietę „alt: …”, brak alt — czerwona „brak alt”, alt="" — szara; legenda z liczbami; ✕ w legendzie zamyka | |
+| 6i.5 | **Obserwacja do U-15 (D-182)**: kilka razy przejdź na nową domenę z otwartym panelem; raz kliknij ikonę, raz naciśnij Alt+Shift+S | Zanotuj: jak często panel pokazuje ekran braku dostępu, czy Alt+Shift+S nadaje dostęp tak jak klik ikony (wynik decyduje o wdrożeniu U-15) | |
+| 6i.6 | Ustawienia → Dane lokalne → „Eksportuj ustawienia”, w drugim profilu Chrome „Importuj z pliku” | Ustawienia, układ Przeglądu, reguły i wykonawca przeniesione; zgody na domeny NIE (trzeba nadać); tryb zaawansowany wyłączony; w pliku brak wartości ciasteczek i adresów stron | |
+| 6i.7 | Raport → zapisz migawkę, zmień title na stronie (np. w CMS), „Analizuj”, „Porównanie”: A = migawka, B = bieżąca analiza; potem migawka innej domeny jako A | Przed / po: title słowo po słowie (− / +), wynik na wspólnych regułach, poprawione / pogorszone reguły; dwa adresy: tabela wszystkich pól; eksport .md / .xlsx / .html otwiera się w Excelu PL i przeglądarce | |
+| 6i.8 | Motyw ciemny, panel 280 / 480 px: Raport (formularz, porównanie), Audyt (pełny audyt), Do poprawy z filtrem | Tekst czytelny, nic nie wychodzi poza panel, przyciski ≥ 24 px | |
+
+## 6j. Nowe w v1.5.1 — podpowiedzi (tooltipy) (B)
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6j.1 | Panel boczny w prawdziwym Chrome, zwężony do minimum (~280 px), potem rozciągnięty do ~480 px: najedź myszą na ☰, ↻, ⌕, ⚙, ⤢ i na przycisk przy dolnej krawędzi okna | Po ~0,5 s dymek pod elementem (przy dole — nad nim), w całości w panelu, nie zasłania elementu; brak drugiej, natywnej podpowiedzi Chrome | |
+| 6j.2 | Tab po przyciskach paska nawigacji i widoku Przegląd; na jednym z nich Esc | Dymek od razu przy fokusie z klawiatury; Esc go chowa (fokus zostaje); klik myszą nie pokazuje dymka | |
+| 6j.3 | ☰ Narzędzia → Tab do ✕ → Esc | Jedno Esc chowa dymek i zamyka menu; po powrocie fokusu na ☰ dymek się NIE pokazuje | |
+| 6j.4 | Czytnik ekranu (NVDA + Chrome albo VoiceOver): Tab na ↻, na „Sprawdź HTTP i robots.txt” i na przełącznik zwijania karty | Nazwa przycisku, potem opis z podpowiedzi — każdy tekst przeczytany raz; przy zwijaniu karty (podpowiedź = nazwa) bez opisu; w trybie przeglądania dymek nie jest czytany jako treść | |
+| 6j.5 | Ekran dotykowy (laptop 2 w 1 albo emulacja w DevTools z prawdziwym dotykiem): dotknij kilku przycisków | Akcje działają od pierwszego dotknięcia, bez dymków | |
+| 6j.6 | Motyw ciemny i jasny; Windows: tryb wysokiego kontrastu (forced colors) | Dymek czytelny (ciemny na jasnym motywie, jasny na ciemnym); w wysokim kontraście ma ramkę i kolory systemu | |
+| 6j.7 | Pełna karta ⤢, Ustawienia (przyciski, „Usuń dostęp” przy domenie, ↑ ↓ w edytorze Przeglądu) i strona raportu („Drukuj”) → podgląd wydruku | Dymki działają tak samo; w podglądzie wydruku / PDF dymka nie ma | |
+| 6j.8 | Język EN w Ustawieniach → wróć do panelu, najedź na kilka przycisków | Podpowiedzi po angielsku bez przeładowania panelu | |
+| 6j.9 | Strona analizowana z otwartym panelem: DevTools strony → Elements, wyszukaj `ion-tip` / `data-tip` | Brak — podpowiedzi istnieją tylko na stronach wtyczki | |
+
+## 6k. Nowe w v1.6.0 — AEO i hreflang (B)
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6k.1 | Realny serwis wielojęzyczny (≥ 3 wersje, część w innej domenie): Indeksacja → Hreflang → rozwiń „Żądania przy „Sprawdź linki zwrotne”” → „Sprawdź linki zwrotne” → zgoda na inne domeny → macierz; potem „Sprawdź sitemapę” na serwisie z `xhtml:link` w dużej mapie (≥ 10 tys. adresów) | Lista żądań zgodna z tym, co poszło (DevTools → Network panelu); jedno okno zgody; macierz N × N bez żądań do adresów spoza listy; mapa witryny bez zawieszenia panelu, liczba wersji przy wpisie strony | |
+| 6k.2 | Karta „Gotowość na boty AI” na artykule blogowym i na stronie produktu | Trzy decyzje z nazwami zablokowanych botów; sygnały z poziomem i źródłem; brak liczby / oceny; tekst nie sugeruje czynników rankingowych | |
+| 6k.3 | „Pobierz jak GPTBot” bez wcześniej przyznanego `declarativeNetRequest` | Okno zgody Chrome w geście; po zgodzie (ewentualnie po restarcie wtyczki — komunikat jak w SSR vs CSR) wynik pod przyciskami; serwer widzi UA GPTBota, nawigacja karty — zwykły UA | |
+| 6k.4 | Prawdziwy panel boczny 280–480 px: Treść (n-gramy, encje), Zasoby (typy, domeny, budżety), Indeksacja (boty, hreflang), Prywatność → test zgód | Wiersze dwuliniowe bez łamania słów; klik wiersza rozwija szczegóły; ▸ przy botach rozwija bez otwierania linku | |
+| 6k.5 | Rich Results Test na realnym produkcie z ofertą i na wydarzeniu: porównaj z kartą wyników rozszerzonych | Brak błędów, których RRT nie zgłasza; Event online (bez adresu) — błąd jak w RRT („wydarzenia muszą mieć fizyczną lokalizację”) | |
+| 6k.6 | Raport dla developera (druk / PDF i .html) → kliknij 3 linki „Dokumentacja” | Otwierają się w nowej karcie; strony istnieją; raport dla klienta bez linków | |
+| 6k.7 | Wydajność na stronie z dużym obrazem hero (`loading="lazy"`) i na stronie z tłem CSS | Pasek 4 części LCP; ostrzeżenie o lazy z „Pokaż element LCP”; wskazówka o tle CSS; po 2–3 kliknięciach na stronie licznik INP rośnie | |
+| 6k.8 | Pierwsze uruchomienie (nowy profil): bramka → „Jak zacząć” → „Tylko SEO on-page” → menu ☰ → „Pokaż wszystkie narzędzia” | Zestaw zmienia się od razu, Ustawienia → Moduły pokazują ten sam stan; „Pokaż wszystkie” przywraca wszystkie kafle | |
+| 6k.9 | Indeksacja przy 400 px: „Sekcje (N) ▾” → wybierz „Hreflang” | Lista się zamyka, widok przewija do karty, fokus na jej przełączniku | |
 
 ## 7. Trafność i odporność na realnych stronach (J)
 

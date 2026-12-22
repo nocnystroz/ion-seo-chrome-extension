@@ -8,6 +8,8 @@
  * Dane strony renderowane wyłącznie przez textContent.
  */
 (function () {
+  // v1.4.1 (U-14): frazy z samych liczb (numery z menu, paginacji, cen) pomijane w n-gramach.
+  const NUMERIC_RE = /^[\d\s.,:;/%+\-–]+$/;
   const P = window.IonPanel;
   const IonSEO = window.IonSEO;
   const { els, t, state, MSG } = P;
@@ -37,6 +39,7 @@
     const seg = P.el('div', 'ion-seg');
     const nButtons = [1, 2, 3, 4].map((n) => {
       const b = P.el('button', 'ion-btn secondary ion-btn-small', t('ngramN', n));
+      P.tip(b, 'tipNgramN', n);
       b.type = 'button';
       b.dataset.n = String(n);
       b.addEventListener('click', () => {
@@ -86,9 +89,12 @@
     container.append(controls, count, tableBox);
 
     const mark = (v) => (v ? '✓' : '');
+    // v1.6.0 (U-03): w wąskim panelu wiersz dwuliniowy — fraza (bez łamania słów) i liczba, pod spodem gęstość i obecność.
+    const where = (r) => [r.title ? 'title' : '', r.description ? 'description' : '', r.h1 ? 'H1' : '', r.h2 ? 'H2' : ''].filter(Boolean).join(', ');
     const columns = [
-      { labelKey: 'colPhrase', value: (r) => r.phrase, cls: 'ion-col-text' },
-      { labelKey: 'colCount', value: (r) => r.count },
+      { labelKey: 'colPhrase', value: (r) => r.phrase, cls: 'ion-col-text', role: 'primary' },
+      { labelKey: 'colCount', value: (r) => r.count, role: 'badge' },
+      { labelKey: 'colNgramLine', value: (r) => [`${r.density}%`, where(r) ? t('ngramIn', where(r)) : ''].filter(Boolean).join(' · '), role: 'secondary', listOnly: true },
       { labelKey: 'colDensity', value: (r) => `${r.density}%` },
       { labelKey: 'colInTitle', value: (r) => mark(r.title) },
       { labelKey: 'colInDescription', value: (r) => mark(r.description) },
@@ -97,7 +103,7 @@
       { labelKey: 'colVariants', value: (r) => (r.variants && r.variantCount > 1 ? r.variants.slice(0, 6).map((v) => `${v.phrase} ×${v.count}`).join(' · ') + (r.variantCount > 6 ? ' …' : '') : ''), cls: 'ion-col-text' },
     ];
     const phrasesOf = (r) => (r.variants ? r.variants.map((v) => v.phrase) : [r.phrase]);
-    const table = P.createTable({ container: tableBox, columns, rowId: (r) => `phrase:${r.key || r.phrase}`, onRowClick: onPhraseClick ? (r) => onPhraseClick(r.phrase, phrasesOf(r)) : null, pageSize: 50 });
+    const table = P.createTable({ container: tableBox, columns, rowId: (r) => `phrase:${r.key || r.phrase}`, onRowClick: onPhraseClick ? (r) => onPhraseClick(r.phrase, phrasesOf(r)) : null, pageSize: 30 });
     let data = null;
     let result = null;
     let stemFields = null;
@@ -118,7 +124,7 @@
       const list = grouped ? result.groups[n] : result.grams[n];
       const match = (g) => !q || (grouped ? g.variants.some((v) => v.phrase.includes(q)) : g.phrase.includes(q));
       const where = (g) => (grouped ? (stemFields ? IonSEO.Ngrams.presence(stemFields, g.key) : {}) : data.fields ? IonSEO.Ngrams.presence(data.fields, g.phrase) : {});
-      return list.filter((g) => g.count >= ui.minCount && match(g)).map((g) => Object.assign({}, g, where(g)));
+      return list.filter((g) => g.count >= ui.minCount && !NUMERIC_RE.test(g.phrase) && match(g)).map((g) => Object.assign({}, g, where(g)));
     }
 
     function render() {
@@ -458,7 +464,9 @@
     entTable = P.createTable({
       container: els.entTable,
       columns: [
-        { labelKey: 'colEntity', value: (e) => e.name, cls: 'ion-col-text' },
+        { labelKey: 'colEntity', value: (e) => e.name, cls: 'ion-col-text', role: 'primary' },
+        { labelKey: 'colCount', value: (e) => e.count || '', role: 'badge', listOnly: true },
+        { labelKey: 'colEntLine', value: (e) => [e.types.join(', '), e.sources.map((x) => t(SRC_KEYS[x])).join(', ')].filter(Boolean).join(' · '), role: 'secondary', listOnly: true },
         { labelKey: 'colEntSources', value: (e) => e.sources.map((x) => t(SRC_KEYS[x])).join(', ') },
         { labelKey: 'colEntType', value: (e) => e.types.join(', ') },
         { labelKey: 'colCount', value: (e) => e.count || '' },

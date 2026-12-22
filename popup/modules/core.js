@@ -303,6 +303,23 @@
     const hreflang = S.Hreflang.analyze({ pageUrl: scan.url, html: meta.hreflang, header: http && http.headers ? http.headers.hreflang : [], canonical: canonical.effective });
     const ret = P.hreflangReturnFor(scan);
     if (ret && ret.findings) hreflang.findings = hreflang.findings.concat(ret.findings);
+    // v1.6.0 (F-09 a, b, c, f): języki strony (html lang / Content-Language / og:locale / treść) i hreflang w mapie witryny.
+    const metaOf = (pred) => ((scan.metas || []).find(pred) || {}).content || null;
+    const hdrLang = http && http.headers ? ((http.headers.list || []).find((x) => x.name === 'content-language') || {}).value || null : null;
+    const i18n = S.Hreflang.i18n({
+      pageLang: scan.lang,
+      contentLanguage: hdrLang || metaOf((m) => String(m.httpEquiv || '').toLowerCase() === 'content-language'),
+      ogLocale: metaOf((m) => String(m.property || '').toLowerCase() === 'og:locale'),
+      selfCode: hreflang.selfCode,
+      sample: scan.aeo ? scan.aeo.sample : '',
+    });
+    hreflang.findings = hreflang.findings.concat(i18n.findings.filter((f) => f.id === 'hreflang-self-lang'));
+    i18n.findings = i18n.findings.filter((f) => f.id !== 'hreflang-self-lang');
+    const sm = P.sitemapFor ? P.sitemapFor(scan) : null;
+    if (sm && sm.found && sm.found.entry && sm.found.entry.alternates) {
+      hreflang.sitemap = S.Hreflang.sitemapCompare({ alternates: sm.found.entry.alternates, entries: hreflang.entries });
+      hreflang.findings = hreflang.findings.concat(hreflang.sitemap.findings);
+    }
     return {
       scan,
       meta,
@@ -313,6 +330,7 @@
       schema,
       rich: S.RichResults.validate(schema, S.SchemaVocab || null, { visible: P.richVisible ? P.richVisible(scan) : null }),
       hreflang,
+      i18n,
       a11y: S.A11y.analyze(P.state.a11yFacts, { images, headings }),
       canonical,
       indexing: S.Indexability.evaluate({ scan, meta, http, canonical }),
@@ -385,6 +403,7 @@
         return null;
       }
       st.scan = res.scan;
+      if (P.showChangedBar) P.showChangedBar(null);
       st.text = null; // id bloków tekstu należały do poprzedniego skanu
       // v0.5.0: lokalne odczyty DOM po skanie (dostępność, reguły użytkownika) —
       // przed zbudowaniem analizy, żeby audyt miał komplet danych.
@@ -398,7 +417,8 @@
       if (st.scope) await P.refreshScopeIds();
       st.analysis = Object.assign(P.buildAnalysis(res.scan), { tabId, at: Date.now() });
       P.renderViews(st.analysis);
-      P.setAnalyzeStatus(P.t('analyzeDone', res.scan.domNodes, res.scan.durationMs));
+      const settled = res.scan.settle;
+      P.setAnalyzeStatus(P.t('analyzeDone', res.scan.domNodes, res.scan.durationMs) + (settled && settled.changed && settled.changed.length ? ` ${P.t('analyzeSettled', settled.waitedMs)}` : ''));
       P.sendAnalysisBadge();
       return st.analysis;
     })();
@@ -457,6 +477,7 @@
     pending.clear();
     for (const view of Object.values(P.views)) view.clear();
     P.setAnalyzeStatus('');
+    if (P.showChangedBar) P.showChangedBar(null);
     if (P.refreshNav) P.refreshNav();
     if (P.renderTodo) P.renderTodo(null);
   };
@@ -482,8 +503,11 @@
     return view && P.VIEW_META && P.VIEW_META[view] ? P.t(P.VIEW_META[view][1]) : group;
   };
 
-  P.highlight = async function highlight(group, items) {
-    const res = await P.sendToTab({ type: P.MSG.HIGHLIGHT, group, items, ui: P.overlayUi(group) }, 0);
+  // opts.legend (v1.5.0, F-12): legenda kolorów z panelu [{kind, text}] — inaczej z etykiet pozycji.
+  P.highlight = async function highlight(group, items, opts = {}) {
+    const msg = { type: P.MSG.HIGHLIGHT, group, items, ui: P.overlayUi(group) };
+    if (Array.isArray(opts.legend) && opts.legend.length) msg.legend = opts.legend;
+    const res = await P.sendToTab(msg, 0);
     if (res && res.ok) {
       if (P.state.highlighted && P.state.highlighted !== group) await P.sendToTab({ type: P.MSG.CLEAR_HIGHLIGHT, group: P.state.highlighted }, 0);
       setHighlighted(group);
@@ -539,12 +563,19 @@
   // Lista findings (ikona wagi + komunikat ze strings.js). Klik w finding
   // wskazujący elementy → podświetlenie ich na stronie i przewinięcie.
   const SEVERITY_ICON = { error: '⛔', warning: '⚠️', info: 'ℹ️' };
-  P.renderFindings = function renderFindings(container, findings) {
+  /*
+   * opts.related (v1.4.1, U-23, D-156): problemy z innych kart TEGO SAMEGO
+   * widoku. Gdy ta lista jest pusta, a w widoku są błędy lub ostrzeżenia,
+   * zamiast „✅ Brak wykrytych problemów” pokazujemy zdanie o zakresie karty
+   * (opts.scopeKey) — bez sprzecznego „wszystko OK”.
+   */
+  P.renderFindings = function renderFindings(container, findings, opts = {}) {
     container.textContent = '';
     if (!findings.length) {
       const ok = document.createElement('p');
       ok.className = 'ion-muted';
-      ok.textContent = P.t('findingsNone');
+      const elsewhere = (opts.related || []).some((f) => f && (f.severity === 'error' || f.severity === 'warning'));
+      ok.textContent = elsewhere && opts.scopeKey ? P.t(opts.scopeKey) : P.t('findingsNone');
       container.appendChild(ok);
       return;
     }
@@ -578,6 +609,9 @@
     }
   };
 
+  // v1.5.1 (D-191): podpowiedź elementu klikalnego — klucz strings.js + podstawienia (shared/tooltip.js).
+  P.tip = (node, key, ...args) => (IonSEO.Tooltip ? IonSEO.Tooltip.set(node, key, ...args) : node);
+
   P.el = function el(tag, className, text) {
     const n = document.createElement(tag);
     if (className) n.className = className;
@@ -599,8 +633,10 @@
 
   // Element klikalny także z klawiatury (Tab + Enter/Spacja): wiersze nagłówków,
   // findings, wiersze tabel, oś czasu. Wiersz tabeli zachowuje rolę wiersza.
-  P.makeClickable = function makeClickable(node, handler) {
+  // v1.5.1 (D-191): tipKey = podpowiedź „co się stanie” (klucz strings.js), jeśli wiersz nie ma własnego title.
+  P.makeClickable = function makeClickable(node, handler, tipKey) {
     node.classList.add('ion-clickable');
+    if (tipKey && !node.dataset.tip && !node.hasAttribute('title')) P.tip(node, tipKey);
     node.tabIndex = 0;
     if (node.tagName !== 'TR') node.setAttribute('role', 'button');
     node.addEventListener('click', handler);

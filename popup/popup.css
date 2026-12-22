@@ -57,7 +57,7 @@
   text-transform: none;
   letter-spacing: 0;
 }
-.ion-copy-btn:hover { background: rgba(67, 56, 202, 0.08); }
+.ion-copy-btn:hover { background: rgba(35, 123, 35, 0.08); }
 
 /* ---- v0.1.1: analiza strony ---- */
 .ion-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
@@ -80,7 +80,7 @@
 .ion-serp-desc { color: #4d5156; font-size: 13px; line-height: 1.5; }
 
 .ion-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
-.ion-chip { font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; background: #eef0fe; color: var(--ion-primary-dark); }
+.ion-chip { font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; background: var(--ion-brand-light); color: var(--ion-primary-dark); } /* D-160: jasny ton marki */
 .ion-chip.zero { background: #f0f0f0; color: var(--ion-text-muted); font-weight: 600; }
 
 .ion-htree, .ion-htree ul { list-style: none; margin: 0; padding: 0; }
@@ -109,10 +109,10 @@
 .ion-table { border-collapse: collapse; width: 100%; font-size: 12px; }
 .ion-table th, .ion-table td { padding: 4px 6px; border-bottom: 1px solid var(--ion-border); text-align: left; vertical-align: top; }
 .ion-table th { background: #f3f6f5; position: sticky; top: 0; font-weight: 700; white-space: nowrap; }
-.ion-table tr.ion-clickable:hover td { background: rgba(67, 56, 202, 0.06); }
+.ion-table tr.ion-clickable:hover td { background: rgba(35, 123, 35, 0.06); }
 .ion-table tr.ion-row-warn td:first-child { box-shadow: inset 3px 0 0 #d35400; }
 .ion-col-url { max-width: 280px; overflow-wrap: anywhere; word-break: break-all; }
-.ion-col-text { max-width: 220px; overflow-wrap: anywhere; }
+.ion-col-text { max-width: 220px; overflow-wrap: break-word; } /* v1.4.1 (U-03): zwykły tekst bez łamania w środku słowa; „anywhere” tylko dla adresów */
 .ion-pager { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 
 .ion-dup { border: 1px solid var(--ion-border); border-radius: 7px; padding: 8px; margin-bottom: 8px; }
@@ -230,7 +230,7 @@ body.ion-tab-mode .ion-sandbox-wrap { grid-template-columns: 1fr 1fr; }
 .ion-audit-row.st-pass { border-left-color: #1e8449; }
 .ion-audit-row.st-na { color: var(--ion-text-muted); border-left-color: #b0b0b0; }
 .ion-audit-row.ion-clickable:hover { filter: brightness(0.97); }
-.ion-audit-body { flex: 1; overflow-wrap: anywhere; }
+.ion-audit-body { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .ion-audit-cat { margin-top: 8px; }
 .ion-snap-list { list-style: none; margin: 4px 0; padding: 0; font-size: 12px; }
 .ion-snap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 3px 0; border-bottom: 1px dashed var(--ion-border); }
@@ -257,7 +257,11 @@ body:not(.ion-tab-mode) #nav-side { display: none; }
 .ion-nav-launch { appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--ion-primary); border-radius: 6px; background: var(--ion-primary); color: #fff; font: 700 12.5px/1 inherit; cursor: pointer; }
 .ion-nav-launch:hover { background: var(--ion-primary-dark); }
 .ion-nav-burger { font-size: 14px; }
-.ion-nav-crumb { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ion-text-muted); }
+.ion-nav-crumb { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ion-text-muted); display: flex; align-items: baseline; }
+/* v1.4.1 (U-02, D-156): ucinana jest nazwa grupy, nie widoku */
+.ion-nav-crumb .ion-crumb-group { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ion-nav-crumb .ion-crumb-sep { flex: 0 0 auto; white-space: pre; }
+.ion-nav-crumb .ion-crumb-view { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ion-nav-crumb strong { color: var(--ion-text); }
 .ion-icon-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 30px; min-height: 30px; padding: 2px 6px; border: 1px solid var(--ion-border); border-radius: 6px; background: var(--ion-card-bg); color: var(--ion-primary); cursor: pointer; }
 .ion-icon-btn:hover { background: var(--ion-hover); }
@@ -373,11 +377,11 @@ body.ion-no-access #nav-bar, body.ion-no-access #nav-sub, body.ion-no-access #ap
   .ion-table-list td.ion-r-badge { grid-column: 2; grid-row: 1; justify-self: end; font-size: 10.5px; color: var(--ion-text-muted); white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
   .ion-table-list td.ion-r-badge:empty { display: none; }
   .ion-table-list td.ion-r-secondary { grid-column: 1 / -1; grid-row: 2; color: var(--ion-text-muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; word-break: normal; }
-  .ion-table-list td.ion-r-detail { display: none; grid-column: 1 / -1; font-size: 11.5px; overflow-wrap: anywhere; }
+  .ion-table-list td.ion-r-detail { display: none; grid-column: 1 / -1; font-size: 11.5px; overflow-wrap: break-word; }
   .ion-table-list td.ion-r-detail:empty { display: none !important; }
   .ion-table-list td.ion-r-detail::before { content: attr(data-label) ": "; color: var(--ion-text-muted); font-weight: 600; }
   .ion-table-list tr.ion-row-open td.ion-r-detail { display: block; }
-  .ion-table-list tr.ion-row-open td.ion-r-primary, .ion-table-list tr.ion-row-open td.ion-r-secondary { white-space: normal; overflow-wrap: anywhere; }
+  .ion-table-list tr.ion-row-open td.ion-r-primary, .ion-table-list tr.ion-row-open td.ion-r-secondary { white-space: normal; overflow-wrap: break-word; }
   .ion-table-list tr.ion-row-warn td:first-child { box-shadow: none; }
   .ion-table-list tr.ion-row-warn { box-shadow: inset 3px 0 0 #d35400; }
   .ion-table-list tr.o-row td.ion-col-origin { border-left: 0; }
@@ -433,9 +437,11 @@ input[type="checkbox"] { min-width: 16px; min-height: 16px; }
 /* ---- A11-02: tryb ciemny (html[data-theme="dark"], IonLayout.applyTheme) ---- */
 html[data-theme="dark"] .ion-nav-launch { color: #0b1412; }
 html[data-theme="dark"] .ion-side-item.active { color: #0b1412; }
+/* v1.4.2 (D-160): w ciemnym motywie --ion-primary jest jasny — ciemny tekst także na aktywnym segmencie, przełączniku Schema i bazowym znaczniku nagłówka (biały miał < 2:1) */
+html[data-theme="dark"] .ion-seg .ion-btn.active, html[data-theme="dark"] .ion-sch-switch .ion-btn[aria-pressed="true"], html[data-theme="dark"] .ion-htag:not(.h1):not(.h2):not(.h3):not(.h4):not(.h5):not(.h6) { color: #0b1412; }
 html[data-theme="dark"] .ion-finding.error, html[data-theme="dark"] .ion-audit-row.st-fail { background: var(--ion-error-bg); }
 html[data-theme="dark"] .ion-finding.info { background: var(--ion-info-bg); }
-html[data-theme="dark"] .ion-chip { background: #26244f; color: #c7d2fe; }
+html[data-theme="dark"] .ion-chip { background: var(--ion-brand-light); color: #b6e8b3; }
 html[data-theme="dark"] .ion-chip.zero, html[data-theme="dark"] .ion-badge { background: #26302e; color: var(--ion-text-muted); }
 html[data-theme="dark"] .ion-badge.warn { background: #3a2c12; color: #f0c36d; }
 html[data-theme="dark"] .ion-badge.err { background: #3a1d1a; color: #f1a097; }
@@ -551,3 +557,112 @@ html[data-theme="dark"] .ion-prv-st-ok { color: #82e0aa; }
   .ion-finding.error, .ion-finding.warning { border-left: 3px solid Mark; }
   .ion-btn[aria-pressed="true"], .ion-seg .active { background: Highlight; color: HighlightText; }
 }
+
+/* v1.4.1 (U-01, U-05, D-156): bez poziomego przewijania panelu przy 280–480 px.
+   Banery z przyciskiem: przycisk może zejść pod tekst; poniżej 480 px zawsze pod tekstem. */
+.ion-banner { flex-wrap: wrap; }
+.ion-banner .ion-banner-actions { flex-shrink: 1; flex-wrap: wrap; max-width: 100%; min-width: 0; }
+.ion-banner .ion-banner-text { flex: 1 1 180px; }
+@media (max-width: 479px) {
+  .ion-banner:has(.ion-banner-actions) { flex-direction: column; align-items: stretch; }
+  .ion-banner .ion-banner-text { flex-basis: auto; }
+}
+/* Graf @id: skaluje się do szerokości karty (do 70%), dalej przewija się w karcie, nie w panelu. */
+.ion-sch-graph { max-width: 100%; overflow-x: auto; }
+.ion-sch-svg { max-width: none; height: auto; margin: 0 auto; }
+/* GEO i robots.txt: zdanie podsumowania nad tabelą */
+.ion-geo-summary { font-weight: 600; margin: 4px 0 6px; }
+.ion-robots-rest { margin: 4px 0; }
+/* v1.4.1 (U-04): sygnał, że rząd podzakładek ma ciąg dalszy */
+.ion-subnav.ion-more-right { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
+.ion-subnav.ion-more-left { -webkit-mask-image: linear-gradient(to left, #000 85%, transparent); mask-image: linear-gradient(to left, #000 85%, transparent); }
+.ion-subnav.ion-more-left.ion-more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
+.ion-findings li, .ion-finding { overflow-wrap: break-word; min-width: 0; } /* v1.4.1 (U-01): długie ścieżki właściwości / adresy w problemach nie poszerzają panelu */
+/* v1.4.1 (U-02): w bardzo wąskim panelu (grupa ukryta) długa nazwa widoku łamie się na 2 linie zamiast znikać pod wielokropkiem */
+@media (max-width: 359px) { .ion-nav-crumb { white-space: normal; } .ion-nav-crumb .ion-crumb-view { flex: 0 1 auto; white-space: normal; overflow-wrap: break-word; line-height: 1.15; } }
+/* v1.4.1 (U-03, D-156): komórki tabel nie dziedziczą „anywhere” po kontenerze — słowa łamane tylko w adresach;
+   szeroka tabela przewija się w .ion-table-wrap zamiast dzielić „zewnętrzn/ych”. */
+.ion-table th, .ion-table td { overflow-wrap: normal; word-break: normal; }
+.ion-table td.ion-col-text { overflow-wrap: break-word; }
+.ion-table td.ion-col-url, .ion-table td.ion-wrap-anywhere, .ion-table td.ion-r-detail.ion-col-url { overflow-wrap: anywhere; word-break: break-all; }
+
+/* v1.5.0 — raport i porównanie (F-04, F-02 b/c, F-07), U-22 licznik i „Anuluj”, U-13 */
+.ion-field-col { display: flex; flex-direction: column; gap: 3px; }
+#report-client, #report-comment { width: 100%; max-width: 100%; box-sizing: border-box; font: inherit; }
+#report-comment { resize: vertical; min-height: 54px; }
+.ion-op { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0; font-size: 12px; color: var(--ion-text-muted); }
+.ion-op-timer { font-variant-numeric: tabular-nums; }
+.ion-full-audit { margin: 8px 0; padding: 8px; border: 1px solid var(--ion-border); border-radius: 6px; }
+.ion-full-audit details summary { cursor: pointer; font-size: 12.5px; min-height: 24px; }
+.ion-full-audit code { font-size: 11px; overflow-wrap: anywhere; }
+.ion-cmp-table td:first-child { min-width: 6.5em; }
+.ion-cmp-words { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ion-cmp-words ins { text-decoration: none; background: #d6e9f8; color: #154360; }
+.ion-cmp-words del { background: #f6e1dd; color: #78281f; }
+.ion-cmp-words ins::before { content: "+"; font-weight: 700; }
+.ion-cmp-words del::before { content: "−"; font-weight: 700; }
+html[data-theme="dark"] .ion-cmp-words ins { background: #16324a; color: #cfe6ff; }
+html[data-theme="dark"] .ion-cmp-words del { background: #4a1f1a; color: #ffd6cf; }
+.ion-cmp-rules summary { cursor: pointer; list-style-position: inside; }
+.ion-perf-res-link { margin-top: 6px; }
+
+/* ---- v1.6.0 (U-03, D-199): wiersze dwuliniowe w małych tabelach (P.listTable) ---- */
+.ion-row-expand { display: none; }
+@media (min-width: 560px) {
+  .ion-table-list .ion-list-only { display: none; }
+}
+@media (max-width: 559px) {
+  .ion-row-expand { display: inline-flex; align-items: center; justify-content: center; appearance: none; border: 0; background: transparent; width: 24px; height: 24px; min-height: 24px; padding: 0; margin: -3px 2px -3px -4px; cursor: pointer; color: var(--ion-text-muted); vertical-align: middle; font: inherit; }
+  .ion-row-expand::before { content: "▸"; font-size: 13px; line-height: 1; }
+  .ion-table-list tr.ion-row-open .ion-row-expand::before { content: "▾"; }
+  .ion-row-expand:hover { color: var(--ion-text); background: var(--ion-hover); border-radius: 4px; }
+}
+/* ---- v1.6.0 (U-12, F-06): grupy botów, decyzje AI, sygnały cytowalności ---- */
+.ion-bot-sec { margin: 8px 0 2px; font-weight: 600; font-size: 12.5px; }
+.ion-bot-sec .ion-muted { font-weight: 400; }
+.ion-robots-rest { margin: 2px 0 4px; font-size: 12px; color: var(--ion-text-muted); }
+.ion-robots-rest > summary { cursor: pointer; }
+.ion-robots-rest > p { margin: 2px 0 0 14px; }
+.ion-geo-decisions { list-style: none; margin: 6px 0; padding: 0; font-size: 12.5px; }
+.ion-geo-decisions li { padding: 3px 0; border-bottom: 1px solid var(--ion-border); }
+.ion-geo-decisions li:last-child { border-bottom: 0; }
+.ion-geo-decisions .ion-muted { display: block; font-size: 11.5px; }
+.ion-aeo-list { list-style: none; margin: 4px 0; padding: 0; font-size: 12.5px; }
+.ion-aeo-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 4px; padding: 3px 0; }
+.ion-aeo-list .ion-aeo-src { grid-column: 2; font-size: 11px; color: var(--ion-text-muted); }
+.ion-aeo-list li.hint .ion-aeo-icon { color: #8a5a0b; }
+.ion-aeo-list li.ok .ion-aeo-icon { color: #0a4d40; }
+[data-theme="dark"] .ion-aeo-list li.hint .ion-aeo-icon { color: #f0c36a; }
+[data-theme="dark"] .ion-aeo-list li.ok .ion-aeo-icon { color: #7fd8c4; }
+/* ---- v1.6.0 (F-09 e): macierz zwrotności hreflang ---- */
+.ion-hl-matrix { border-collapse: collapse; font-size: 11.5px; }
+.ion-hl-matrix th, .ion-hl-matrix td { border: 1px solid var(--ion-border); padding: 2px 5px; text-align: center; white-space: nowrap; }
+.ion-hl-matrix th[scope="row"] { text-align: left; }
+.ion-hl-matrix td.m-no, .ion-hl-matrix td.m-self-missing { background: var(--ion-error-bg); font-weight: 700; }
+.ion-hl-matrix td.m-unknown { color: var(--ion-text-muted); }
+/* ---- v1.6.0 (F-05): kontekst pomiaru i rozbicie LCP ---- */
+.ion-perf-context { font-size: 12px; border-left: 3px solid var(--ion-primary); padding: 3px 8px; margin: 4px 0 6px; background: var(--ion-hover); }
+.ion-lcp-parts { margin: 6px 0; }
+.ion-lcp-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid var(--ion-border); }
+.ion-lcp-bar span { display: block; min-width: 2px; }
+.ion-lcp-bar .p0 { background: #5d6d7e; }
+.ion-lcp-bar .p1 { background: #c98a00; }
+.ion-lcp-bar .p2 { background: #1f618d; }
+.ion-lcp-bar .p3 { background: #8e44ad; }
+.ion-lcp-legend { list-style: none; margin: 4px 0 0; padding: 0; font-size: 11.5px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.ion-lcp-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: baseline; }
+@media (forced-colors: active) { .ion-lcp-bar span, .ion-lcp-legend i { forced-color-adjust: none; } }
+.ion-inp-hint { font-size: 12px; margin: 4px 0; }
+/* ---- v1.6.0 (U-11): skoki do sekcji w jednym wierszu przy > 6 kartach ---- */
+.ion-card-jumps-menu { position: relative; }
+.ion-card-jumps-menu > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 8px; border: 1px solid var(--ion-border); border-radius: 10px; font-size: 11.5px; color: var(--ion-text); background: var(--ion-card-bg); }
+.ion-card-jumps-menu > summary::-webkit-details-marker { display: none; }
+.ion-card-jumps-menu > summary::after { content: "▾"; font-size: 11px; }
+.ion-card-jumps-menu[open] > summary::after { content: "▴"; }
+.ion-card-jumps-menu > .ion-card-jumps-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+/* ---- v1.6.0 (U-17): zestaw narzędzi w „Jak zacząć” ---- */
+.ion-intro-preset { margin: 8px 0 4px; font-size: 12.5px; }
+.ion-intro-preset .ion-seg { margin-top: 4px; }
+.ion-launcher-more { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 2px; font-size: 12px; }
+/* v1.6.0 (F-05 e): karta PSI / CrUX Vis na górze Wydajności — linki-przyciski zawijane jako całość, nie w środku napisu */
+#perf-psi, #perf-crux { display: inline-flex; align-items: center; margin: 2px 6px 2px 0; max-width: 100%; }

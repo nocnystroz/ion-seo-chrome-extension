@@ -18,3 +18,5 @@ Thumbs.db
 /.playwright-mcp/
 .env
 .env.*
+
+# v1.5.0 (D-188): wewnętrzne dokumenty robocze wykluczone lokalnie (.git/info/exclude)

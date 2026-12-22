@@ -66,6 +66,22 @@
     };
   };
 
+  // v1.4.1 (F-02, D-154): zakres danych tej analizy — które źródła miały dane.
+  // Zapisywany w migawce, żeby „przed / po” nie porównywało różnych zakresów.
+  P.dataScope = function dataScope(a) {
+    const c = P.auditContext(a || state.analysis);
+    const out = ['dom'];
+    if (c.http && c.http.doc) out.push('http');
+    if (c.http && c.http.robots && c.http.robots.state !== 'not-fetched') out.push('robots');
+    if (c.ssr) out.push('ssr');
+    if (c.perf) out.push('perf');
+    if (c.links) out.push('linkStatus');
+    if (c.resources) out.push('resources');
+    if (c.cache) out.push('cache');
+    if (c.cookies) out.push('cookies');
+    return out;
+  };
+
   // Audyt zawsze z bieżącego stanu (tani — liczony przy każdym renderze).
   P.auditFor = function auditFor() {
     const a = state.analysis;
@@ -74,7 +90,18 @@
     return IonSEO.Audit.run(P.auditContext(a), custom);
   };
 
-  P.auditRuleTitle = (r) => (r.custom ? r.title : t(r.titleKey, ...(r.titleParams || [])));
+  // v1.5.0 (U-10, D-172): przy błędzie / ostrzeżeniu nazwa reguły jako problem
+  // („5 obrazów bez alt”, nie „Obrazy mają atrybut alt” z czerwoną ikoną).
+  P.auditRuleName = (r) => (r.custom ? r.title : t(r.titleKey, ...(r.titleParams || [])));
+  P.auditRuleTitle = (r) => {
+    if (r.custom || (r.status !== 'fail' && r.status !== 'warn')) return P.auditRuleName(r);
+    const k = IonSEO.AuditRules.adviceKeys(r.titleKey);
+    return k && IonSEO.STR.pl[k.problem] ? t(k.problem, ...(r.titleParams || [])) : P.auditRuleName(r);
+  };
+  P.auditRuleAdvice = (r) => {
+    const k = !r.custom && IonSEO.AuditRules.adviceKeys(r.titleKey);
+    return k && IonSEO.STR.pl[k.why] ? { why: t(k.why), fix: t(k.fix) } : { why: '', fix: '' };
+  };
   P.auditRuleDetail = (r) => (r.detail ? t(r.detail[0], ...r.detail.slice(1)) : '');
 
   function renderScore(res) {
@@ -85,7 +112,9 @@
     fill.style.width = `${res.score || 0}%`;
     bar.appendChild(fill);
     const meta = P.el('div', 'ion-muted', t('auditCounts', res.counts.pass, res.counts.warn, res.counts.fail, res.counts.na));
-    els.auditScore.append(big, bar, meta);
+    const cov = P.el('div', 'ion-muted ion-audit-coverage', t('auditCoverage', res.coverage.checked, res.coverage.total));
+    cov.title = t('auditCoverageHint');
+    els.auditScore.append(big, bar, cov, meta);
     els.auditCats.textContent = '';
     for (const c of res.categories) {
       const chip = P.el('span', `ion-chip${c.score === null ? ' zero' : ''}`, `${t(CAT_KEYS[c.cat])}: ${c.score === null ? '—' : c.score}`);
@@ -96,10 +125,25 @@
 
   function renderList(res) {
     const f = els.auditFilter.value;
-    const list = res.results.filter((r) => f === 'all' || r.status === f);
+    // v1.4.1 (U-08, D-156): domyślnie „błędy i ostrzeżenia”; reszta pod przyciskiem.
+    const list = res.results.filter((r) => f === 'all' || r.status === f || (f === 'problems' && (r.status === 'fail' || r.status === 'warn')));
     els.auditList.textContent = '';
+    const restNote = () => {
+      if (f !== 'problems') return;
+      const p = P.el('p', 'ion-muted ion-audit-rest', t('auditHiddenRest', res.counts.pass, res.counts.na));
+      const btn = P.el('button', 'ion-btn secondary ion-btn-small', t('auditShowAll'));
+      P.tip(btn, 'tipShowMore');
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        els.auditFilter.value = 'all';
+        renderList(res);
+      });
+      p.append(' ', btn);
+      els.auditList.appendChild(p);
+    };
     if (!list.length) {
-      els.auditList.appendChild(P.el('p', 'ion-muted', t('tableEmpty')));
+      els.auditList.appendChild(P.el('p', 'ion-muted', t(f === 'problems' ? 'auditNoProblems' : 'tableEmpty')));
+      restNote();
       return;
     }
     for (const cat of [...new Set(list.map((r) => r.cat))]) {
@@ -114,22 +158,26 @@
         const detail = P.auditRuleDetail(r);
         if (detail) body.appendChild(P.el('span', 'ion-muted ion-block', detail));
         li.appendChild(body);
-        li.appendChild(P.el('span', 'ion-badge', `×${r.weight}`));
+        // v1.4.1 (4.2): waga tylko w podpowiedzi (bez legendy nie pomagała w decyzji).
+        li.dataset.weight = String(r.weight);
+        const wTitle = t('auditWeightHint', r.weight);
+        li.title = wTitle;
         if (r.ids.length) {
-          li.title = t('findingShowOnPage');
+          li.title = `${t('findingShowOnPage')} · ${wTitle}`;
           P.makeClickable(li, async () => {
             const res2 = await P.highlight('audit', r.ids.map((id) => ({ id, label: P.auditRuleTitle(r).slice(0, 40), kind: r.status === 'fail' ? 'error' : r.status === 'warn' ? 'warning' : 'info' })));
             els.auditStatus.textContent = res2 && res2.ok ? t('highlightShown', res2.shown) : t('highlightFailed');
             if (res2 && res2.ok) await P.scrollToElement(r.ids[0]);
           });
         } else if (r.status === 'na' && r.detail && NA_VIEWS[r.detail[0]]) {
-          li.title = t('gotoModule');
+          li.title = `${t('gotoModule')} · ${wTitle}`;
           P.makeClickable(li, () => P.switchView(NA_VIEWS[r.detail[0]]));
         }
         ul.appendChild(li);
       }
       els.auditList.appendChild(ul);
     }
+    restNote();
   }
 
   function renderA11y(a) {
@@ -145,6 +193,7 @@
       li.appendChild(statusIcon(c.status));
       li.appendChild(P.el('span', 'ion-audit-body', t(c.msgKey, ...c.params)));
       if (c.ids.length) {
+        P.tip(li, 'tipRowScroll');
         P.makeClickable(li, async () => {
           await P.highlight('audit', c.ids.map((id) => ({ id, label: 'A11Y', kind: 'a11y' })));
           await P.scrollToElement(c.ids[0]);
@@ -178,11 +227,13 @@
   // Wynik audytu w Przeglądzie (sumAudit).
   P.auditSummaryText = function auditSummaryText() {
     const res = state.analysis ? P.auditFor() : null;
-    return res ? t('sumAuditValue', res.score === null ? '—' : res.score, t(PROFILE_KEYS[res.profile]), res.counts.fail, res.counts.warn) : '—';
+    return res ? `${t('sumAuditValue', res.score === null ? '—' : res.score, t(PROFILE_KEYS[res.profile]), res.counts.fail, res.counts.warn)} · ${t('auditCoverage', res.coverage.checked, res.coverage.total)}` : '—';
   };
 
   // ---------- migawki (F-EXP-05) ----------
-  const SNAP_KEYS = { title: 'snapTitle', description: 'snapDescription', robots: 'snapRobots', canonical: 'snapCanonical', indexable: 'snapIndexable', httpStatus: 'snapHttpStatus', xRobots: 'snapXRobots', lang: 'snapLang', h1: 'snapH1', headings: 'snapHeadings', hreflang: 'snapHreflang', schemaTypes: 'snapSchemaTypes', words: 'snapWords', links: 'snapLinks', images: 'snapImages', csrPct: 'snapCsrPct', auditScore: 'snapAuditScore', findings: 'snapFindings', cwv: 'snapCwv' };
+  const SCOPE_KEYS = { dom: 'scopeDom', http: 'scopeHttp', robots: 'scopeRobots', ssr: 'scopeSsr', perf: 'scopePerf', linkStatus: 'scopeLinkStatus', resources: 'scopeResources', cache: 'scopeCache', cookies: 'scopeCookies' };
+  const SNAP_KEYS = { auditCoverage: 'snapAuditCoverage', scope: 'snapScope', title: 'snapTitle', description: 'snapDescription', robots: 'snapRobots', canonical: 'snapCanonical', indexable: 'snapIndexable', httpStatus: 'snapHttpStatus', xRobots: 'snapXRobots', lang: 'snapLang', h1: 'snapH1', headings: 'snapHeadings', hreflang: 'snapHreflang', schemaTypes: 'snapSchemaTypes', words: 'snapWords', links: 'snapLinks', images: 'snapImages', csrPct: 'snapCsrPct', auditScore: 'snapAuditScore', findings: 'snapFindings', cwv: 'snapCwv', url: 'snapUrl', headingCounts: 'snapHeadingCounts' };
+  P.SNAP_KEYS = SNAP_KEYS;
 
   function fmtValue(key, v) {
     if (v === null || v === undefined || v === '') return '—';
@@ -198,8 +249,19 @@
     if (key === 'headings') return `H${x.level} ${x.text}`;
     if (key === 'hreflang') return `${x.lang} → ${x.href}`;
     if (key === 'findings') return `${x.module}: ${x.id}`;
+    if (key === 'scope') return SCOPE_KEYS[x] ? t(SCOPE_KEYS[x]) : String(x);
     return String(x);
   }
+
+  P.snapFmtValue = fmtValue;
+  P.snapFmtItem = fmtItem;
+  // v1.5.0: migawka bieżącej analizy (bez zapisu) — porównanie z migawką i widok „Porównanie”.
+  P.snapshotCurrent = function snapshotCurrent() {
+    const a = state.analysis;
+    if (!a) return null;
+    const perf = P.perfFor && P.perfFor();
+    return Object.assign(IonHistory().build({ a, findings: P.allFindings(a), http: P.httpFor(a.scan), ssr: P.ssrReliable ? P.ssrReliable() : null, audit: P.auditFor(), perf: perf ? perf.analysis : null, scope: P.dataScope(a), version: chrome.runtime.getManifest().version }), { id: null });
+  };
 
   async function snapshotsForUrl() {
     return state.analysis ? IonHistory().forUrl(state.analysis.scan.url) : [];
@@ -210,10 +272,11 @@
     const a = state.analysis;
     if (!a) return null;
     const perf = P.perfFor && P.perfFor();
-    const snap = IonHistory().build({ a, findings: P.allFindings(a), http: P.httpFor(a.scan), ssr: P.ssrReliable ? P.ssrReliable() : null, audit: P.auditFor(), perf: perf ? perf.analysis : null, version: chrome.runtime.getManifest().version });
+    const snap = IonHistory().build({ a, findings: P.allFindings(a), http: P.httpFor(a.scan), ssr: P.ssrReliable ? P.ssrReliable() : null, audit: P.auditFor(), perf: perf ? perf.analysis : null, version: chrome.runtime.getManifest().version, scope: P.dataScope(a) });
     const res = await IonHistory().add(snap, (state.settings || P.Storage.DEFAULT_SETTINGS).snapshotsMax);
     els.snapStatus.textContent = t('snapSaved', res.total, Math.round(res.bytes / 1024)) + (res.removed ? ` ${t('snapPruned', res.removed)}` : '');
     await renderSnapshots();
+    if (P.renderCompareOptions) await P.renderCompareOptions();
     return res;
   };
 
@@ -222,6 +285,11 @@
     const box = els.snapDiff;
     box.textContent = '';
     box.appendChild(P.el('p', 'ion-muted', t('snapDiffHead', new Date(older.at).toLocaleString(), newer.id ? new Date(newer.at).toLocaleString() : t('snapCurrent'))));
+    // v1.4.1 (F-02b): wynik audytu porównany tylko na wspólnych regułach z danymi.
+    const ac = IonHistory().compareAudit(older, newer);
+    const acLine = !ac.known ? t('snapAuditUnknownScope') : ac.common ? t('snapAuditCommon', ac.common, ac.before, ac.after) : t('snapAuditNoCommon');
+    const acP = P.el('p', `ion-finding ${!ac.known || !ac.sameScope ? 'warning' : 'info'} ion-snap-audit`, acLine + (ac.known && !ac.sameScope ? ` ${t('snapScopeDiffers')}` : ''));
+    box.appendChild(acP);
     const changed = rows.filter((r) => r.status !== 'unchanged');
     if (!changed.length) {
       box.appendChild(P.el('p', 'ion-finding info', t('snapNoChanges')));
@@ -253,8 +321,7 @@
   P.snapshotCompare = function snapshotCompare(snap) {
     const a = state.analysis;
     if (!a) return null;
-    const perf = P.perfFor && P.perfFor();
-    const cur = Object.assign(IonHistory().build({ a, findings: P.allFindings(a), http: P.httpFor(a.scan), ssr: P.ssrReliable ? P.ssrReliable() : null, audit: P.auditFor(), perf: perf ? perf.analysis : null }), { id: null });
+    const cur = P.snapshotCurrent();
     state.snapDiff = renderDiff(snap, cur);
     return state.snapDiff;
   };
@@ -271,16 +338,19 @@
     for (const s of list) {
       const li = P.el('li', 'ion-snap');
       li.dataset.snap = s.id;
-      li.appendChild(P.el('span', null, `${new Date(s.at).toLocaleString()} · ${t('snapScore', s.auditScore === null ? '—' : s.auditScore)} · v${s.version}`));
+      li.appendChild(P.el('span', null, `${new Date(s.at).toLocaleString()} · ${t('snapScore', s.auditScore === null ? '—' : s.auditScore)}${s.auditCoverage ? ` (${t('snapCoverageShort', s.auditCoverage)})` : ` (${t('snapScopeUnknownShort')})`} · v${s.version}`));
       const cmp = P.el('button', 'ion-btn secondary ion-btn-small', t('btnSnapCompare'));
+      P.tip(cmp, 'tipSnapCompare');
       cmp.type = 'button';
       cmp.addEventListener('click', () => P.snapshotCompare(s));
       const del = P.el('button', 'ion-btn danger ion-btn-small', t('btnSnapDelete'));
+      P.tip(del, 'tipSnapDelete');
       del.type = 'button';
       del.addEventListener('click', async () => {
         await IonHistory().remove(s.id);
         els.snapDiff.textContent = '';
         await renderSnapshots();
+        if (P.renderCompareOptions) await P.renderCompareOptions();
       });
       li.append(cmp, del);
       ul.appendChild(li);
@@ -288,6 +358,7 @@
     box.appendChild(ul);
     if (list.length >= 2) {
       const btn = P.el('button', 'ion-btn secondary', t('btnSnapCompareLast'));
+      P.tip(btn, 'tipSnapCompareLast');
       btn.type = 'button';
       btn.addEventListener('click', () => renderDiff(list[1], list[0]));
       box.appendChild(btn);
@@ -301,6 +372,7 @@
       P.show(els.auditPlaceholder, false);
       P.show(els.auditResults, true);
       render();
+      if (P.renderFullAuditRequests) P.renderFullAuditRequests();
     },
     clear() {
       P.show(els.auditPlaceholder, true);
@@ -317,21 +389,28 @@
   // zakładki kategorii; „Kopiuj jako zadanie” (IS-02). Pełna lista: widok Audyt.
   const CAT_VIEWS = { meta: 'overview', indexing: 'indexing', content: 'content', links: 'links', images: 'images', schema: 'schema', social: 'schema', render: 'render', perf: 'perf', resources: 'resources', cache: 'cache', privacy: 'cookies', a11y: 'audit', profile: 'audit', custom: 'audit' };
   const TODO_MAX = 8;
+  // v1.5.0 (U-09, D-178): jedyna lista problemów w Przeglądzie — pełna (pierwsze 8 + „Pokaż wszystkie”),
+  // z filtrem (wszystkie / błędy / wysoki priorytet), nazwy reguł jako problemy (U-10).
+  let todoExpanded = false;
   P.renderTodo = function renderTodo(a) {
     const box = els.overviewTodo;
     if (!box) return;
     box.textContent = '';
-    const on = P.viewEnabled ? P.viewEnabled('audit') : true;
+    // v1.4.3 (D-166): karta „Do poprawy” w układzie Przeglądu (moduł Audyt + ustawienie karty);
+    // ukryta karta nie liczy audytu.
+    const on = P.overviewShows ? P.overviewShows('todo') : P.viewEnabled ? P.viewEnabled('audit') : true;
     P.show(els.overviewTodoCard, !!a && on);
     if (!a || !on) return;
     const res = P.auditFor();
-    const list = res ? res.results.filter((r) => r.status === 'fail' || r.status === 'warn').sort((x, y) => (x.status === y.status ? y.weight - x.weight : x.status === 'fail' ? -1 : 1)) : [];
+    const all = res ? res.results.filter((r) => r.status === 'fail' || r.status === 'warn').sort((x, y) => (x.status === y.status ? y.weight - x.weight : x.status === 'fail' ? -1 : 1)) : [];
+    const f = els.todoFilter ? els.todoFilter.value : 'all';
+    const list = all.filter((r) => f === 'all' || (f === 'fail' && r.status === 'fail') || (f === 'high' && P.reportPriority && P.reportPriority(r) === 'high'));
     if (!list.length) {
-      box.appendChild(P.el('p', 'ion-muted', t('todoNone')));
+      box.appendChild(P.el('p', 'ion-muted', t(all.length ? 'todoNoneFiltered' : 'todoNone')));
       return;
     }
     const ul = P.el('ul', 'ion-audit');
-    for (const r of list.slice(0, TODO_MAX)) {
+    for (const r of todoExpanded ? list : list.slice(0, TODO_MAX)) {
       const li = P.el('li', `ion-audit-row st-${r.status}`);
       li.dataset.rule = r.id;
       li.appendChild(statusIcon(r.status));
@@ -341,7 +420,7 @@
       if (detail) body.appendChild(P.el('span', 'ion-muted ion-block', detail));
       li.appendChild(body);
       const view = CAT_VIEWS[r.cat] || 'audit';
-      li.appendChild(P.taskButton(() => ({ title: P.auditRuleTitle(r), detail, elementId: r.ids[0] || null, advice: t('taskAdviceAudit', t(CAT_KEYS[r.cat])) }), els.exportStatus));
+      li.appendChild(P.taskButton(() => ({ title: P.auditRuleTitle(r), detail, elementId: r.ids[0] || null, advice: P.auditRuleAdvice(r).fix || t('taskAdviceAudit', t(CAT_KEYS[r.cat])) }), els.exportStatus));
       li.title = r.ids.length ? t('findingShowOnPage') : t('gotoModule');
       P.makeClickable(li, async () => {
         if (r.ids.length) {
@@ -352,7 +431,19 @@
       ul.appendChild(li);
     }
     box.appendChild(ul);
-    if (list.length > TODO_MAX) box.appendChild(P.el('p', 'ion-muted', t('todoMore', list.length - TODO_MAX)));
+    if (list.length > TODO_MAX) {
+      const btn = P.el('button', 'ion-btn secondary ion-btn-small ion-todo-more', todoExpanded ? t('todoLess') : t('todoShowAll', list.length));
+      P.tip(btn, 'tipShowMore');
+      btn.type = 'button';
+      btn.setAttribute('aria-expanded', todoExpanded ? 'true' : 'false');
+      btn.addEventListener('click', () => {
+        todoExpanded = !todoExpanded;
+        P.renderTodo(state.analysis);
+        const again = els.overviewTodo.querySelector('.ion-todo-more');
+        if (again) again.focus();
+      });
+      box.appendChild(btn);
+    }
   };
 
   // v1.0.1 (UX-4): „Raport i migawki” jako osobny widok (grupa Pracownia).
@@ -361,6 +452,7 @@
       P.show(els.reportPlaceholder, false);
       P.show(els.reportResults, true);
       renderSnapshots();
+      if (P.renderCompareOptions) P.renderCompareOptions();
     },
     clear() {
       P.show(els.reportPlaceholder, true);
@@ -383,5 +475,6 @@
       if (state.analysis) render();
     });
     els.btnSnapSave.addEventListener('click', () => P.snapshotSave());
+    if (els.todoFilter) els.todoFilter.addEventListener('change', () => P.renderTodo(state.analysis));
   };
 })();

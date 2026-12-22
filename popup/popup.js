@@ -77,6 +77,15 @@
       overviewSummary: P.qs('#overview-summary'),
       serpPreview: P.qs('#serp-preview'),
       overviewFindings: P.qs('#overview-findings'),
+      // v1.4.3 (D-166): układ Przeglądu — tryb „Dostosuj”, pasek krytyczny, pusty stan
+      btnOverviewCustomize: P.qs('#btn-overview-customize'),
+      overviewCustomize: P.qs('#overview-customize'),
+      btnOverviewCustomizeDone: P.qs('#btn-overview-customize-done'),
+      overviewEditor: P.qs('#overview-editor'),
+      overviewCritical: P.qs('#overview-critical'),
+      overviewCriticalText: P.qs('#overview-critical-text'),
+      btnOverviewCriticalShow: P.qs('#btn-overview-critical-show'),
+      overviewEmpty: P.qs('#overview-empty'),
       headingsPlaceholder: P.qs('#headings-placeholder'),
       headingsResults: P.qs('#headings-results'),
       headingsCounts: P.qs('#headings-counts'),
@@ -172,6 +181,9 @@
       idxSitemap: P.qs('#idx-sitemap'),
       idxGeo: P.qs('#idx-geo'),
       idxUrl: P.qs('#idx-url'),
+      changedBar: P.qs('#changed-bar'),
+      changedText: P.qs('#changed-text'),
+      btnChangedReanalyze: P.qs('#btn-changed-reanalyze'),
       scopeBar: P.qs('#scope-bar'),
       scopeText: P.qs('#scope-text'),
       btnScopeClear: P.qs('#btn-scope-clear'),
@@ -271,10 +283,7 @@
       btnPerfCls: P.qs('#btn-perf-cls'),
       perfHlStatus: P.qs('#perf-hl-status'),
       perfResChips: P.qs('#perf-res-chips'),
-      perfResTypes: P.qs('#perf-res-types'),
-      perfBlocking: P.qs('#perf-blocking'),
-      perfThird: P.qs('#perf-third'),
-      perfLargest: P.qs('#perf-largest'),
+      btnPerfResOpen: P.qs('#btn-perf-res-open'),
       perfPsi: P.qs('#perf-psi'),
       lstScope: P.qs('#lst-scope'),
       lstConcurrency: P.qs('#lst-concurrency'),
@@ -338,6 +347,29 @@
       snapStatus: P.qs('#snap-status'),
       snapList: P.qs('#snap-list'),
       snapDiff: P.qs('#snap-diff'),
+      // v1.5.0 (F-04): szablon raportu, odbiorca, komentarz; porównanie (F-02 b, F-07); pełny audyt (F-02 c)
+      todoFilter: P.qs('#todo-filter'),
+      reportTemplate: P.qs('#report-template'),
+      reportClient: P.qs('#report-client'),
+      reportComment: P.qs('#report-comment'),
+      reportBrandNote: P.qs('#report-brand-note'),
+      btnReportBrand: P.qs('#btn-report-brand'),
+      cmpA: P.qs('#cmp-a'),
+      cmpB: P.qs('#cmp-b'),
+      cmpOnlyChanges: P.qs('#cmp-only-changes'),
+      btnCmpRun: P.qs('#btn-cmp-run'),
+      cmpStatus: P.qs('#cmp-status'),
+      cmpOutput: P.qs('#cmp-output'),
+      cmpExport: P.qs('#cmp-export'),
+      btnCmpOpen: P.qs('#btn-cmp-open'),
+      btnCmpHtml: P.qs('#btn-cmp-html'),
+      btnCmpMd: P.qs('#btn-cmp-md'),
+      btnCmpXlsx: P.qs('#btn-cmp-xlsx'),
+      btnFullAudit: P.qs('#btn-full-audit'),
+      fullAuditSteps: P.qs('#full-audit-steps'),
+      fullAuditReqSummary: P.qs('#full-audit-req-summary'),
+      fullAuditReqList: P.qs('#full-audit-req-list'),
+      fullAuditStatus: P.qs('#full-audit-status'),
       idxHreflang: P.qs('#idx-hreflang'),
       idxHreflangFindings: P.qs('#idx-hreflang-findings'),
       btnHreflangCheck: P.qs('#btn-hreflang-check'),
@@ -432,9 +464,44 @@
     for (const [view, sel] of Object.entries(EMPTY_PLACEHOLDERS)) P.emptyState(P.qs(sel), view);
   }
 
+  /*
+   * v1.6.0 (U-17, D-205): zestaw narzędzi przy pierwszym uruchomieniu — w karcie „Jak zacząć”.
+   * Domyślnie „Wszystkie” (bez zmian, D-187); wybór zapisuje ten sam stan co Ustawienia → Moduły.
+   * Jeśli któryś wyłączany moduł ma już przyznane opcjonalne uprawnienie, zmiana tylko w Ustawieniach
+   * (tam oddanie uprawnień i reset reguł DNR — D-102).
+   */
+  function mountIntroPreset() {
+    const box = P.qs('#intro-preset');
+    if (!box) return;
+    const M = IonSEO.Modules;
+    const status = P.qs('#intro-preset-status');
+    const buttons = [...box.querySelectorAll('button[data-preset]')];
+    const sync = () => {
+      const cur = M.presetOf(state.settings || {});
+      for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.preset === cur ? 'true' : 'false');
+    };
+    sync();
+    for (const b of buttons) {
+      b.addEventListener('click', async () => {
+        const modules = M.fromPreset(b.dataset.preset);
+        const unused = M.unusedPermissions({ modules });
+        const granted = [];
+        for (const perm of unused) if (await P.Permissions.containsApi(perm)) granted.push(perm);
+        if (granted.length) {
+          status.textContent = t('introPresetUseOptions', granted.join(', '));
+          return;
+        }
+        state.settings = await Storage.updateSettings({ modules });
+        sync();
+        status.textContent = t('introPresetApplied', t(b.dataset.str));
+      });
+    }
+  }
+
   async function mountIntro() {
     const nav = await Storage.getNav();
     P.show(els.introCard, !!state.showIntro && !nav.intro);
+    mountIntroPreset();
     els.btnIntroClose.addEventListener('click', async () => {
       P.show(els.introCard, false);
       await Storage.updateNav((n) => Object.assign({}, n, { intro: true }));
@@ -449,7 +516,7 @@
     cacheElements();
     mountEmptyStates();
     P.bindPickEvents();
-    P.bindOverviewEvents();
+    await P.bindOverviewEvents(); // v1.4.3: układ Przeglądu z storage.local przed pierwszym renderem
     P.bindHeadingsEvents();
     P.bindLinksEvents();
     P.bindImagesEvents();
@@ -470,6 +537,8 @@
     P.bindRichEvents();
     await P.bindAuditEvents();
     P.bindReportEvents();
+    P.bindCompareEvents();
+    P.bindFullAuditEvents();
     P.bindToolsEvents();
     // v1.1.0: Zasoby, Cache, Ciasteczka, „Wyłącz JS” (elementy cache'owane w modułach).
     P.bindResourcesEvents();
@@ -499,6 +568,9 @@
           P.applyTheme(state.settings.theme);
           P.applyNavMode();
           P.rebuildAnalysis();
+          // v1.4.3: wyłączony moduł chowa jego karty Przeglądu także bez analizy (i w edytorze „Dostosuj”).
+          if (P.refreshOverview && !state.analysis) P.refreshOverview();
+          else if (P.overviewEditor && P.overviewEditor() && !els.overviewCustomize.classList.contains('ion-hidden')) P.overviewEditor().render(P.overviewLayout());
         }
         if (changes[Storage.KEYS.RULES] && P.reloadCustomRules) P.reloadCustomRules();
       });
@@ -533,6 +605,10 @@
         }
         if (message.type === MSG.ELEMENT_PICKED) P.onElementPicked(message.element, sender.frameId || 0);
         else P.onPickCancelled();
+      } else if (message.type === MSG.PAGE_CHANGED) {
+        // v1.4.1 (F-03): tylko główna ramka karty docelowej i tylko dla bieżącego skanu.
+        if (!sender || !sender.tab || !state.tab || sender.tab.id !== state.tab.id || (sender.frameId || 0) !== 0) return false;
+        P.onPageChanged(message);
       }
       return false;
     });
@@ -631,6 +707,7 @@
     btn.type = 'button';
     btn.className = cls;
     btn.id = 'btn-allow-domain';
+    if (IonSEO.Tooltip) IonSEO.Tooltip.set(btn, 'tipAllowBanner');
     btn.textContent = text;
     btn.addEventListener('click', onAllowDomain);
     actions.appendChild(btn);

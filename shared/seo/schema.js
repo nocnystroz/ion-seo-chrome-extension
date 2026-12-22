@@ -182,33 +182,37 @@
     const nodes = [];
     const defined = new Set();
     const refs = new Set();
-    const visit = (v, depth) => {
+    // top = węzeł najwyższego poziomu (blok, element tablicy bloku, element @graph).
+    const visit = (v, depth, top) => {
       if (depth > 50 || v === null || typeof v !== 'object') return;
-      if (Array.isArray(v)) return v.forEach((x) => visit(x, depth + 1));
+      if (Array.isArray(v)) return v.forEach((x) => visit(x, depth + 1, top));
       const keys = Object.keys(v);
       if (v['@id'] && keys.length === 1) refs.add(String(v['@id']));
       else if (v['@id']) defined.add(String(v['@id']));
-      if (v['@type']) nodes.push({ types: typesOf(v).map(shortType), id: v['@id'] ? String(v['@id']) : null });
-      for (const k of keys) if (k !== '@context') visit(v[k], depth + 1);
+      if (v['@type']) nodes.push({ types: typesOf(v).map(shortType), id: v['@id'] ? String(v['@id']) : null, top: !!top });
+      for (const k of keys) if (k !== '@context') visit(v[k], depth + 1, top && k === '@graph');
     };
-    visit(data, 0);
+    visit(data, 0, true);
     return { nodes, defined: [...defined], refs: [...refs] };
   }
 
-  function addType(map, type, source) {
+  // v1.4.1 (F-15): typ spoza schema.org (prefiks „mw:”, pełny adres innego słownika).
+  const isForeign = (key) => /[:/]/.test(key);
+  function addType(map, type, source, top) {
     const key = shortType(type);
     if (!key) return;
-    const e = map.get(key) || { type: key, count: 0, sources: [] };
+    const e = map.get(key) || { type: key, count: 0, sources: [], top: false, foreign: isForeign(key) };
     e.count++;
+    if (top) e.top = true;
     if (!e.sources.includes(source)) e.sources.push(source);
     map.set(key, e);
   }
 
-  function walkItems(items, fn) {
+  function walkItems(items, fn, depth = 0) {
     for (const it of items || []) {
       if (!it) continue;
-      fn(it);
-      for (const vals of Object.values(it.props || {})) for (const v of vals) if (v && typeof v === 'object') walkItems([v], fn);
+      fn(it, depth === 0);
+      for (const vals of Object.values(it.props || {})) for (const v of vals) if (v && typeof v === 'object') walkItems([v], fn, depth + 1);
     }
   }
 
@@ -219,13 +223,13 @@
     const jsonld = (scan.jsonld || []).map((block, index) => {
       const parsed = parseJsonLd(block.raw);
       const walked = parsed.data ? walkJsonLd(parsed.data) : { nodes: [], defined: [], refs: [] };
-      for (const n of walked.nodes) for (const t of n.types) addType(types, t, 'JSON-LD');
+      for (const n of walked.nodes) for (const t of n.types) addType(types, t, 'JSON-LD', n.top);
       walked.defined.forEach((x) => defined.add(x));
       walked.refs.forEach((x) => refs.add(x));
       return { index: index + 1, id: block.id, raw: block.raw, truncated: !!block.truncated, data: parsed.data, error: parsed.error, types: [...new Set(walked.nodes.flatMap((n) => n.types))] };
     });
-    walkItems(scan.microdata, (it) => [].concat(it.type || []).forEach((t) => String(t).split(/\s+/).forEach((x) => addType(types, x, 'Microdata'))));
-    walkItems(scan.rdfa, (it) => String(it.type || '').split(/\s+/).filter(Boolean).forEach((x) => addType(types, x, 'RDFa')));
+    walkItems(scan.microdata, (it, top) => [].concat(it.type || []).forEach((t) => String(t).split(/\s+/).forEach((x) => addType(types, x, 'Microdata', top))));
+    walkItems(scan.rdfa, (it, top) => String(it.type || '').split(/\s+/).filter(Boolean).forEach((x) => addType(types, x, 'RDFa', top)));
 
     const dangling = [...refs].filter((r) => !defined.has(r));
     const findings = [];
@@ -240,6 +244,9 @@
       microdata: scan.microdata || [],
       rdfa: scan.rdfa || [],
       types: [...types.values()].sort((a, b) => b.count - a.count || a.type.localeCompare(b.type)),
+      // v1.4.1 (F-15, D-156): do podsumowań — tylko węzły najwyższego poziomu ze
+      // słownika schema.org; zagnieżdżone i obce słowniki jako „pozostałe”.
+      mainTypes: [...types.values()].filter((x) => x.top && !x.foreign).sort((a, b) => b.count - a.count || a.type.localeCompare(b.type)).map((x) => x.type),
       graph: { defined: [...defined], refs: [...refs], dangling },
       findings,
     };

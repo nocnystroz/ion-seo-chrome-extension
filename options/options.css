@@ -54,3 +54,10 @@
 html[data-theme="dark"] .ion-badge.active { background: #14302a; color: #8fd9c2; }
 html[data-theme="dark"] .ion-badge.inactive { background: #3a1d1a; color: #f1a097; }
 .ion-opt-perm { padding: 6px 0; border-bottom: 1px solid var(--ion-border); }
+
+/* v1.4.2 (D-161): logo ion301 w karcie „Polecane”. */
+.ion-recommended-logo { display: block; height: 24px; margin: 0 0 8px; }
+
+/* v1.5.0 (F-04): podgląd logo wykonawcy do raportu */
+.ion-report-logo-preview { max-height: 48px; max-width: 180px; width: auto; height: auto; border: 1px solid var(--ion-border); border-radius: 4px; background: #fff; }
+#report-contractor { width: 100%; max-width: 420px; box-sizing: border-box; font: inherit; }

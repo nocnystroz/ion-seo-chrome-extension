@@ -131,8 +131,8 @@ module.exports = async function run() {
     const rows = [...doc.querySelectorAll('#perf-metrics .ion-cwv-tile')].map((tile) => ['.ion-cwv-name', '.ion-cwv-value', '.ion-cwv-rating'].map((sel) => tile.querySelector(sel).textContent));
     assertDeepEqual(rows.map((r) => r[0]), ['LCP', 'CLS', 'INP', 'FCP', 'TTFB'], 'kafle: 5 metryk');
     assertTrue([...doc.querySelectorAll('#perf-metrics .ion-cwv-tile')].every((tile) => tile.querySelector('details.ion-cwv-why summary')), 'każdy kafel ma „Dlaczego?” (atrybucja zwinięta)');
-    assertDeepEqual(rows[0], ['LCP', '3.20 s', 'do poprawy'], 'LCP 3,20 s — do poprawy');
-    assertDeepEqual(rows[1].slice(1), ['0.270', 'słaby'], 'CLS 0,270 — słaby');
+    assertDeepEqual(rows[0], ['LCP', '3.20 s', 'do poprawy w tej sesji'], 'LCP 3,20 s — do poprawy (v1.6.0 F-05: „w tej sesji”)');
+    assertDeepEqual(rows[1].slice(1), ['0.270', 'słaby w tej sesji'], 'CLS 0,270 — słaby (w tej sesji)');
     assertEqual(rows[2][2], 'brak interakcji', 'INP: brak interakcji');
     assertTrue([...doc.querySelectorAll('#perf-findings li')].some((li) => li.textContent.includes('CLS słabe')), 'lista problemów: CLS słabe');
     assertTrue(browser.fetchLog.length === 0 || !browser.fetchLog.some((f) => f.from === 'panel'), 'pomiar bez żądań sieciowych z panelu');
@@ -146,9 +146,14 @@ module.exports = async function run() {
     assertTrue(await waitFor(() => !tw.IonSEO.Highlighter.state().counts['perf-cls']), 'drugi klik gasi źródła CLS');
     const chips = doc.getElementById('perf-res-chips').textContent;
     assertTrue(chips.includes('Żądania: 6') && chips.includes('Rozmiar nieznany: 1') && chips.includes('Z cache: 1') && chips.includes('Blokujące: 2'), 'zasoby: 5 + dokument, nieznany (brak TAO), z cache, blokujące', chips);
-    const third = [...doc.querySelectorAll('#perf-third td:first-child')].map((td) => td.textContent);
-    assertDeepEqual(third, ['www.googletagmanager.com', 'cdn.zewn.pl'], 'domeny zewnętrzne (po liczbie żądań i bajtach)');
-    assertTrue(!doc.getElementById('perf-largest').textContent.includes('tajny'), 'adresy zasobów z redakcją parametrów (token=[redacted])');
+    // v1.5.0 (U-13, D-179): tabele zasobów przeniesione do widoku Zasoby — w Wydajności skrót + przejście.
+    const third = P.state.perf.analysis.resources.thirdParty.map((r) => r.host);
+    assertDeepEqual(third, ['www.googletagmanager.com', 'cdn.zewn.pl'], 'domeny zewnętrzne (po liczbie żądań i bajtach) — w danych pomiaru');
+    assertTrue(!doc.getElementById('perf-third') && !doc.getElementById('perf-largest') && !doc.getElementById('perf-blocking') && !doc.getElementById('perf-res-types'), 'U-13: bez kopii tabel z widoku Zasoby');
+    assertTrue(!JSON.stringify(P.perfResourceRows()).includes('tajny'), 'adresy zasobów w eksporcie z redakcją parametrów (token=[redacted])');
+    doc.getElementById('btn-perf-res-open').click();
+    assertEqual(P.state.view, 'resources', 'U-13: „Otwórz Zasoby” → widok Zasoby');
+    P.switchView('perf');
     const psi = doc.getElementById('perf-psi');
     assertEqual(psi.href, 'https://pagespeed.web.dev/report?url=' + encodeURIComponent(PAGE_URL), 'link PSI z adresem strony (otwiera się dopiero po kliknięciu)');
     assertTrue(psi.target === '_blank' && psi.rel.includes('noreferrer'), 'PSI w nowej karcie, noreferrer');

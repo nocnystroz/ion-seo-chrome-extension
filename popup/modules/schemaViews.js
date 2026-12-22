@@ -126,16 +126,12 @@
       li.append(P.statusIcon(icon, t(key)), ` ${t(c.msgKey, ...c.params)}`);
       if (c.elementIds.length) {
         const btn = P.el('button', 'ion-btn secondary ion-btn-small', t('btnRichShow'));
+        P.tip(btn, 'tipRichShow');
         btn.type = 'button';
         btn.addEventListener('click', () => showOnPage(c.elementIds, t('richHlLabel', e.types.join(', ')), status));
         li.append(' ', btn);
       }
-      if (c.status === 'unchecked' && c.msgKey === 'schCmpUnchecked') {
-        const btn = P.el('button', 'ion-btn secondary ion-btn-small', t('btnRichVisible'));
-        btn.type = 'button';
-        btn.addEventListener('click', () => P.richCheckVisible());
-        li.append(' ', btn);
-      }
+      // v1.5.0 (D-180): bez przycisku w każdej karcie — jeden „Sprawdź zgodność z treścią” na górze widoku.
       ul.appendChild(li);
     }
     wrap.append(ul, status);
@@ -170,6 +166,7 @@
       const box = P.el('div', 'ion-sch-img');
       const info = P.el('span', 'ion-muted ion-wrap-anywhere', t('schImageNotLoaded', c.image));
       const btn = P.el('button', 'ion-btn secondary ion-btn-small', t('schLoadImage'));
+      P.tip(btn, 'tipLoadImage');
       btn.type = 'button';
       btn.addEventListener('click', () => {
         btn.disabled = true;
@@ -228,6 +225,7 @@
     compliance(e, a, card);
     const actions = P.el('div', 'ion-actions');
     const copy = P.el('button', 'ion-btn secondary ion-btn-small', t('schCopyJsonld'));
+    P.tip(copy, 'tipCopyJsonld');
     copy.type = 'button';
     copy.addEventListener('click', () => P.copyText(JSON.stringify(Object.assign({ '@context': 'https://schema.org' }, e.data), null, 2), els.schemaStatus));
     actions.appendChild(copy);
@@ -306,7 +304,12 @@
       const off = (width - list.length * (W + GX) + GX) / 2;
       list.forEach((n, i) => pos.set(n.id, { x: off + i * (W + GX), y: GY / 2 + row * (H + GY) }));
     });
-    const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, width, height, role: 'img', class: 'ion-sch-svg' });
+    // v1.4.1 (U-01): szerokość = szerokość karty, najmniej 70% naturalnej (czytelny tekst),
+    // najwięcej 100%; węższa karta → przewijanie w .ion-sch-graph, nie całego panelu.
+    const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', class: 'ion-sch-svg' });
+    svg.style.width = '100%';
+    svg.style.minWidth = `${Math.round(width * 0.7)}px`;
+    svg.style.maxWidth = `${width}px`;
     svg.appendChild(svgEl('title')).textContent = t('schGraphAria', g.nodes.length, g.edges.length);
     const defs = svgEl('defs');
     const marker = svgEl('marker', { id: 'ion-sch-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' });
@@ -337,9 +340,8 @@
       const t2 = svgEl('text', { x: p.x + 8, y: p.y + 35, class: 'ion-sch-node-label' });
       t2.textContent = clipText(n.label || (n.noId ? t('schGraphNoId') : n.id), 24);
       grp.append(t1, t2);
-      const titleEl = svgEl('title');
-      titleEl.textContent = `${n.types.join(', ')} — ${n.noId ? t('schGraphNoId') : n.id}`;
-      grp.appendChild(titleEl);
+      // v1.5.1 (D-191): zamiast <title> (natywna podpowiedź SVG) — podpowiedź wtyczki.
+      P.tip(grp, 'tipSchNode', `${n.types.join(', ') || '—'} — ${n.noId ? t('schGraphNoId') : n.id}`);
       const go = (ev) => {
         if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
         if (ev.type === 'keydown') ev.preventDefault();
@@ -383,6 +385,7 @@
       box.appendChild(P.el('div', 'ion-sch-sub', title));
       box.appendChild(P.el('pre', 'ion-sch-code', code));
       const copy = P.el('button', 'ion-btn secondary ion-btn-small', t('btnCopy'));
+      P.tip(copy, 'tipCopyBlock');
       copy.type = 'button';
       copy.addEventListener('click', () => P.copyText(code, els.schemaStatus));
       box.appendChild(copy);

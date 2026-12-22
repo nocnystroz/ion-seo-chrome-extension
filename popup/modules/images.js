@@ -56,6 +56,7 @@
     P.filterChips(els.imagesChips, chips.map(([key, n]) => ({ text: `${t(key)}: ${n}`, count: n, filter: opts.has(FILTER_OF[key]) ? FILTER_OF[key] : null })), els.imagesFilter);
     const counts = {};
     for (const [k, issue] of Object.entries(HIGHLIGHTS)) counts[k] = a.images.images.filter((i) => i.issues.includes(issue)).length;
+    counts.alttext = a.images.images.length;
     P.updateHlSelect(els.imagesHlKind, counts, els.btnImagesHighlight);
     els.imagesWeight.textContent = t('imagesWeight', kb(s.bytesTotal), s.bytesKnown, s.total);
   }
@@ -68,10 +69,38 @@
       return;
     }
     const kind = els.imagesHlKind.value;
+    if (kind === 'alttext') {
+      const res = await P.highlight('images', P.altOverlayItems(a), { legend: altLegend(a) });
+      els.imagesStatus.textContent = res && res.ok ? t('highlightShown', res.shown) : t('highlightFailed');
+      return;
+    }
     const issue = HIGHLIGHTS[kind];
     const items = a.images.images.filter((i) => i.issues.includes(issue)).map((i) => ({ id: i.id, label: t(ISSUE_KEYS[issue]), kind, title: i.currentSrc || i.abs }));
     const res = await P.highlight('images', items);
     els.imagesStatus.textContent = res && res.ok ? t('highlightShown', res.shown) : t('highlightFailed');
+  }
+
+  /*
+   * v1.5.0 (F-12, D-181): tekst alt na obrazach (jak w Web Developer). Etykieta = treść alt
+   * (nakładka przycina do 80 znaków, pełny tekst w podpowiedzi); brak alt — czerwona „brak alt”;
+   * alt="" (dekoracyjny) — szara etykieta. Tylko DOM tej karty, bez sieci.
+   */
+  P.altOverlayItems = function altOverlayItems(a) {
+    return a.images.images.map((i) => {
+      if (i.alt === null) return { id: i.id, label: t('imgAltLabelMissing'), kind: 'noalt', title: `${t('imgAltLabelMissing')} · ${i.currentSrc || i.abs || ''}` };
+      if (i.alt === '') return { id: i.id, label: t('imgAltLabelEmpty'), kind: 'altempty', title: `${t('altEmptyDecorative')} · ${i.currentSrc || i.abs || ''}` };
+      return { id: i.id, label: t('imgAltLabel', i.alt), kind: 'alt', title: `alt: ${i.alt}` };
+    });
+  };
+
+  function altLegend(a) {
+    const imgs = a.images.images;
+    const n = (f) => imgs.filter(f).length;
+    return [
+      ['alt', 'imgAltLegendText', n((i) => !!i.alt)],
+      ['altempty', 'imgAltLegendEmpty', n((i) => i.alt === '')],
+      ['noalt', 'imgAltLegendMissing', n((i) => i.alt === null)],
+    ].filter(([, , c]) => c > 0).map(([kind, key, c]) => ({ kind, text: t(key, c) }));
   }
 
   function setToggle(on) {

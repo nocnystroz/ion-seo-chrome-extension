@@ -242,6 +242,104 @@
     return out;
   }
 
+  /*
+   * v1.4.1 (F-01, D-153): status HTTP dokumentu z PerformanceNavigationTiming
+   * (Chrome 109+) — zero sieci i uprawnień. responseStatus = 0 (bfcache,
+   * odpowiedź z Service Workera, stara przeglądarka) → null = „nieznany”.
+   * Po zmianie adresu przez history API (SPA) status dotyczy PIERWSZEGO
+   * dokumentu, a nie bieżącego adresu — wtedy też null (spaRoute: true).
+   */
+  function navInfo() {
+    let nav = null;
+    try {
+      nav = typeof performance.getEntriesByType === 'function' ? performance.getEntriesByType('navigation')[0] : null;
+    } catch {
+      nav = null;
+    }
+    if (!nav) return { responseStatus: null, type: null, spaRoute: false, source: 'none' };
+    const strip = (u) => String(u || '').split('#')[0];
+    const spaRoute = !!nav.name && strip(nav.name) !== strip(location.href);
+    const st = typeof nav.responseStatus === 'number' && nav.responseStatus > 0 ? nav.responseStatus : null;
+    return { responseStatus: spaRoute ? null : st, type: nav.type || null, spaRoute, source: 'navigation-timing' };
+  }
+
+  /*
+   * v1.4.1 (F-03, D-155): „odcisk” pól, które JS strony najczęściej zmienia
+   * po załadowaniu (title, description, canonical, robots, H1, JSON-LD,
+   * hreflang). Tani — kilka querySelector — liczony przy stabilizacji przed
+   * skanem i przez obserwatora po skanie.
+   */
+  function fingerprint() {
+    const doc = document;
+    const attr = (sel, a) => {
+      const el = doc.querySelector(sel);
+      return el ? String(el.getAttribute(a) || '') : null;
+    };
+    const h1 = doc.querySelectorAll('h1');
+    return {
+      title: String(doc.title || ''),
+      description: attr('meta[name="description" i]', 'content'),
+      canonical: attr('link[rel~="canonical" i]', 'href'),
+      robots: attr('meta[name="robots" i]', 'content'),
+      h1: `${h1.length}|${h1.length ? TS.clip(TS.normalizeSpace(h1[0].textContent), 200) : ''}`,
+      jsonld: doc.querySelectorAll('script[type="application/ld+json" i]').length,
+      hreflang: doc.querySelectorAll('link[rel~="alternate" i][hreflang]').length,
+    };
+  }
+  const FP_KEYS = ['title', 'description', 'canonical', 'robots', 'h1', 'jsonld', 'hreflang'];
+  function fpDiff(a, b) {
+    return FP_KEYS.filter((k) => a[k] !== b[k]);
+  }
+
+  /*
+   * Stabilizacja przed skanem: tylko „młoda” strona (do SETTLE.windowMs po
+   * zdarzeniu load wg Navigation Timing). Czeka, aż odcisk nie zmienia się
+   * przez quietMs, najdłużej do końca okna. Bez wpisu nawigacji (jsdom,
+   * stara przeglądarka) albo przed load — od razu. Wynik analizy nie zależy
+   * wtedy od tego, czy panel otwarto 100 ms, czy 3 s po załadowaniu.
+   */
+  const SETTLE = { windowMs: 2500, quietMs: 400, stepMs: 100 };
+  // Czy skan powinien poczekać (strona „młoda”)? false → skan od razu, synchronicznie.
+  function settleNeeded(opts = {}) {
+    const o = Object.assign({}, SETTLE, opts);
+    let nav = null;
+    try {
+      nav = typeof performance.getEntriesByType === 'function' ? performance.getEntriesByType('navigation')[0] : null;
+    } catch {
+      nav = null;
+    }
+    return !!(nav && nav.loadEventEnd > 0 && performance.now() < nav.loadEventEnd + o.windowMs);
+  }
+  function settle(opts = {}) {
+    const o = Object.assign({}, SETTLE, opts);
+    let nav = null;
+    try {
+      nav = typeof performance.getEntriesByType === 'function' ? performance.getEntriesByType('navigation')[0] : null;
+    } catch {
+      nav = null;
+    }
+    const loadEnd = nav && nav.loadEventEnd > 0 ? nav.loadEventEnd : null;
+    const start = performance.now();
+    const deadline = loadEnd === null ? start : loadEnd + o.windowMs;
+    if (start >= deadline) return Promise.resolve({ waitedMs: 0, changed: [] });
+    return new Promise((resolve) => {
+      const first = fingerprint();
+      let last = first;
+      let quietSince = start;
+      const tick = () => {
+        const now = performance.now();
+        const fp = fingerprint();
+        if (fpDiff(last, fp).length) {
+          last = fp;
+          quietSince = now;
+        }
+        if (now - quietSince >= o.quietMs || now >= deadline) resolve({ waitedMs: Math.round(now - start), changed: fpDiff(first, last) });
+        else setTimeout(tick, o.stepMs);
+      };
+      setTimeout(tick, o.stepMs);
+    });
+  }
+
   function scan(options = {}) {
     const started = performance.now();
     const doc = document;
@@ -316,12 +414,66 @@
     out.rdfa = IonSEO.Schema.extractRdfa(doc, ref);
 
     out.words = countBodyWords(doc);
+    out.nav = navInfo(); // v1.4.1 (F-01): status HTTP nawigacji bez sieci
     out.nosnippet = doc.querySelectorAll('[data-nosnippet]').length; // F-IDX-03
+    out.aeo = aeoFacts(doc); // v1.6.0 (F-06 pkt 3, F-09 b): fakty do wskazówek AEO i języka treści
     out.domNodes = elements.length;
     out.frameworks = IonSEO.Signatures.detect(doc);
     out.scannedAt = Date.now();
+    out.fingerprint = fingerprint();
     out.durationMs = Math.round(performance.now() - started);
     return out;
+  }
+
+  /*
+   * v1.6.0 (F-06 pkt 3, F-09 b): fakty do wskazówek cytowalności / ekstrahowalności
+   * i heurystyki języka treści — kilka querySelector na treści głównej, bez sieci,
+   * bez stylów (poza tekstem). Ograniczone rozmiarem (próbka ≤ 4000 znaków).
+   *   firstPara: pierwszy akapit (≥ 5 słów) po H1 — liczba słów i początek tekstu;
+   *   lists / tables: listy (≥ 2 pozycje, poza <nav>) i tabele z nagłówkiem lub ≥ 2 wierszami;
+   *   times: <time> (datetime + tekst); author: pierwszy widoczny podpis autora
+   *   (rel=author, itemprop=author, klasy author / byline); sample: początek tekstu treści głównej.
+   */
+  const AEO_SAMPLE = 4000;
+  function aeoFacts(doc) {
+    const root = mainRoot(doc);
+    const main = root.el || doc.body;
+    if (!main) return null;
+    const words = (s) => TS.countWords(String(s || ''));
+    const h1 = main.querySelector('h1') || doc.querySelector('h1');
+    const paras = [...main.querySelectorAll('p')].slice(0, 400);
+    // 4 = Node.DOCUMENT_POSITION_FOLLOWING (akapit za H1 w kolejności dokumentu)
+    const after = h1 ? paras.filter((p) => !!(h1.compareDocumentPosition(p) & 4)) : paras;
+    const p0 = after.find((p) => !p.closest('nav, header, footer, aside') && words(p.textContent) >= 5) || null;
+    const lists = [...main.querySelectorAll('ul, ol')].filter((l) => !l.closest('nav') && l.querySelectorAll(':scope > li').length >= 2).length;
+    const tables = [...main.querySelectorAll('table')].filter((tb) => tb.querySelector('th') || tb.querySelectorAll('tr').length >= 2).length;
+    const times = [...doc.querySelectorAll('time')].slice(0, 10).map((x) => ({ dt: TS.clip(String(x.getAttribute('datetime') || ''), 40), text: TS.clip(TS.normalizeSpace(x.textContent), 80) }));
+    let author = null;
+    for (const el of doc.querySelectorAll('[rel~="author"], [itemprop="author"], .author, .byline, [class*="author-name"], [class*="post-author"]')) {
+      if (el.tagName.toUpperCase() === 'META' || el.tagName.toUpperCase() === 'LINK') continue;
+      const txt = TS.normalizeSpace(el.textContent);
+      if (txt && txt.length <= 200) {
+        author = TS.clip(txt, 120);
+        break;
+      }
+    }
+    let sample = '';
+    const walker = doc.createTreeWalker(main, 4 /* NodeFilter.SHOW_TEXT */);
+    for (let n = walker.nextNode(); n && sample.length < AEO_SAMPLE; n = walker.nextNode()) {
+      const p = n.parentElement;
+      if (p && (NON_TEXT.has(p.tagName.toUpperCase()) || (p.closest && p.closest('nav, footer')))) continue;
+      const v = TS.normalizeSpace(n.nodeValue);
+      if (v) sample += (sample ? ' ' : '') + v;
+    }
+    return {
+      mainSource: root.source,
+      firstPara: p0 ? { words: words(p0.textContent), text: TS.clip(TS.normalizeSpace(p0.textContent), 200) } : null,
+      lists,
+      tables,
+      times,
+      author,
+      sample: sample.slice(0, AEO_SAMPLE),
+    };
   }
 
   // ---------- v0.1.4: tekst strony (F-CNT-01/02/08, F-PCK-06) ----------
@@ -487,5 +639,5 @@
     return { ok: true, html: html.slice(0, maxChars), truncated: html.length > maxChars, url: location.href };
   }
 
-  IonSEO.PageScan = { LIMITS, TEXT_LIMITS, scan, scanBackgrounds, scanText, idsWithin, idsAround, serializeDom, ref, resolve, deepElements };
+  IonSEO.PageScan = { LIMITS, TEXT_LIMITS, SETTLE, fingerprint, fpDiff, settle, settleNeeded, scan, scanBackgrounds, scanText, idsWithin, idsAround, serializeDom, ref, resolve, deepElements };
 })(typeof window !== 'undefined' ? window : self);

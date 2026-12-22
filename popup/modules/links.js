@@ -120,27 +120,56 @@
       for (const v of [e.anchor, e.count, e.internal, e.external]) tr.appendChild(P.el('td', null, v));
       tbl.appendChild(tr);
     }
-    els.linksAnchors.appendChild(tbl);
+    // v1.4.1 (U-01): w opakowaniu z własnym przewijaniem (przy 280–320 px wystawała poza panel).
+    const wrap = P.el('div', 'ion-table-wrap');
+    wrap.appendChild(tbl);
+    els.linksAnchors.appendChild(wrap);
   }
 
   // ---------- F-LNK-07: duplikaty targetów ----------
 
+  /*
+   * v1.4.1 (U-06, D-156): domyślnie tylko grupy z flagą (różne anchory,
+   * sprzeczny rel, wiele w treści głównej, warianty adresu). Grupy bez flag —
+   * typowe powtórzenia menu / stopki z tym samym anchorem — jednym zdaniem z
+   * przyciskiem „Pokaż”. Wystąpienia zwinięte; po DUP_PAGE grup „Pokaż więcej”.
+   */
+  const DUP_PAGE = 20;
+  let dupLimit = DUP_PAGE;
+  const flagged = (g) => Object.values(g.flags).some(Boolean);
   function groupMatches(g) {
     const flag = els.dupFilter.value;
-    return flag === 'all' || g.flags[flag];
+    return flag === 'all' || (flag === 'flagged' ? flagged(g) : g.flags[flag]);
   }
 
-  function renderDuplicates(a) {
+  function renderDuplicates(a, keepLimit) {
     const box = els.dupList;
     box.textContent = '';
+    if (!keepLimit) dupLimit = DUP_PAGE;
     const byId = new Map(P.part(a, 'links').links.map((l) => [l.id, l]));
-    const groups = P.part(a, 'links').duplicateGroups.filter(groupMatches);
-    els.dupCount.textContent = t('dupGroupsShown', groups.length, P.part(a, 'links').duplicateGroups.length);
+    const all = P.part(a, 'links').duplicateGroups;
+    const groups = all.filter(groupMatches);
+    els.dupCount.textContent = t('dupGroupsShown', groups.length, all.length);
+    const typical = els.dupFilter.value === 'flagged' ? all.filter((g) => !flagged(g)).length : 0;
+    const showTypical = () => {
+      if (!typical) return;
+      const p = P.el('p', 'ion-muted ion-dup-typical', t('dupTypicalHidden', typical));
+      const btn = P.el('button', 'ion-btn secondary ion-btn-small', t('dupShowAll'));
+      P.tip(btn, 'tipShowMore');
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        els.dupFilter.value = 'all';
+        renderDuplicates(a);
+      });
+      p.append(' ', btn);
+      box.appendChild(p);
+    };
     if (!groups.length) {
-      box.appendChild(P.el('p', 'ion-muted', t('dupNone')));
+      box.appendChild(P.el('p', 'ion-muted', t(typical ? 'dupNoneFlagged' : 'dupNone')));
+      showTypical();
       return;
     }
-    for (const g of groups) {
+    for (const g of groups.slice(0, dupLimit)) {
       const card = P.el('div', 'ion-dup');
       const head = P.el('div', 'ion-dup-head');
       head.appendChild(P.el('span', 'ion-dup-key ion-wrap-anywhere', g.key));
@@ -159,6 +188,7 @@
       card.appendChild(dl);
       const actions = P.el('div', 'ion-actions');
       const hl = P.el('button', 'ion-btn secondary', t('dupHighlight'));
+      P.tip(hl, 'tipDupHighlight');
       hl.type = 'button';
       hl.addEventListener('click', async () => {
         const res = await P.highlight('duplicates', g.ids.map((id, i) => ({ id, label: `${i + 1}/${g.count}`, kind: g.flags.mixedRel ? 'nofollow' : 'external', title: g.key })));
@@ -167,6 +197,8 @@
       });
       actions.appendChild(hl);
       card.appendChild(actions);
+      const occ = P.el('details', 'ion-dup-occ-wrap');
+      occ.appendChild(P.el('summary', null, t('dupOccurrences', g.count)));
       const ul = P.el('ul', 'ion-dup-occ');
       for (const id of g.ids) {
         const l = byId.get(id);
@@ -176,9 +208,21 @@
         P.makeClickable(li, () => P.scrollToElement(id));
         ul.appendChild(li);
       }
-      card.appendChild(ul);
+      occ.appendChild(ul);
+      card.appendChild(occ);
       box.appendChild(card);
     }
+    if (groups.length > dupLimit) {
+      const more = P.el('button', 'ion-btn secondary', t('dupShowMore', groups.length - dupLimit));
+      P.tip(more, 'tipShowMore');
+      more.type = 'button';
+      more.addEventListener('click', () => {
+        dupLimit += DUP_PAGE;
+        renderDuplicates(a, true);
+      });
+      box.appendChild(more);
+    }
+    showTypical();
   }
 
   async function toggleHighlight() {

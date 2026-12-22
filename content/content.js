@@ -119,6 +119,43 @@
     }, { hint: typeof hint === 'string' ? hint : '' });
   }
 
+  /*
+   * v1.4.1 (F-03, D-155): po skanie lekki MutationObserver (z opóźnieniem
+   * 300 ms) porównuje odcisk title / meta / canonical / H1 / JSON-LD z chwilą
+   * skanu i zgłasza panelowi zmienione pola. Bez ponownej analizy w pętli;
+   * wyłącza się po WATCH_MS albo przy następnym skanie.
+   */
+  const WATCH_MS = 30000;
+  let watch = null;
+  function stopWatch() {
+    if (!watch) return;
+    watch.obs.disconnect();
+    clearTimeout(watch.timer);
+    clearTimeout(watch.stop);
+    watch = null;
+  }
+  function watchChanges(scan) {
+    stopWatch();
+    if (typeof MutationObserver !== 'function' || !document.documentElement) return;
+    const base = scan.fingerprint || IonSEO.PageScan.fingerprint();
+    const w = { obs: null, timer: null, stop: null, sent: '' };
+    const check = () => {
+      w.timer = null;
+      const fields = IonSEO.PageScan.fpDiff(base, IonSEO.PageScan.fingerprint());
+      const key = fields.join(',');
+      if (key === w.sent) return;
+      w.sent = key;
+      notify({ type: MSG.PAGE_CHANGED, scannedAt: scan.scannedAt, url: location.href, fields });
+    };
+    w.obs = new MutationObserver(() => {
+      if (!w.timer) w.timer = setTimeout(check, 300);
+    });
+    w.obs.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['content', 'href', 'rel', 'name'] });
+    w.stop = setTimeout(stopWatch, WATCH_MS);
+    watch = w;
+  }
+  IonSEO.Content.stopWatch = stopWatch;
+
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || !message.type) return false;
     switch (message.type) {
@@ -138,13 +175,26 @@
         sendResponse({ ok: true, text, stats: IonSEO.Selection.stats(text) });
         return false;
       }
-      case MSG.SCAN_PAGE:
-        try {
-          sendResponse({ ok: true, scan: IonSEO.PageScan.scan({ frameId: message.frameId }) });
-        } catch (err) {
-          sendResponse({ ok: false, error: String((err && err.message) || err).slice(0, 300) });
+      case MSG.SCAN_PAGE: {
+        // v1.4.1 (F-03, D-155): stabilizacja „młodej” strony przed skanem i
+        // obserwator zmian po skanie (pasek „Strona zmieniła się po analizie”).
+        const go = (settled) => {
+          try {
+            const scan = IonSEO.PageScan.scan({ frameId: message.frameId });
+            scan.settle = settled || { waitedMs: 0, changed: [] };
+            sendResponse({ ok: true, scan });
+            if (!message.frameId) watchChanges(scan);
+          } catch (err) {
+            sendResponse({ ok: false, error: String((err && err.message) || err).slice(0, 300) });
+          }
+        };
+        if (message.settle === false || !IonSEO.PageScan.settleNeeded()) {
+          go(null);
+          return false;
         }
-        return false;
+        IonSEO.PageScan.settle().then(go, () => go(null));
+        return true;
+      }
       case MSG.SCAN_BACKGROUNDS:
         sendResponse({ ok: true, backgrounds: IonSEO.PageScan.scanBackgrounds() });
         return false;

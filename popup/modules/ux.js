@@ -80,7 +80,7 @@
     if (IonSEO.Icons) el.appendChild(IonSEO.Icons.svg(view, 28));
     el.appendChild(P.el('strong', 'ion-empty-title', t(keys[0])));
     el.appendChild(P.el('span', 'ion-empty-text', t(keys[1])));
-    const btn = P.el('button', 'ion-btn', t('emptyAnalyze'));
+    const btn = P.tip(P.el('button', 'ion-btn', t('emptyAnalyze')), 'tipEmptyAnalyze');
     btn.type = 'button';
     btn.dataset.emptyAction = view;
     P.bindBusy(btn, () => P.analyze());
@@ -171,7 +171,7 @@
   };
 
   P.taskButton = function taskButton(getTask, statusEl) {
-    const b = P.el('button', 'ion-task-btn', t('btnCopyTask'));
+    const b = P.tip(P.el('button', 'ion-task-btn', t('btnCopyTask')), 'tipCopyTask');
     b.type = 'button';
     b.title = t('btnCopyTaskTitle');
     b.addEventListener('click', (e) => {
@@ -202,18 +202,9 @@
       if (!c.count) zeros.push(chip);
       container.appendChild(chip);
     }
-    if (zeros.length) {
-      const more = P.el('button', 'ion-chip-more', t('chipsZeroMore', zeros.length));
-      more.type = 'button';
-      more.setAttribute('aria-expanded', 'false');
-      more.addEventListener('click', () => {
-        const open = more.getAttribute('aria-expanded') !== 'true';
-        for (const z of zeros) z.classList.toggle('ion-chip-collapsed', !open);
-        more.setAttribute('aria-expanded', open ? 'true' : 'false');
-        more.textContent = open ? t('chipsZeroLess') : t('chipsZeroMore', zeros.length);
-      });
-      container.appendChild(more);
-    }
+    // v1.4.1 (4.2, D-156): chipy z zerem ukryte całkowicie (bez przełącznika „+N puste”) —
+    // filtr nadal jest w liście rozwijanej obok.
+    for (const z of zeros) z.classList.add('ion-hidden');
   };
 
   // ---------- DN-05: opcje podświetleń z licznikami, puste wyłączone ----------
@@ -252,6 +243,7 @@
    */
   const CARD_KEY = 'ionseo_cards';
   const JUMPS_MIN = 4;
+  const JUMPS_INLINE_MAX = 6; // v1.6.0 (U-11): więcej sekcji → jeden wiersz z rozwijaną listą
   let cardState = {};
   const titleOf = (card) => card.querySelector(':scope > .ion-card-title, :scope > .ion-card-head > .ion-card-title');
   const titleText = (title) => String(title.textContent || '').replace(/\s+/g, ' ').trim();
@@ -338,20 +330,34 @@
     bar.dataset.sig = sig;
     bar.setAttribute('aria-label', t('cardJumpsLabel'));
     bar.textContent = '';
+    // v1.6.0 (U-11, D-206): powyżej JUMPS_INLINE_MAX sekcji chipy zwinięte do jednego wiersza „Sekcje (N) ▾”.
+    let host = bar;
+    let menu = null;
+    if (list.length > JUMPS_INLINE_MAX) {
+      menu = P.el('details', 'ion-card-jumps-menu');
+      const sum = P.el('summary', null, t('cardJumpsMenu', list.length));
+      menu.appendChild(sum);
+      host = P.el('div', 'ion-card-jumps-list');
+      menu.appendChild(host);
+      bar.appendChild(menu);
+    }
     for (const x of list) {
       const b = P.el('button', 'ion-chip ion-card-jump', x.label);
       b.type = 'button';
       b.dataset.jump = x.key;
+      P.tip(b, 'tipCardJump', x.label);
       b.addEventListener('click', async () => {
         if (x.card.classList.contains('ion-collapsed')) await P.toggleCard(x.card, false);
         if (x.card.scrollIntoView) x.card.scrollIntoView({ block: 'start' });
         const tg = x.card.querySelector('.ion-card-toggle');
+        if (menu) menu.open = false;
         if (tg) tg.focus();
       });
-      bar.appendChild(b);
+      host.appendChild(b);
     }
     const all = P.el('button', 'ion-btn secondary ion-btn-small ion-card-all', t('cardCollapseAll'));
     all.type = 'button';
+    P.tip(all, 'tipCardAll');
     all.addEventListener('click', async () => {
       const cards = topCards(sec).filter((c) => !c.closest('.ion-hidden'));
       const collapse = cards.some((c) => !c.classList.contains('ion-collapsed'));

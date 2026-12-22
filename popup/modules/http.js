@@ -46,7 +46,8 @@
   }
   P.checkCanonicalTarget = checkCanonicalTarget;
 
-  P.runHttpCheck = async function runHttpCheck({ auto = false } = {}) {
+  P.runHttpCheck = async function runHttpCheck(opts = {}) {
+    const auto = !!opts.auto;
     if (running) return running;
     if (!state.tab || !P.hasAccess()) {
       setStatus(t('httpNoAccess'));
@@ -59,12 +60,20 @@
     if ((auto || fresh) && state.scan && P.httpFor(state.scan)) return state.http;
     if (running) return running;
     const tabId = state.tab.id;
+    // v1.5.0 (U-22): żywy licznik i „Anuluj” po 3 s; w „Pełnym audycie” — wspólny pasek.
+    const op = opts.op || P.longOp(els.httpStatus, { name: 'http' });
+    const ownOp = !opts.op;
+    const cancelled = () => {
+      if (!op.cancelled) return false;
+      setStatus(t('opCancelled'));
+      return true;
+    };
     running = (async () => {
       state.httpRunning = true;
       setStatus(t('httpRunning'));
       if (!state.contentReady) state.contentReady = await P.injectContent(tabId, 0);
       const doc = state.contentReady ? await P.sendToTab({ type: MSG.RAW_FETCH }, 0) : null;
-      if (!state.tab || state.tab.id !== tabId) return null;
+      if (cancelled() || !state.tab || state.tab.id !== tabId) return null;
       if (!doc || !doc.url) {
         setStatus(t('httpFailed'));
         return null;
@@ -76,8 +85,9 @@
       P.storeRaw('user', doc); // ten sam surowy HTML posłuży SSR vs CSR (bez drugiego żądania)
       const headers = doc.ok ? IonSEO.HttpHeaders.analyze(doc.headers, finalUrl) : null;
       const robotsRes = await P.sendToTab({ type: MSG.FETCH_SAME_ORIGIN, url: `${origin}/robots.txt`, kind: 'robots' }, 0);
+      if (cancelled()) return null;
       const llmsRes = await P.sendToTab({ type: MSG.FETCH_SAME_ORIGIN, url: `${origin}/llms.txt`, kind: 'llms' }, 0);
-      if (!state.tab || state.tab.id !== tabId) return null;
+      if (cancelled() || !state.tab || state.tab.id !== tabId) return null;
       const docInfo = Object.assign({}, doc);
       delete docInfo.text;
       const http = {
@@ -103,6 +113,7 @@
     } finally {
       running = null;
       state.httpRunning = false;
+      if (ownOp) op.done();
     }
   };
 

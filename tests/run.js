@@ -40,6 +40,12 @@ const SUITES = [
   './privacy.test.js',
   './privacy2.test.js',
   './content2.test.js',
+  './v141.test.js',
+  './brand.test.js',
+  './overview143.test.js',
+  './v150.test.js',
+  './v151.test.js',
+  './v160.test.js',
 ];
 
 (async () => {

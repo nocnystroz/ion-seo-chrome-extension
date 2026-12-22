@@ -73,7 +73,7 @@ module.exports = async function run() {
     assertDeepEqual(codes(mv, 'error'), ['required:image'], 'Movie: image wymagany');
     const howto = R.validate(jsonld({ '@type': 'HowTo', name: 'Jak zawiązać buty' }));
     assertTrue(howto.nodes[0].deprecated === 'richDeprecatedHowTo' && !howto.nodes[0].issues.length && howto.findings.some((f) => f.id === 'rich-deprecated'), 'HowTo: wycofany przez Google — bez reguł, informacja');
-    assertTrue(howto.nodes[0].rulesDate === '2023-09' && R.validate(jsonld(PRODUCT)).nodes[0].rulesDate === R.RULES_DATE, 'data reguł per typ (HowTo 2023-09) i globalna');
+    assertTrue(howto.nodes[0].rulesDate === '2023-09' && R.validate(jsonld(PRODUCT)).nodes[0].rulesDate === '2026-09' && R.RULES_DATE === '2026-12', 'data reguł per typ (HowTo 2023-09, Product 2026-09 — v1.6.0) i globalna');
     assertTrue(Object.values(R.TYPES).every((d) => d.doc) && R.validate(jsonld(PRODUCT)).nodes[0].docUrl === R.DOCS + 'product-snippet', 'każdy typ ma link do dokumentacji Google');
 
     const merchant = one({ '@type': 'Product', name: 'But', offers: { '@type': 'Offer', price: 399 } });
@@ -222,12 +222,12 @@ module.exports = async function run() {
     assertTrue(btns.length >= 3, 'przycisk „Pokaż na stronie” przy węzłach z elementem');
     // Eksport: kolumny i JSON.
     const rows = P.richRows();
-    const price = rows.find((r) => r.code === 'recommended' && r.property === 'brand');
+    const price = rows.find((r) => r.code === 'recommended' && r.rule === 'Product'); // v1.6.0: brand zalecane tylko w Merchant listing
     assertTrue(rows.every((r) => 'code' in r && 'value' in r && r.rulesDate) && price && price.rule === 'Product', 'eksport: kod, wartość, stan reguł, reguła');
     const ev = rows.find((r) => r.source.startsWith('RDFa') && r.code === 'required');
     assertTrue(!!ev, 'eksport: problem z RDFa');
     const js = P.richJson(P.state.analysis);
-    assertTrue(js.rulesVersion === 2 && js.visibleChecked && js.nodes.every((n) => n.data && n.issues), 'JSON: pełny wynik (wersja reguł, dane, problemy)');
+    assertTrue(js.rulesVersion === 4 && js.visibleChecked && js.nodes.every((n) => n.data && n.issues), 'JSON: pełny wynik (wersja reguł, dane, problemy)');
     await sleep(5);
   }
 };

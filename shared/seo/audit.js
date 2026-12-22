@@ -58,7 +58,31 @@
       const list = results.filter((r) => r.cat === cat);
       return { cat, score: score(list), counts: countOf(list) };
     });
-    return { score: score(results), profile, version: R.VERSION, results, categories, counts: countOf(results) };
+    const counts = countOf(results);
+    // v1.4.1 (F-02a, D-154): pokrycie — ile reguł miało dane. Wynik bez
+    // pokrycia nie jest porównywalny między analizami o innym zakresie.
+    const coverage = { checked: counts.pass + counts.warn + counts.fail, total: results.length };
+    return { score: score(results), profile, version: R.VERSION, results, categories, counts, coverage };
+  }
+
+  /*
+   * v1.4.1 (F-02b): wynik liczony tylko na wspólnym zbiorze reguł z danymi.
+   * a, b = { id: [status, waga] } (migawka) → { common, before, after } albo
+   * null, gdy brak wspólnych reguł.
+   */
+  function compareOnCommon(a, b) {
+    if (!a || !b) return null;
+    const ids = Object.keys(a).filter((id) => Object.prototype.hasOwnProperty.call(b, id) && a[id][0] in SCORE && b[id][0] in SCORE);
+    if (!ids.length) return null;
+    const list = (m) => ids.map((id) => ({ status: m[id][0], weight: m[id][1] }));
+    return { common: ids.length, before: score(list(a)), after: score(list(b)) };
+  }
+
+  // Skrót wyników do migawki: tylko reguły z danymi (pass / warn / fail).
+  function compactResults(res) {
+    const out = {};
+    for (const r of (res && res.results) || []) if (r.status in SCORE) out[r.id] = [r.status, r.weight];
+    return out;
   }
 
   function countOf(list) {
@@ -67,5 +91,5 @@
     return c;
   }
 
-  IonSEO.Audit = { SCORE, score, run };
+  IonSEO.Audit = { SCORE, score, run, compareOnCommon, compactResults };
 })(typeof window !== 'undefined' ? window : self);

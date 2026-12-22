@@ -39,6 +39,51 @@
     return { value: num(m.value), rating: str(m.rating, 30), navigationType: str(m.navigationType, 30), at: Math.round(performance.now()) };
   }
 
+  // v1.6.0 (F-05 c): fakty o elemencie LCP — bez sieci, tylko atrybuty i <link rel=preload> w dokumencie.
+  function lcpFacts(el, url) {
+    if (!el || el.nodeType !== 1) return null;
+    const tag = el.tagName.toLowerCase();
+    const isImg = tag === 'img' || tag === 'image' || (tag === 'video' && !!el.getAttribute('poster'));
+    const abs = (u) => {
+      try {
+        return new URL(u, document.baseURI).href;
+      } catch {
+        return '';
+      }
+    };
+    let preload = false;
+    if (url) {
+      for (const l of document.querySelectorAll('link[rel~="preload" i]')) {
+        const as = String(l.getAttribute('as') || '').toLowerCase();
+        if (as && as !== 'image') continue;
+        if (abs(l.getAttribute('href') || '') === url || String(l.getAttribute('imagesrcset') || '').includes(url.split('/').pop())) {
+          preload = true;
+          break;
+        }
+      }
+    }
+    return {
+      tag,
+      isImg,
+      bg: !!url && !isImg, // obraz LCP z CSS (background-image), nie z <img>
+      loading: str(el.getAttribute('loading'), 20),
+      fetchPriority: str(el.getAttribute('fetchpriority'), 20),
+      preload,
+    };
+  }
+
+  // v1.6.0 (F-05 d): liczba interakcji w tej sesji (Event Timing, wpisy z interactionId > 0).
+  const interactions = new Set();
+  try {
+    if (typeof PerformanceObserver === 'function' && (PerformanceObserver.supportedEntryTypes || []).includes('event')) {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) if (e.interactionId) interactions.add(e.interactionId);
+      }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
+    }
+  } catch {
+    /* przeglądarka bez Event Timing — licznik zostaje 0 */
+  }
+
   const SERIALIZE = {
     LCP(m) {
       const a = m.attribution || {};
@@ -53,6 +98,8 @@
         elementRenderDelay: num(a.elementRenderDelay),
         size: entry ? num(entry.size) : null,
         tag: entry && entry.element ? entry.element.tagName.toLowerCase() : null,
+        // v1.6.0 (F-05 c): atrybuty elementu LCP do wskazówek (lazy, fetchpriority, tło z CSS, preload).
+        el: lcpFacts(entry && entry.element, a.url || (entry && entry.url) || ''),
       });
     },
     CLS(m) {
@@ -173,6 +220,7 @@
       metrics: JSON.parse(JSON.stringify(metrics)),
       resources: resources(),
       nav: navInfo(),
+      interactions: interactions.size,
       lcpId: idOf(lcpEl),
       inpId: idOf(inpEl),
       clsIds: cls.map((c) => idOf(c.el)),
