@@ -255,10 +255,18 @@
 
   // storage.session (nigdy local): rekordy zredagowane, ciała wg ustawienia.
   async function persist(n) {
-    const store = NR().forStorage(n.records, { bodies: n.bodiesSaved });
-    n.stored = { bytes: store.bytes, trimmed: store.trimmed };
+    const key = IonSEO.recSessionKey(n.tabId);
+    // WK-03: storage.session ma wspólny limit 10 MB (nagrania innych kart, kopie cofania, HAR). Gdy brakuje miejsca —
+    // zapis bez ciał z komunikatem; gdy i to się nie mieści — „nie zapisano”, nigdy cichy sukces.
+    const [total, own] = await Promise.all([P.Storage.bytesInUse(null, 'session'), P.Storage.bytesInUse(key, 'session')]);
+    const plan = NR().planStorage(n.records, { bodies: n.bodiesSaved, usedByOthers: total === null ? null : total - (own || 0), quota: (chrome.storage.session && chrome.storage.session.QUOTA_BYTES) || 10485760 });
+    const { store, bodies } = plan;
+    let note = plan.note;
     const compact = n.result.items.filter((x) => x.attribution || x.scripts.length).map((x) => ({ id: x.id, attribution: x.attribution, scripts: x.scripts, first: x.first }));
-    await P.Storage.set(IonSEO.recSessionKey(n.tabId), { state: 'done', url: n.url, at: n.at, mode: n.mode, records: store.records, attributed: compact, stats: n.result.stats, bodiesSaved: n.bodiesSaved }, 'session');
+    const ok = await P.Storage.set(key, { state: 'done', url: n.url, at: n.at, mode: n.mode, records: store.records, attributed: compact, stats: n.result.stats, bodiesSaved: bodies }, 'session');
+    n.stored = { bytes: store.bytes, trimmed: store.trimmed, ok, bodiesDropped: note !== '' };
+    if (!ok) note = 'netNotSaved';
+    if (note) setStatus(t(note));
   }
 
   // ---------- F-NET-05: rekonstrukcja ciał GET ----------
@@ -431,7 +439,7 @@
     row('netDetailStatus', r.status);
     row('netDetailType', r.contentType);
     row('netDetailTimes', `${ms(r.start)} → ${ms(r.headersAt)} → ${ms(r.end)}`);
-    row('netDetailSource', t(SOURCE_KEYS[r.source] || 'netSourceHook') + (r.reconstructed ? ` · ${t('netReconstructedLong')}` : ''));
+    row('netDetailSource', t(SOURCE_KEYS[r.source] || 'netSourceHook') + (r.reconstructed ? ` · ${t('netReconstructedLong')}` : '') + (r.unconfirmed ? ` · ${t('netUnconfirmed')}` : ''));
     if (r.gql) row('netDetailGraphql', `${r.gql.op || '—'} · ${r.gql.query}`);
     if (r.headers && Object.keys(r.headers).length) row('netDetailHeaders', Object.entries(NR().redactHeaders(r.headers)).map(([k, v]) => `${k}: ${v}`).join('\n'));
     if (r.messages) row('netDetailMessages', t('netMessagesCount', r.messages.length) + (r.messagesCapped ? ` ${t('netCapped')}` : ''));
@@ -668,7 +676,21 @@
     },
   };
 
+  // v1.6.3 (WK-15 a): zapis mapy AJAX w pamięci strony jest usuwany, gdy panel się zamyka (nic nie zostaje w karcie bez właściciela).
+  // Trwające nagrywanie (bez wyniku) nie jest ruszane. Fire-and-forget — przy pagehide nie ma czasu czekać na odpowiedź.
+  P.netDiscard = function netDiscard() {
+    const n = state.net;
+    if (!n || n.finishing || !n.result || typeof n.tabId !== 'number') return false;
+    try {
+      chrome.tabs.sendMessage(n.tabId, { type: MSG.NET_DISCARD }, { frameId: 0 }, () => void chrome.runtime.lastError);
+    } catch {
+      /* karta już nie istnieje */
+    }
+    return true;
+  };
+
   P.bindNetworkEvents = async function bindNetworkEvents() {
+    window.addEventListener('pagehide', () => P.netDiscard());
     const opt = (sel, value, text) => {
       const o = P.el('option', null, text);
       o.value = value;

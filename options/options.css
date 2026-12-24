@@ -61,3 +61,16 @@ html[data-theme="dark"] .ion-badge.inactive { background: #3a1d1a; color: #f1a09
 /* v1.5.0 (F-04): podgląd logo wykonawcy do raportu */
 .ion-report-logo-preview { max-height: 48px; max-width: 180px; width: auto; height: auto; border: 1px solid var(--ion-border); border-radius: 4px; background: #fff; }
 #report-contractor { width: 100%; max-width: 420px; box-sizing: border-box; font: inherit; }
+
+/* v1.7.0: plakietka na ikonie — siatka wyboru i podgląd na żywo */
+.ion-badge-grid { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
+.ion-badge-prev-title { margin-top: 12px; }
+.ion-badge-preview { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0; }
+.ion-badge-preview.ion-badge-off { opacity: 0.45; }
+.ion-badge-fig { margin: 0; min-width: 150px; max-width: 220px; font-size: 12px; }
+.ion-badge-fig figcaption { font-weight: 700; margin-top: 4px; }
+.ion-badge-icon { position: relative; display: inline-block; width: 32px; height: 32px; padding: 4px; border-radius: 6px; background: #f1f3f4; }
+html[data-theme="dark"] .ion-badge-icon { background: #202124; }
+.ion-badge-icon img { display: block; }
+.ion-badge-chip { position: absolute; right: -8px; bottom: -4px; min-width: 14px; padding: 0 3px; border-radius: 6px; font: 700 11px/14px system-ui, sans-serif; color: #fff; text-align: center; letter-spacing: 0; }
+.ion-badge-chip:empty { display: none; }

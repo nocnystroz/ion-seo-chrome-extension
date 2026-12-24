@@ -72,7 +72,7 @@
     const c = P.auditContext(a || state.analysis);
     const out = ['dom'];
     if (c.http && c.http.doc) out.push('http');
-    if (c.http && c.http.robots && c.http.robots.state !== 'not-fetched') out.push('robots');
+    if (c.http && c.http.robots && c.http.robots.state !== 'not-fetched' && c.http.robots.state !== 'unknown') out.push('robots');
     if (c.ssr) out.push('ssr');
     if (c.perf) out.push('perf');
     if (c.links) out.push('linkStatus');
@@ -99,6 +99,8 @@
     return k && IonSEO.STR.pl[k.problem] ? t(k.problem, ...(r.titleParams || [])) : P.auditRuleName(r);
   };
   P.auditRuleAdvice = (r) => {
+    // WU-01: canonical wskazujący inny adres ma własne „dlaczego” i „co zrobić” (zamiast ogólnego opisu spójności).
+    if (r.id === 'canonical-valid' && r.detail && r.detail[0] === 'adCanonicalOther') return { why: t('awCanonicalOther'), fix: t('afCanonicalOther') };
     const k = !r.custom && IonSEO.AuditRules.adviceKeys(r.titleKey);
     return k && IonSEO.STR.pl[k.why] ? { why: t(k.why), fix: t(k.fix) } : { why: '', fix: '' };
   };
@@ -274,7 +276,7 @@
     const perf = P.perfFor && P.perfFor();
     const snap = IonHistory().build({ a, findings: P.allFindings(a), http: P.httpFor(a.scan), ssr: P.ssrReliable ? P.ssrReliable() : null, audit: P.auditFor(), perf: perf ? perf.analysis : null, version: chrome.runtime.getManifest().version, scope: P.dataScope(a) });
     const res = await IonHistory().add(snap, (state.settings || P.Storage.DEFAULT_SETTINGS).snapshotsMax);
-    els.snapStatus.textContent = t('snapSaved', res.total, Math.round(res.bytes / 1024)) + (res.removed ? ` ${t('snapPruned', res.removed)}` : '');
+    els.snapStatus.textContent = res.saved === false ? t('snapNotSaved') : t('snapSaved', res.total, Math.round(res.bytes / 1024)) + (res.removed ? ` ${t('snapPruned', res.removed)}` : '');
     await renderSnapshots();
     if (P.renderCompareOptions) await P.renderCompareOptions();
     return res;

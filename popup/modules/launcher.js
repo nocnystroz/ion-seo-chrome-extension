@@ -116,7 +116,7 @@
     element: 'element picker wskaz selektor selector xpath',
     serp: 'google serp wyniki wyszukiwania paa ai overview',
     batch: 'lista url bulk masowo wiele adresow',
-    report: 'raport report eksport export csv xlsx pdf druk print markdown md json migawka snapshot porownaj compare',
+    report: 'raport report dla klienta klient klienta client developera developer dev for eksport export csv xlsx pdf druk print markdown md json migawka snapshot porownaj compare',
   };
   const CARDS = [
     ['indexing', 'idx-canonical', 'idxCanonicalTitle', 'canonical kanoniczny rel=canonical'],
@@ -146,7 +146,7 @@
     ['http', 'http-headers', 'httpHeadersTitle', 'naglowki headers cache-control x-robots-tag'],
   ];
   // Ustawienia (osobna strona rozszerzenia) — wpis palety bez widoku.
-  const SETTINGS_KEYWORDS = 'ustawienia settings opcje options jezyk language motyw theme ciemny dark moduly modules';
+  const SETTINGS_KEYWORDS = 'ustawienia settings opcje options jezyk language motyw theme tryb mode ciemny dark jasny light moduly modules';
 
   // Część analizy (P.allFindings → module) → widok z odznaką (MS-05).
   const FINDING_VIEW = { meta: 'overview', url: 'overview', headings: 'headings', links: 'links', images: 'images', schema: 'schema', rich: 'schema', social: 'schema', indexing: 'indexing', canonical: 'indexing', hreflang: 'indexing', http: 'http', hops: 'http', a11y: 'audit', resources: 'resources', cache: 'cache', cookies: 'cookies' };

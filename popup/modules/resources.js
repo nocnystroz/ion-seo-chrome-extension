@@ -164,7 +164,7 @@
       }));
     if (T.listNote) T.listNote.textContent = t('resListNote', A.listVersion, A.listDate);
     if (T.budgets) listInto(T.budgets, [{ labelKey: 'colBudget', role: 'primary' }, { labelKey: 'colStatus', role: 'badge' }, { labelKey: 'colResLine', role: 'secondary', listOnly: true }, { labelKey: 'colValue' }, { labelKey: 'colLimit' }],
-      A.budgets.map((b) => ({ cells: [t(BUDGET_KEYS[b.key]), b.over ? t('budgetOver') : t('budgetOk'), t('resBudgetLine', b.value, b.limit), b.value, b.limit], cls: b.over ? 'ion-row-warn' : null })));
+      A.budgets.map((b) => { const v = (b.atLeast ? '≥ ' : '') + b.value; return { cells: [t(BUDGET_KEYS[b.key]), b.over ? t('budgetOver') : t('budgetOk'), t('resBudgetLine', v, b.limit), v, b.limit], cls: b.over ? 'ion-row-warn' : null }; }));
     if (T.issues) renderIssues(A, T.issues, opts);
     renderWaterfall(A, T.waterfall, opts);
   };

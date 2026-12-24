@@ -42,7 +42,9 @@
       } catch (err) {
         out = { status: 'na', detail: ['adRuleError', String((err && err.message) || err).slice(0, 80)], ids: [] };
       }
-      results.push({ id: rule.id, cat: rule.cat, weight: rule.weight, titleKey: rule.titleKey, titleParams: rule.params ? rule.params(ctx.th) : [], status: out.status, detail: out.detail, ids: out.ids || [] });
+      const row = { id: rule.id, cat: rule.cat, weight: rule.weight, titleKey: rule.titleKey, titleParams: rule.params ? rule.params(ctx.th) : [], status: out.status, detail: out.detail, ids: out.ids || [] };
+      if (out.partial) row.partial = true;
+      results.push(row);
     }
     if (custom && Array.isArray(custom.rules)) {
       const byId = new Map((custom.results || []).map((r) => [r.id, r]));
@@ -81,7 +83,8 @@
   // Skrót wyników do migawki: tylko reguły z danymi (pass / warn / fail).
   function compactResults(res) {
     const out = {};
-    for (const r of (res && res.results) || []) if (r.status in SCORE) out[r.id] = [r.status, r.weight];
+    // v1.6.2 (WL-06): wyniki wstępne (pass / warn z niepełnych danych) pomijamy — fail jest pewny i zostaje.
+    for (const r of (res && res.results) || []) if (r.status in SCORE && !(r.partial && r.status !== 'fail')) out[r.id] = [r.status, r.weight];
     return out;
   }
 

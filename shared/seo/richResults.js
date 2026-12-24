@@ -45,7 +45,7 @@
   const IonSEO = (global.IonSEO = global.IonSEO || {});
 
   const RULES_DATE = '2026-12';
-  const RULES_REVIEWED = '2026-12-22'; // pełna data przeglądu (v1.4.1; v1.6.0 — pola Product / Merchant listing / Event / VideoObject / Review)
+  const RULES_REVIEWED = '2026-12-24'; // pełna data przeglądu (v1.4.1; v1.6.0 — Product / Merchant listing / Event / VideoObject / Review; v1.6.2 — AggregateOffer, Course, Software App, JobPosting, oceny własne)
   const RULES_SOURCE = 'https://developers.google.com/search/updates';
   const RULES_STALE_MONTHS = 9; // po tylu miesiącach UI: „reguły mogą być nieaktualne”
   // Czy przegląd reguł jest starszy niż RULES_STALE_MONTHS (ostrzeżenie w UI)?
@@ -54,7 +54,7 @@
     const n = new Date(now || Date.now());
     return (n.getUTCFullYear() - d.getUTCFullYear()) * 12 + (n.getUTCMonth() - d.getUTCMonth()) >= RULES_STALE_MONTHS;
   }
-  const RULES_VERSION = 4; // v0.5.0 = 1 (12 typów), v0.6.0 = 2 (S12), v1.4.1 = 3 (FAQ wycofane), v1.6.0 = 4 (pola zalecane 2025–2026)
+  const RULES_VERSION = 5; // v0.5.0 = 1 (12 typów), v0.6.0 = 2 (S12), v1.4.1 = 3 (FAQ wycofane), v1.6.0 = 4 (pola zalecane 2025–2026), v1.6.2 = 5 (AggregateOffer, Course, VideoGame, jobLocationType, oceny)
   const DOCS = 'https://developers.google.com/search/docs/appearance/structured-data/';
   const MAX_NODES = 200;
 
@@ -63,6 +63,8 @@
   const PERSON_OR_ORG = { required: ['name'], recommended: ['url'] };
   // v1.6.0 (D-203): fragment produktu — Offer bez `url`, z `priceValidUntil` (Google, product-snippet, 2026-09-08); lowPrice = AggregateOffer.
   const OFFER = { type: 'Offer', required: ['price|lowPrice|priceSpecification.price'], recommended: ['priceCurrency|priceSpecification.priceCurrency', 'availability', 'priceValidUntil'], dates: ['priceValidUntil'] };
+  // v1.6.2 (WL-23, D-221): AggregateOffer wg Google (product-snippet, stan na 2026-12-24) — wymagane lowPrice i priceCurrency, zalecane highPrice i offerCount.
+  const AGG_OFFER = { type: 'AggregateOffer', required: ['lowPrice', 'priceCurrency'], recommended: ['highPrice', 'offerCount'] };
   const ADDRESS = { type: 'PostalAddress', recommended: ['streetAddress', 'addressLocality', 'postalCode', 'addressCountry'] };
   const ANSWER = { type: 'Answer', required: ['text'], recommended: ['upvoteCount', 'url', 'datePublished', 'author'], dates: ['datePublished'] };
 
@@ -86,7 +88,7 @@
       aliases: ['ProductGroup', 'IndividualProduct', 'ProductModel', 'Vehicle', 'Car'],
       doc: 'product-snippet', date: '2026-09', required: ['name'], oneOf: [['offers', 'review', 'aggregateRating']],
       recommended: ['aggregateRating', 'offers', 'review'],
-      nested: { offers: OFFER, aggregateRating: AGG, review: { type: 'Review', required: ['author', 'reviewRating'], nested: { reviewRating: RATING, author: PERSON_OR_ORG } } },
+      nested: { offers: Object.assign({ byType: { AggregateOffer: AGG_OFFER } }, OFFER), aggregateRating: AGG, review: { type: 'Review', required: ['author', 'reviewRating'], nested: { reviewRating: RATING, author: PERSON_OR_ORG } } },
       urls: ['image'], visible: ['name'], price: true, merchant: true,
     },
     BreadcrumbList: {
@@ -102,7 +104,7 @@
     LocalBusiness: {
       // Pozostałe podtypy (np. Dentist, Bakery) rozpoznaje słownik schema.org.
       aliases: ['Restaurant', 'Store', 'AutoRepair', 'Dentist', 'MedicalBusiness', 'HealthAndBeautyBusiness', 'LegalService', 'FinancialService', 'RealEstateAgent', 'HomeAndConstructionBusiness', 'LodgingBusiness', 'Hotel', 'FoodEstablishment', 'CafeOrCoffeeShop', 'BarOrPub', 'Bakery', 'AutomotiveBusiness', 'ProfessionalService', 'SportsActivityLocation', 'EntertainmentBusiness', 'TravelAgency', 'ChildCare', 'Library', 'EmploymentAgency'],
-      doc: 'local-business', required: ['name', 'address'], recommended: ['telephone', 'url', 'geo', 'openingHoursSpecification|openingHours', 'priceRange', 'image', 'aggregateRating'],
+      doc: 'local-business', required: ['name', 'address'], recommended: ['telephone', 'url', 'geo', 'openingHoursSpecification|openingHours', 'priceRange', 'image'], // v1.6.2 (WL-12): bez aggregateRating — oceny własnej firmy Google wyklucza z gwiazdek
       nested: { address: ADDRESS, geo: { type: 'GeoCoordinates', required: ['latitude', 'longitude'] }, aggregateRating: AGG }, urls: ['url', 'image'],
     },
     Review: {
@@ -119,7 +121,7 @@
     },
     JobPosting: {
       doc: 'job-posting', required: ['title', 'description', 'datePosted', 'hiringOrganization', 'jobLocation|applicantLocationRequirements'],
-      recommended: ['validThrough', 'employmentType', 'baseSalary', 'identifier', 'directApply'],
+      recommended: ['validThrough', 'employmentType', 'baseSalary', 'identifier', 'directApply', 'jobLocationType'],
       nested: { hiringOrganization: { required: ['name'], recommended: ['sameAs', 'logo'] }, jobLocation: { type: 'Place', required: ['address'], nested: { address: ADDRESS } } },
       dates: ['datePosted', 'validThrough'], visible: ['title'],
     },
@@ -134,12 +136,12 @@
       dates: ['uploadDate', 'expires'], durations: ['duration'], urls: ['thumbnailUrl', 'contentUrl', 'embedUrl'],
     },
     Course: {
-      doc: 'course', required: ['name', 'description'], recommended: ['provider', 'offers', 'hasCourseInstance'], note: 'richCourseChanged',
+      doc: 'course', required: ['name', 'description'], recommended: ['provider'], note: 'richCourseChanged', // v1.6.2 (WL-23): offers / hasCourseInstance pochodziły z wycofanego Course info
       nested: { provider: { recommended: ['name', 'sameAs'] } }, visible: ['name'],
     },
     // ---------- v0.6.0 (S12) ----------
     SoftwareApplication: {
-      aliases: ['MobileApplication', 'WebApplication', 'VideoGame'],
+      aliases: ['MobileApplication', 'WebApplication'], // VideoGame sam nie daje wyniku Software App (Google, 2026-12-24) — patrz validate
       doc: 'software-app', required: ['name', 'offers.price', 'aggregateRating|review'], recommended: ['applicationCategory', 'operatingSystem'],
       nested: { offers: { required: ['price'], recommended: ['priceCurrency'] }, aggregateRating: AGG, review: { required: ['author', 'reviewRating'], nested: { reviewRating: RATING } } },
       visible: ['name'],
@@ -281,6 +283,22 @@
       }
     }
     return null;
+  }
+
+  // v1.6.2 (WL-11): wszystkie rodziny węzła (kolejność @type), LocalBusiness przed Organization.
+  function familiesOf(types, vocab) {
+    const out = [];
+    for (const t of types) {
+      const f = familyOf([t], vocab);
+      if (f && !out.includes(f)) out.push(f);
+    }
+    const lb = out.indexOf('LocalBusiness');
+    const org = out.indexOf('Organization');
+    if (lb > org && org >= 0) {
+      out.splice(lb, 1);
+      out.splice(org, 0, 'LocalBusiness');
+    }
+    return out;
   }
 
   function issue(severity, code, prop, params, extra) {
@@ -430,7 +448,8 @@
           return;
         }
         const p = vals.length > 1 ? `${at(prop)}[${i + 1}]` : at(prop);
-        checkNode(v, sub, p, out, depth + 1, ctx);
+        const byType = sub.byType ? typesOf(v).map((tp) => own(sub.byType, tp)).find(Boolean) : null;
+        checkNode(v, byType || sub, p, out, depth + 1, ctx);
         if (sub.requiredExceptLast && i < vals.length - 1) for (const req of sub.requiredExceptLast) if (!hasAny(v, req, ctx)) out.push(issue('error', 'required', `${p}.${req}`));
       });
     }
@@ -596,7 +615,8 @@
     for (const m of String(text || '').matchAll(/\d[\d\s\u00a0.,']*/g)) {
       let s = m[0].replace(/[\s\u00a0']/g, '').replace(/[.,]$/, '');
       const lastSep = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
-      if (lastSep >= 0 && s.length - lastSep - 1 === 2) s = s.slice(0, lastSep).replace(/[.,]/g, '') + '.' + s.slice(lastSep + 1);
+      const frac = s.length - lastSep - 1;
+      if (lastSep >= 0 && (frac === 1 || frac === 2)) s = s.slice(0, lastSep).replace(/[.,]/g, '') + '.' + s.slice(lastSep + 1);
       else s = s.replace(/[.,]/g, '');
       const n = parseFloat(s);
       if (Number.isFinite(n)) out.push(n);
@@ -695,6 +715,36 @@
     return list.filter((i) => best.get(['required', 'recommended', 'one-of'].includes(i.code) ? `presence|${i.prop}` : `${i.code}|${i.prop}`) === i);
   }
 
+  // v1.6.2 (WL-22): oceny w każdej rodzinie — wartość poza skalą = błąd, licznik niecałkowity = ostrzeżenie
+  // (formaty „60%” / „6/10” przyjmuje Google — nie są liczbą, więc zakresu nie sprawdzamy).
+  function ratingIssues(node, out, ctx) {
+    const num = (v) => (typeof v === 'number' ? v : typeof v === 'string' && NUMERIC.test(v.trim()) ? parseFloat(v) : null);
+    const check = (raw, path) => {
+      const obj = deref(raw, ctx);
+      if (!obj || typeof obj !== 'object') return;
+      const rv = num(obj.ratingValue);
+      if (rv !== null) {
+        const best = num(obj.bestRating);
+        const worst = num(obj.worstRating);
+        const hi = best === null ? 5 : best;
+        const lo = worst === null ? 1 : worst;
+        if (rv < lo || rv > hi) out.push(issue('error', 'rating-range', `${path}.ratingValue`, [clip(obj.ratingValue, 20), lo, hi], { requiredType: true }));
+      }
+      for (const k of ['ratingCount', 'reviewCount']) {
+        const v = obj[k];
+        if (!filled(v) || typeof v === 'object') continue;
+        const ok = typeof v === 'number' ? Number.isInteger(v) : /^\d+$/.test(String(v).trim());
+        if (!ok && !out.some((i) => i.prop === `${path}.${k}` && TYPE_CODES.includes(i.code))) out.push(issue('warning', 'rating-count', `${path}.${k}`, [clip(v, 20)]));
+      }
+    };
+    [].concat(node.aggregateRating === undefined ? [] : node.aggregateRating).slice(0, 5).forEach((r) => check(r, 'aggregateRating'));
+    [].concat(node.review === undefined ? [] : node.review).slice(0, 20).forEach((r) => {
+      const rev = deref(r, ctx);
+      if (rev && typeof rev === 'object') [].concat(rev.reviewRating === undefined ? [] : rev.reviewRating).forEach((x) => check(x, 'review.reviewRating'));
+    });
+    [].concat(node.reviewRating === undefined ? [] : node.reviewRating).forEach((x) => check(x, 'reviewRating'));
+  }
+
   const FORMAT_CODES = ['date', 'duration', 'url', 'not-object', 'length'];
   const TYPE_CODES = ['number', 'integer', 'currency', 'enum', 'boolean', 'range'];
   const VISIBLE_CODES = ['not-visible', 'price-not-visible'];
@@ -720,30 +770,44 @@
       // Reguły tylko dla węzłów najwyższego poziomu (i z @graph): zagnieżdżone
       // (np. Review w Product) sprawdzają reguły rodzica — inaczej fałszywe
       // „brak itemReviewed”.
-      let family = n.top ? familyOf(n.types, vocab) : null;
-      const def = family ? TYPES[family] : null;
-      if (def && def.standaloneOnly && typeof n.data['@id'] === 'string' && referenced.has(n.data['@id'])) family = null;
-      if (def && def.appliesIf && !def.appliesIf.some((p) => filled(n.data[p]))) family = null;
+      // v1.6.2 (WL-11): wszystkie rodziny węzła; wycofane (HowTo…) nie wyłączają walidacji pozostałych.
+      let fams = n.top ? familiesOf(n.types, vocab) : [];
+      fams = fams.filter((f) => {
+        const d = TYPES[f];
+        if (d.standaloneOnly && typeof n.data['@id'] === 'string' && referenced.has(n.data['@id'])) return false;
+        if (d.appliesIf && !d.appliesIf.some((p) => filled(n.data[p]))) return false;
+        return true;
+      });
+      const active = fams.filter((f) => !TYPES[f].deprecated);
+      const family = active[0] || fams[0] || null;
       let issues = [];
       const profiles = [];
       let visibleIds = [];
-      if (family && !TYPES[family].deprecated) {
-        const d = TYPES[family];
-        const own = [];
-        checkNode(n.data, d, '', own, 0, ctx);
-        issues.push(...own.map((i) => Object.assign(i, { rule: family })));
-        const offer = d.merchant ? firstOffer(n.data, ctx) : null;
-        // Merchant listing: tylko Offer (AggregateOffer = product snippet).
-        if (offer && !typesOf(offer).includes('AggregateOffer')) {
-          const m = [];
-          checkNode(n.data, MERCHANT, '', m, 0, ctx);
-          issues.push(...m.map((i) => Object.assign(i, { rule: 'MerchantListing' })));
-          profiles.push({ rule: 'MerchantListing', docUrl: DOCS + MERCHANT.doc });
+      if (active.length) {
+        for (const fam of active) {
+          const d = TYPES[fam];
+          const own = [];
+          checkNode(n.data, d, '', own, 0, ctx);
+          issues.push(...own.map((i) => Object.assign(i, { rule: fam })));
+          const offer = d.merchant ? firstOffer(n.data, ctx) : null;
+          // Merchant listing: tylko Offer (AggregateOffer = product snippet).
+          if (offer && !typesOf(offer).includes('AggregateOffer')) {
+            const m = [];
+            checkNode(n.data, MERCHANT, '', m, 0, ctx);
+            issues.push(...m.map((i) => Object.assign(i, { rule: 'MerchantListing' })));
+            profiles.push({ rule: 'MerchantListing', docUrl: DOCS + MERCHANT.doc });
+          }
+          if (vi && n.source === 'JSON-LD') {
+            const c = consistency(n.data, d, vi, ctx);
+            issues.push(...c.issues.map((i) => Object.assign(i, { rule: fam })));
+            visibleIds = visibleIds.concat(c.ids);
+          }
         }
-        if (vi && n.source === 'JSON-LD') {
-          const c = consistency(n.data, d, vi, ctx);
-          issues.push(...c.issues.map((i) => Object.assign(i, { rule: family })));
-          visibleIds = c.ids;
+        for (const fam of fams.filter((f) => TYPES[f].deprecated)) issues.push(issue('info', 'deprecated-type', '@type', [fam], { rule: fam }));
+        ratingIssues(n.data, issues, ctx);
+        if (active.some((f) => f === 'LocalBusiness' || f === 'Organization')) {
+          const prop = filled(n.data.aggregateRating) ? 'aggregateRating' : filled(n.data.review) ? 'review' : null;
+          if (prop) issues.push(issue('info', 'self-serving-review', prop, [DOCS + 'review-snippet'], { rule: family }));
         }
       } else {
         if (family && TYPES[family].qa && vi && n.source === 'JSON-LD') {
@@ -753,6 +817,8 @@
         }
         // Bez reguł Google: typy wartości wg rangeIncludes.
         if (vocab && n.top) valueIssues(n.data, '', new Set(), vocab, ctx, issues);
+        // v1.6.2 (WL-23): sam VideoGame nie daje wyniku Software App (Google, 2026-12-24).
+        if (!family && n.top && n.types.includes('VideoGame')) issues.push(issue('info', 'videogame-only', '@type', []));
       }
       if (vocab) issues.push(...vocabIssues(n, vocab));
       issues = dedupe(issues);
@@ -760,9 +826,9 @@
       if (!family && !n.top) continue; // zagnieżdżone węzły bez reguł: tylko gdy mają problem ze słownikiem
       const fd = family ? TYPES[family] : null;
       nodes.push({
-        family, types: n.types, source: n.source, block: n.block, top: n.top, el: n.el,
+        family, families: fams, types: n.types, source: n.source, block: n.block, top: n.top, el: n.el,
         docUrl: fd ? DOCS + fd.doc : null, rulesDate: fd ? fd.date || RULES_DATE : null,
-        note: fd ? fd.note || null : null, deprecated: fd ? fd.deprecated || null : null,
+        note: fd ? fd.note || null : null, deprecated: fd && !active.length ? fd.deprecated || null : null,
         profiles, visibleIds, data: n.data, issues,
       });
     }
@@ -792,6 +858,6 @@
 
   IonSEO.RichResults = {
     RULES_DATE, RULES_REVIEWED, RULES_SOURCE, RULES_STALE_MONTHS, RULES_VERSION, DOCS, isStale, TYPES, MERCHANT, TYPED, ENUMS, ISO_DATE, ISO_DURATION,
-    familyOf, collectNodes, ancestors, validate, shortType, checkValue, rdfaToObject, numbersIn, normText,
+    familyOf, familiesOf, collectNodes, ancestors, validate, shortType, checkValue, rdfaToObject, numbersIn, normText,
   };
 })(typeof window !== 'undefined' ? window : self);

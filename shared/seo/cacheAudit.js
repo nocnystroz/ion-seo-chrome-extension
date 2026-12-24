@@ -33,8 +33,9 @@
   // Cache-Control → {dyrektywa: wartość|true}; nazwy małymi literami.
   function parseCacheControl(value) {
     const out = {};
-    for (const part of String(value || '').split(',')) {
-      const m = /^\s*([a-z0-9-]+)\s*(?:=\s*"?([^",]*)"?)?\s*$/i.exec(part);
+    for (const raw of String(value || '').split(',')) {
+      const part = raw.slice(0, 2000).trim(); // WK-07: przycięcie i trim przed wyrażeniem (kwadratowe na białych znakach)
+      const m = /^([a-z0-9-]+)\s*(?:=\s*"?([^",]*)"?)?$/i.exec(part);
       if (!m) continue;
       out[m[1].toLowerCase()] = m[2] === undefined ? true : m[2];
     }
@@ -56,8 +57,13 @@
       const h = m[1];
       const digits = (h.match(/\d/g) || []).length;
       const letters = h.length - digits;
-      // hex z cyframi i literami (3f9a1c2b) albo mieszany token z ≥ 2 cyframi i ≥ 2 literami; nie „bootstrap5”, nie daty.
-      return /^[a-f0-9]+$/.test(h) ? digits > 0 && letters > 0 : digits >= 2 && letters >= 2;
+      // hex z cyframi i literami (3f9a1c2b) — hash; nie „bootstrap5”, nie daty.
+      if (/^[a-f0-9]+$/.test(h)) return digits > 0 && letters > 0;
+      // v1.6.3 (WL-25): token mieszany (base36 / base64) to hash tylko przy ≥ 3 przejściach litera ↔ cyfra albo mieszanych
+      // wielkościach liter z cyframi („december2026”, „nike2024”, „version12” mają jedno przejście i nie są hashem).
+      if (digits < 2 || letters < 2) return false;
+      const transitions = (h.match(/[A-Za-z]\d|\d[A-Za-z]/g) || []).length;
+      return transitions >= 3 || (/[A-Z]/.test(h) && /[a-z]/.test(h));
     } catch {
       return false;
     }

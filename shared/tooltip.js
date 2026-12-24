@@ -179,7 +179,7 @@ html[data-theme="dark"] #ion-tip { background: #e3ece9; color: #111816; border-c
   function init(doc = global.document) {
     if (!doc || !doc.documentElement || docs.has(doc)) return docs.get(doc) || null;
     const win = doc.defaultView || global;
-    const st = { target: null, tip: null, showTimer: 0, hideTimer: 0, watch: 0, lastHide: 0, keyboard: false, suppressed: null, prevDesc: null, escAt: 0 };
+    const st = { target: null, tip: null, showTimer: 0, hideTimer: 0, watch: 0, lastHide: 0, keyboard: false, suppressed: null, prevDesc: null, escAt: 0, hold: null, rafPos: 0 };
     docs.set(doc, st);
 
     function tipEl() {
@@ -245,6 +245,18 @@ html[data-theme="dark"] #ion-tip { background: #e3ece9; color: #111816; border-c
       }
     }
 
+    function position(el, d) {
+      d.style.left = '0px';
+      d.style.top = '0px';
+      const r = el.getBoundingClientRect();
+      const view = { width: doc.documentElement.clientWidth || win.innerWidth || 0, height: doc.documentElement.clientHeight || win.innerHeight || 0 };
+      const pos = place(r, { width: d.offsetWidth, height: d.offsetHeight }, view);
+      d.style.left = `${pos.left}px`;
+      d.style.top = `${pos.top}px`;
+      d.dataset.side = pos.side;
+      return pos;
+    }
+
     function show(el, prefix) {
       clearTimeout(st.showTimer);
       clearTimeout(st.hideTimer);
@@ -258,14 +270,7 @@ html[data-theme="dark"] #ion-tip { background: #e3ece9; color: #111816; border-c
       d.classList.remove('ion-tip-in');
       void d.offsetWidth;
       d.classList.add('ion-tip-in');
-      d.style.left = '0px';
-      d.style.top = '0px';
-      const r = el.getBoundingClientRect();
-      const view = { width: doc.documentElement.clientWidth || win.innerWidth || 0, height: doc.documentElement.clientHeight || win.innerHeight || 0 };
-      const pos = place(r, { width: d.offsetWidth, height: d.offsetHeight }, view);
-      d.style.left = `${pos.left}px`;
-      d.style.top = `${pos.top}px`;
-      d.dataset.side = pos.side;
+      const pos = position(el, d);
       st.target = el;
       st.prefix = prefix || '';
       const name = norm(accessibleName(el));
@@ -314,6 +319,9 @@ html[data-theme="dark"] #ion-tip { background: #e3ece9; color: #111816; border-c
         return;
       }
       if (el === st.suppressed) return;
+      // WU-07 (v1.6.1): po kliknięciu nie pokazujemy dymka, dopóki kursor się nie ruszy (≥ 4 px) albo nie opuści klikniętego
+      // elementu — przebudowa paska podzakładek pod nieruchomym kursorem wyzwala świeże pointerover i dymek wracał.
+      if (st.hold) return;
       st.suppressed = null;
       // Natywne title nie może pokazać się obok własnej podpowiedzi — przejmujemy je od razu.
       if (el.hasAttribute('title')) tipText(el, { adopt: true });
@@ -331,6 +339,7 @@ html[data-theme="dark"] #ion-tip { background: #e3ece9; color: #111816; border-c
       if (e.pointerType === 'touch') return;
       const el = targetOf(e.target);
       const to = e.relatedTarget;
+      if (st.hold && st.hold.el && el === st.hold.el && !(to && el.contains(to))) st.hold = null; // WU-07: opuszczenie klikniętego elementu
       if (el && el === st.suppressed && !(to && el.contains(to))) st.suppressed = null;
       if (!st.target && st.showTimer) {
         if (el && !(to && el.contains(to))) clearTimeout(st.showTimer);
@@ -345,10 +354,16 @@ html[data-theme="dark"] #ion-tip { background: #e3ece9; color: #111816; border-c
     doc.addEventListener('pointerdown', (e) => {
       st.keyboard = false;
       st.escAt = 0;
+      st.hold = { x: e.clientX || 0, y: e.clientY || 0, el: targetOf(e.target) };
       if (st.target || st.showTimer) {
         st.suppressed = targetOf(e.target);
         hide();
       }
+    }, true);
+
+    doc.addEventListener('pointermove', (e) => {
+      if (!st.hold) return;
+      if (Math.hypot((e.clientX || 0) - st.hold.x, (e.clientY || 0) - st.hold.y) >= 4) st.hold = null;
     }, true);
 
     doc.addEventListener('keydown', (e) => {
@@ -384,10 +399,25 @@ html[data-theme="dark"] #ion-tip { background: #e3ece9; color: #111816; border-c
       if (st.target && e.target === st.target) hide();
     }, true);
 
-    // Przewinięcie przesuwa element pod nieruchomym dymkiem — chowamy.
-    doc.addEventListener('scroll', () => st.target && hide(), true);
+    // Przewinięcie przesuwa element pod nieruchomym dymkiem — chowamy (mysz). WU-18 (v1.6.1): gdy dymek pochodzi z fokusu
+    // klawiatury, a fokus nadal jest na tym elemencie (Tab sam przewija panel do elementu), przeliczamy pozycję zamiast
+    // chować — inaczej użytkownik klawiatury nie zobaczyłby opisu żadnego elementu spoza ekranu.
+    function onMove() {
+      if (!st.target) return;
+      if (st.keyboard && st.target.isConnected && doc.activeElement === st.target) {
+        win.cancelAnimationFrame && win.cancelAnimationFrame(st.rafPos);
+        const again = () => {
+          if (st.target && st.tip && !st.tip.hidden && st.target.isConnected) position(st.target, st.tip);
+        };
+        if (typeof win.requestAnimationFrame === 'function') st.rafPos = win.requestAnimationFrame(again);
+        else again();
+        return;
+      }
+      hide();
+    }
+    doc.addEventListener('scroll', onMove, true);
     win.addEventListener('blur', () => hide());
-    win.addEventListener('resize', () => st.target && hide());
+    win.addEventListener('resize', onMove);
 
     st.show = show;
     st.hide = hide;

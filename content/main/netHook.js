@@ -45,7 +45,9 @@
   const ATTR = 'data-ionseo-net';
   const LIM = { body: 2 * 1024 * 1024, total: 20 * 1024 * 1024, msgs: 200, msg: 64 * 1024, buffer: 3000, query: 300 };
   const TEXTUAL = /json|text\/|javascript|ecmascript|x-component|graphql|xml|ndjson|event-stream/i;
-  const SENSITIVE = /^(authorization|proxy-authorization|cookie|x-api-key|api-key|x-auth-token|x-csrf-token|x-xsrf-token)$|token|secret|session|passw|api[-_]?key|key$|signature/i;
+  // v1.6.1 (WK-01): KOPIA wzorców z shared/seo/netRecords.js (świat MAIN nie ma importów) — tests/har.test.js pilnuje równości `.source`.
+  const SENSITIVE = /^(?!sec-websocket-key$)(?:(?:authorization|proxy-authorization|cookie|set-cookie|x-forwarded-for|x-real-ip)$|.*(?:token|secret|session|passw|api[-_]?key|signature|auth|jwt|csrf|xsrf|nonce|credential|key$))/i;
+  const SECRET_VALUE = /^\s*(?:(?:Bearer|Basic|Digest)\s+\S|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*)/;
 
   const EP = EventTarget.prototype;
   const nativeAdd = EP.addEventListener;
@@ -232,7 +234,7 @@
     for (const [k, v] of pairs) {
       if (++n > 50) break;
       const name = String(k).toLowerCase().slice(0, 100);
-      out[name] = SENSITIVE.test(name) ? '[redacted]' : String(v).slice(0, 300);
+      out[name] = SENSITIVE.test(name) || SECRET_VALUE.test(String(v)) ? '[redacted]' : String(v).slice(0, 300);
     }
     return out;
   }

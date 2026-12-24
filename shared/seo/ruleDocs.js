@@ -13,7 +13,7 @@
 (function (global) {
   const IonSEO = (global.IonSEO = global.IonSEO || {});
 
-  const REVIEWED = '2026-12-22';
+  const REVIEWED = '2026-12-24';
   const STALE_MONTHS = 9;
 
   const G_TITLE = 'https://developers.google.com/search/docs/appearance/title-link';

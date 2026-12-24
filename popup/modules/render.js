@@ -110,7 +110,8 @@
     const rendered = S.fromScan(state.scan, state.text);
     st.stage(4, 'ssrStageClassify');
     await yieldUi();
-    return { raw, rendered, result: C().classify(raw, rendered) };
+    // v1.6.3 (WU-08): oddawanie sterowania co 500 elementów — „Anuluj” i licznik żyją także na dużej stronie.
+    return { raw, rendered, result: await C().classifyAsync(raw, rendered, { every: 500, yieldFn: yieldUi }) };
   }
 
   /*
@@ -210,6 +211,7 @@
       P.renderSsrEverywhere();
       P.runSsrDiff();
       P.sendAnalysisBadge(); // v1.4.0 (F-HTTP-06): „CSR” po analizie SSR vs CSR
+      if (P.sendBadgeValues) P.sendBadgeValues(); // v1.7.0: wartość „SSR / CSR” plakietki z Ustawień
       return state.ssr;
     })();
     try {
@@ -813,7 +815,7 @@
     const term = P.term('waf');
     if (term) head.appendChild(term);
     box.appendChild(head);
-    box.appendChild(P.el('p', null, t('ssrUnreliableText', `${t(bad.msgKey, ...bad.params)}.`)));
+    box.appendChild(P.el('p', null, t('ssrUnreliableText', `${t(bad.msgKey, ...bad.params).replace(/[.\s]+$/, '')}.`)));
     box.appendChild(P.el('p', 'ion-muted', t('ssrUnreliableTodo')));
     if (s.showAnyway) box.appendChild(P.el('p', 'ion-finding warning', t('ssrUnreliableShown')));
     const btn = P.el('button', 'ion-btn secondary', t(s.showAnyway ? 'btnSsrHideAgain' : 'btnSsrShowAnyway'));

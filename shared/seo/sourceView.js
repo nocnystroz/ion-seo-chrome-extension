@@ -95,6 +95,9 @@
    * atrybuty on*, wstawiony <base href> (zasoby względne z serwera strony) i
    * CSP script-src 'none'. Zasoby (CSS, obrazy, fonty) ładuje przeglądarka z
    * serwerów strony — dlatego podgląd startuje tylko po kliknięciu.
+   * v1.6.1 (WK-05): podgląd „bez JS” nie uruchamia trackerów, których zwykła wizyta z JS i banerem zgód by nie
+   * uruchomiła: usuwane są <noscript> (piksele GTM / Meta), ramki, preload / prefetch / preconnect, meta http-equiv
+   * poza content-type; CSP ma `frame-src 'none'`.
    */
   function sandboxDoc(html, url, DOMParserCtor) {
     const Ctor = DOMParserCtor || global.DOMParser;
@@ -106,14 +109,14 @@
     } catch {
       baseHref = url;
     }
-    for (const s of [...doc.querySelectorAll('script, meta[http-equiv="refresh" i], base, object, embed')]) s.remove();
+    for (const s of [...doc.querySelectorAll('script, noscript, iframe, frame, frameset, base, object, embed, link[rel~="preload" i], link[rel~="prefetch" i], link[rel~="dns-prefetch" i], link[rel~="preconnect" i], link[rel~="modulepreload" i], meta[http-equiv]:not([http-equiv="content-type" i])')]) s.remove();
     for (const el of doc.querySelectorAll('*')) {
       for (const a of [...el.attributes]) if (/^on/i.test(a.name) || (/^(href|src|action|formaction)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) el.removeAttribute(a.name);
     }
     const head = doc.head || doc.documentElement.insertBefore(doc.createElement('head'), doc.body);
     const csp = doc.createElement('meta');
     csp.setAttribute('http-equiv', 'Content-Security-Policy');
-    csp.setAttribute('content', "script-src 'none'; object-src 'none'");
+    csp.setAttribute('content', "script-src 'none'; object-src 'none'; frame-src 'none'");
     const base = doc.createElement('base');
     base.setAttribute('href', baseHref);
     head.insertBefore(base, head.firstChild);

@@ -179,7 +179,7 @@ module.exports = async function run() {
     assertTrue(urls.length >= 30 && urls.every((u) => /^https:\/\//.test(u) && hosts.has(new w.URL(u).hostname)), `${urls.length} adresów — tylko https i oficjalne serwisy`);
     assertTrue(Object.keys(RD.DOCS).length >= 65, `reguł z dokumentacją: ${Object.keys(RD.DOCS).length} z ${ids.size}`);
     assertTrue(!urls.some((u) => /appearance\/ai-features|http-network-errors|developer\.x\.com|lighthouse\/accessibility/.test(u)), 'bez adresów, które przekierowują lub zniknęły (sprawdzone 2026-12-22)');
-    assertTrue(RD.REVIEWED === '2026-12-22' && !RD.isStale(Date.parse('2027-08-01')) && RD.isStale(Date.parse('2027-09-22')), 'data przeglądu i ostrzeżenie po 9 miesiącach');
+    assertTrue(RD.REVIEWED === '2026-12-24' && !RD.isStale(Date.parse('2027-08-01')) && RD.isStale(Date.parse('2027-09-22')), 'data przeglądu i ostrzeżenie po 9 miesiącach');
     assertDeepEqual([RD.forRule('nie-ma'), RD.label('https://developers.google.com/search/docs/appearance/title-link')], [[], 'developers.google.com › title-link'], 'forRule / label');
   }
 
@@ -194,7 +194,7 @@ module.exports = async function run() {
       const r = val(obj);
       return r.nodes.filter((n) => !family || n.family === family || n.rule === family).flatMap((n) => n.issues.map((i) => `${i.severity}:${i.code}:${i.prop}`));
     };
-    assertEqual(R.RULES_VERSION, 4, 'wersja reguł 4');
+    assertTrue(R.RULES_VERSION >= 4, 'wersja reguł ≥ 4 (v1.6.2: 5, v162.test.js)');
     const ev = issues({ '@type': 'Event', name: 'Webinar', startDate: '2026-12-30T10:00', location: { '@type': 'VirtualLocation', url: 'https://x.pl/live' } });
     assertTrue(ev.includes('error:required:location.address') && !ev.some((x) => x.includes('eventAttendanceMode')), 'Event: wydarzenie online (VirtualLocation) bez adresu → błąd; eventAttendanceMode nie jest już zalecane', ev.join(' | '));
     const prod = val({ '@type': 'Product', name: 'But', offers: { '@type': 'Offer', price: '199', priceCurrency: 'PLN' } });
@@ -274,7 +274,7 @@ module.exports = async function run() {
   doc.getElementById('report-template').dispatchEvent(new w.Event('change'));
   const dev = P.reportData();
   const devItems = dev.recommendations.flatMap((g) => g.items);
-  assertTrue(devItems.length && devItems.some((i) => i.docs && i.docs.length) && dev.docsNote && dev.docsNote.includes('2026-12-22'), 'raport dla developera: linki do dokumentacji przy regułach + data listy');
+  assertTrue(devItems.length && devItems.some((i) => i.docs && i.docs.length) && dev.docsNote && dev.docsNote.includes('2026-12-24'), 'raport dla developera: linki do dokumentacji przy regułach + data listy');
   const html = w.IonSEO.ReportHtml.standalone(dev, doc);
   const rd = new JSDOM(html).window.document;
   const docLinks = [...rd.querySelectorAll('ol.rec .docs a')];

@@ -17,7 +17,7 @@
     blocked: ['verdictBlocked', 'warn'],
   };
   const SOURCE_KEYS = { dom: 'srcDom', raw: 'srcRaw', header: 'srcHeader', og: 'srcOg' };
-  const ROBOTS_STATE_KEYS = { ok: 'robotsStateOk', unavailable: 'robotsStateUnavailable', unreachable: 'robotsStateUnreachable', 'not-fetched': 'robotsStateNotFetched' };
+  const ROBOTS_STATE_KEYS = { ok: 'robotsStateOk', unavailable: 'robotsStateUnavailable', unreachable: 'robotsStateUnreachable', unknown: 'robotsStateUnknown', 'not-fetched': 'robotsStateNotFetched' };
   const CATEGORY_KEYS = { search: 'botCatSearch', 'ai-search': 'botCatAiSearch', 'ai-user': 'botCatAiUser', 'ai-training': 'botCatAiTraining', 'ai-control': 'botCatAiControl' };
   const WARN_KEYS = { unparsable: 'robotsWarnUnparsable', 'unknown-key': 'robotsWarnUnknownKey', 'key-typo': 'robotsWarnTypo', 'rule-outside-group': 'robotsWarnOutside', 'rule-no-slash': 'robotsWarnNoSlash' };
 
@@ -48,6 +48,7 @@
   }
 
   function robotsResultText(r) {
+    if (r.reason === 'unknown') return t('robotsUnknownResult');
     if (r.allowed === null) return t('robotsNotChecked');
     if (r.reason === 'unavailable') return t('robotsAllowedUnavailable');
     if (r.reason === 'unreachable') return t('robotsBlockedUnreachable');
@@ -358,7 +359,6 @@
     link.href = IonSEO.Aeo.GOOGLE_AI_DOC;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    P.tip(link, 'tipAeoGoogleDoc');
     doc.append(document.createTextNode(`${t('aeoNoScore')} `), link);
     box.appendChild(doc);
   }

@@ -70,12 +70,13 @@
 
   // Parametry adresu, których wartości zwykle są danymi osobowymi.
   const PII_PARAM = /^(e-?mail|mail|email_?address|user_?email|phone|tel|telefon|mobile|msisdn|first_?name|last_?name|full_?name|name|imie|nazwisko|surname|address|adres|street|zip|postal_?code|pesel|nip|dob|birth_?date|birthday)$/i;
-  const EMAIL_RE = /[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+  // WK-06 (v1.6.1): jedna liniowa funkcja e-mail z shared/seo/netRecords.js (wcześniej kwadratowe wyrażenie na długich adresach).
+  const hasEmail = (s) => IonSEO.NetRecords.hasEmail(s);
   const GOOGLE_TAGS = /(^|\.)(google-analytics\.com|analytics\.google\.com|googletagmanager\.com|doubleclick\.net|googleadservices\.com|googlesyndication\.com)$/i;
 
   // Ciasteczka zapisywane przez CMP dopiero PO decyzji użytkownika (nazwy, bez wartości).
   // Ich obecność bez trybu czystego = zgoda mogła zostać zapisana przy wcześniejszej wizycie.
-  const DECISION_COOKIES = [/^CookieConsent$/, /^OptanonAlertBoxClosed$/, /^uc_user_interaction$/, /^uc_settings$/, /^cookieyes-consent$/, /^cmplz_banner-status$/, /^cmplz_(marketing|statistics|preferences)$/, /^_iub_cs-/, /^didomi_token$/, /^klaro$/, /^borlabs-cookie$/, /^__cmpconsent/, /^euconsent(-v2)?$/, /^cookie_?consent(_status)?$/i, /^cookies?_accepted$/i];
+  const DECISION_COOKIES = [/^CookieConsent$/, /^OptanonAlertBoxClosed$/, /^uc_user_interaction$/, /^uc_settings$/, /^cookieyes-consent$/, /^cmplz_banner-status$/, /^cmplz_(marketing|statistics|preferences)$/, /^_iub_cs-/, /^didomi_token$/, /^klaro$/, /^borlabs-cookie$/, /^__cmpconsent/, /^euconsent(-v2)?$/, /^cookie_?consent(_status)?$/i, /^cookies?_accepted$/i, /^cookie_notice_accepted$/, /^FCCDCF$/, /^FCNEC$/, /^cookielawinfo-checkbox-/, /^moove_gdpr_popup$/, /^cc_cookie$/, /^axeptio_cookies$/, /^tarteaucitron$/];
 
   const hostOf = (u) => {
     try {
@@ -101,9 +102,9 @@
     let email = false;
     for (const [k, v] of u.searchParams) {
       if (PII_PARAM.test(k) && v) params.push(k);
-      if (EMAIL_RE.test(v)) email = true;
+      if (hasEmail(v)) email = true;
     }
-    if (EMAIL_RE.test(decodeSafe(u.pathname))) email = true;
+    if (hasEmail(decodeSafe(u.pathname))) email = true;
     return params.length || email ? { params: uniq(params).slice(0, 10), email } : null;
   }
   function decodeSafe(s) {
@@ -134,7 +135,10 @@
     const cmp = input.cmp || { vendors: [] };
     const pageHost = hostOf(scan.url || '');
     const cookies = (scan.cmp && scan.cmp.cookies) || [];
-    const decisionCookies = uniq(cookies.filter((c) => DECISION_COOKIES.some((re) => re.test(c)))).slice(0, 10);
+    // WL-04 (b): także NAZWY kluczy Web Storage z decyzją CMP (np. uc_user_interaction) — bez wartości.
+    const st = scan.storage || {};
+    const storageKeys = uniq([].concat(st.decisionKeys || [], (st.names || []).filter((n) => IonSEO.Cmp && IonSEO.Cmp.DECISION_STORAGE.test(n))));
+    const decisionCookies = uniq(cookies.filter((c) => DECISION_COOKIES.some((re) => re.test(c))).concat(storageKeys)).slice(0, 10);
     const base = { status: 'unsupported', cutoff: null, inputType: '', confidence: 'low', decisionCookies, rows: [], needConsent: [], requests: { total: 0, hosts: 0 }, bufferFull: !!(it && it.bufferFull), fresh: !!input.fresh, navType: it ? it.navType : '' };
     if (!it || !it.supported) return base;
     const cutoff = it.firstInput ? it.firstInput.start : null;
@@ -155,6 +159,8 @@
     if (!hasCmp) out.status = 'no-cmp';
     else if (input.fresh) out.status = 'fresh';
     else if (decisionCookies.length) out.status = 'stored';
+    // WL-04 (c): baner wykryty, ale niewidoczny, i nie ma trybu czystego — zgoda mogła zostać udzielona wcześniej (wskazówka, nie ryzyko).
+    else if (cmp.banner && !cmp.banner.visible) out.status = 'stored';
     else out.status = cutoff === null ? 'no-interaction' : 'interaction';
     out.confidence = out.status === 'fresh' || (out.status === 'no-interaction' && bannerVisible) ? 'high' : out.status === 'stored' ? 'low' : 'medium';
     return out;
@@ -235,7 +241,7 @@
       else if (bc.status === 'fresh' || bc.status === 'no-interaction' || bc.status === 'interaction') {
         if (bc.needConsent.length) add('trackers', 'risk', 'trk-before-consent', now ? 'prvBeforeConsentRiskNow' : 'prvBeforeConsentRisk', [bc.needConsent.length, bc.needConsent.slice(0, 6).map(named).join(', '), now ? '' : bc.cutoff, bc.confidence], { tok: [3], evidence: bc.needConsent.slice(0, 10).map((r) => `${r.host}: ${r.first} ms`) });
         else add('trackers', 'fact', 'trk-before-consent-none', now ? 'prvBeforeConsentNoneNow' : 'prvBeforeConsentNone', [now ? '' : bc.cutoff]);
-      } else if (bc.status === 'stored') add('trackers', 'hint', 'trk-timing-stored', 'prvBeforeConsentStored', [needConsent.length, bc.decisionCookies.join(', ')]);
+      } else if (bc.status === 'stored') add('trackers', 'hint', 'trk-timing-stored', bc.decisionCookies.length ? 'prvBeforeConsentStored' : 'prvBeforeConsentHidden', [needConsent.length, bc.decisionCookies.join(', ')]);
       else add('trackers', 'hint', 'trk-timing', 'prvTrackersTiming', [needConsent.length]);
     }
     if (bc.bufferFull) add('trackers', 'hint', 'trk-buffer', 'prvResourceBuffer', [scan.interaction ? scan.interaction.resources : 0]);

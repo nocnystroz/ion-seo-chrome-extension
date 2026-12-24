@@ -213,9 +213,12 @@ async function promo(ctx) {
     if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 15000 });
     const extId = new URL(sw.url()).host;
     fs.mkdirSync(OUT, { recursive: true });
-    for (const lang of ['pl', 'en']) {
-      server.setLang(lang);
-      await shots(ctx, sw, extId, port, lang);
+    // v1.6.4 (D-249): ION_CWS_ONLY=promo odnawia same kafelki (ikona jest tylko na nich; zrzuty pokazują panel, nie pasek Chrome).
+    if (process.env.ION_CWS_ONLY !== 'promo') {
+      for (const lang of ['pl', 'en']) {
+        server.setLang(lang);
+        await shots(ctx, sw, extId, port, lang);
+      }
     }
     await promo(ctx);
   } finally {

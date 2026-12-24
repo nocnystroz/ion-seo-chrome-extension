@@ -23,6 +23,7 @@
     'vocab-type': 'rrVocabType', 'vocab-prop': 'rrVocabProp', 'vocab-domain': 'rrVocabDomain',
     length: 'rrLength', number: 'rrNumber', integer: 'rrInteger', currency: 'rrCurrency', enum: 'rrEnum', boolean: 'rrBoolean', range: 'rrRange', 'text-for-object': 'rrTextForObject',
     'id-unresolved': 'rrIdUnresolved', 'not-visible': 'rrNotVisible', 'price-not-visible': 'rrPriceNotVisible', 'headline-h1': 'rrHeadlineH1',
+    'deprecated-type': 'rrDeprecatedType', 'rating-range': 'rrRatingRange', 'rating-count': 'rrRatingCount', 'self-serving-review': 'rrSelfServing', 'videogame-only': 'rrVideoGameOnly',
   };
   const SEV_RANK = { error: 0, warning: 1, info: 2 };
   P.GROUP_VIEWS.rich = 'schema';

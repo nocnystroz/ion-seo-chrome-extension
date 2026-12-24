@@ -140,7 +140,8 @@
       return null;
     }
     els.cacheHeadersStatus.textContent = t('cchWrReloading');
-    await P.reloadAndWait({});
+    // v1.6.2 (WL-30): bez bypassCache zasoby z pamięci podręcznej nie generują żądań i webRequest ich nie widzi (im lepszy cache, tym mniej audytu).
+    await P.reloadAndWait({ bypassCache: true });
     await P.sleep(1500); // zasoby ładowane po load
     const taken = await P.harSw({ type: MSG.HAR_TAKE, tabId });
     if (!state.tab || state.tab.id !== tabId) return null;
@@ -158,7 +159,8 @@
     c.headers = Object.assign({}, c.headers, heads);
     c.analysis = analyze(c.scan);
     render();
-    els.cacheHeadersStatus.textContent = t('cchWrDone', Object.keys(heads).length, c.analysis.checked);
+    const missing = c.analysis.rows.length - c.analysis.checked;
+    els.cacheHeadersStatus.textContent = t('cchWrDone', Object.keys(heads).length, c.analysis.checked) + (missing > 0 ? ` ${t('cchWrMissing', missing)}` : '') + (taken && taken.incomplete ? ` ${t('harWarnIncomplete')}` : '');
     P.setExtraFindings('cache', c.analysis.findings);
     return c;
   };
@@ -239,6 +241,10 @@
       return null;
     }
     const res = await P.clearSiteData(what, cookies);
+    if (res.aborted) {
+      els.cacheClearStatus.textContent = t('backupFailed');
+      return null;
+    }
     els.cacheClearStatus.textContent = t('cchClearDone', labels) + (res.cookies ? ` ${t('cchClearCookiesUndo', res.cookies)}` : '') + (res.fallback ? ` ${t('cchClearFallback')}` : '');
     state.cache = null;
     return res;
@@ -254,7 +260,7 @@
     const origin = P.tabOrigin();
     if (what.includes('cookies') && chrome.cookies && cookies && cookies.length) {
       // Kopia = pełny stan ciasteczek serwisu (cofnięcie w zakładce Ciasteczka przywraca go 1:1).
-      await P.cookieBackup((await P.cookiesRead()) || cookies, 'undoLabelClear');
+      if (!(await P.cookieBackup((await P.cookiesRead()) || cookies, 'undoLabelClear'))) return Object.assign(out, { aborted: true });
       out.cookies = await P.cookiesRemove(cookies);
     }
     const types = {};

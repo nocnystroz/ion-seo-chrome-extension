@@ -108,33 +108,22 @@
 
   // ---------- badge (F-HTTP-06) ----------
 
+  // Od v1.7.0 nie wołamy chrome.action — zgłaszamy propozycję „adv” jedynemu właścicielowi plakietki
+  // (background/badge.js, kolejka priorytetów D-252) i podajemy mu wartości łańcucha dla plakietki z Ustawień.
   function setBadge(tabId, chain) {
-    if (!chrome.action || typeof tabId !== 'number' || tabId < 0) return;
+    if (typeof tabId !== 'number' || tabId < 0 || !IonSEO.Badge) return Promise.resolve(null);
     const R = RC();
     const res = R.analyze(chain.hops, { error: chain.error, truncated: chain.truncated });
     const b = R.badge(res);
-    const call = (fn, arg) => {
-      try {
-        const p = chrome.action[fn](arg);
-        if (p && p.catch) p.catch(() => {});
-      } catch {
-        /* karta zamknięta */
-      }
-    };
-    call('setBadgeText', { tabId, text: b.text });
-    if (b.color) call('setBadgeBackgroundColor', { tabId, color: b.color });
     const t = IonSEO.t || ((k) => k);
-    call('setTitle', { tabId, title: b.text ? t('advBadgeTitle', b.parts.join(' → ')) : t('extActionTitle') });
+    const offer = IonSEO.Badge.offer(tabId, 'adv', b.text ? { text: b.text, color: b.color, critical: !!b.critical, title: t('advBadgeTitle', b.parts.join(' → ')) } : null);
+    const vals = IonSEO.Badge.setValues(tabId, 'nav', IonSEO.BadgeLib.fromChain(res));
+    return Promise.all([offer, vals]);
   }
 
   function clearBadge(tabId) {
-    if (!chrome.action || typeof tabId !== 'number' || tabId < 0) return;
-    try {
-      const p = chrome.action.setBadgeText({ tabId, text: '' });
-      if (p && p.catch) p.catch(() => {});
-    } catch {
-      /* karta zamknięta */
-    }
+    if (typeof tabId !== 'number' || tabId < 0 || !IonSEO.Badge) return Promise.resolve(null);
+    return Promise.all([IonSEO.Badge.offer(tabId, 'adv', null), IonSEO.Badge.setValues(tabId, 'nav', null)]);
   }
 
   /*
@@ -150,7 +139,7 @@
       const data = await IonSEO.Storage.get(hopsKey(tabId), null, 'session');
       chain = data && data.chains ? data.chains.filter((c) => c.kind === 'navigation').pop() || null : null;
     }
-    if (chain) setBadge(tabId, chain);
+    if (chain) await setBadge(tabId, chain);
     return chain;
   }
 
@@ -291,7 +280,7 @@
   async function clearAll() {
     const all = await new Promise((resolve) => chrome.storage.session.get(null, (r) => resolve(r || {})));
     const keys = Object.keys(all).filter((k) => k.startsWith('ionseo_hops_'));
-    for (const k of keys) clearBadge(Number(k.slice('ionseo_hops_'.length)));
+    await Promise.all(keys.map((k) => clearBadge(Number(k.slice('ionseo_hops_'.length)))));
     badgeFor.clear();
     if (keys.length) await IonSEO.Storage.removeKeys(keys, 'session');
     return keys.length;

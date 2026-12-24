@@ -82,7 +82,7 @@
     <section id="view-overview" class="ion-view" role="tabpanel">
       <!-- v1.0.1 (UX-8, ON-05): jednorazowa karta „Jak zacząć” po bramce prywatności -->
       <div id="intro-card" class="ion-card ion-intro ion-hidden">
-        <div class="ion-card-title" data-str="introTitle"></div>
+        <div class="ion-card-title" data-str="introTitle" role="heading" aria-level="2"></div>
         <ol class="ion-plain-list">
           <li data-str="introStep1"></li>
           <li data-str="introStep2"></li>
@@ -102,7 +102,7 @@
       </div>
       <div class="ion-card">
         <div class="ion-card-head">
-          <div class="ion-card-title" data-str="overviewTitle"></div>
+          <div class="ion-card-title" data-str="overviewTitle" role="heading" aria-level="2"></div>
           <div class="ion-actions ion-actions-tight">
             <button id="btn-analyze" class="ion-btn" type="button" data-str="btnAnalyze" data-tip="tipNavAnalyze"></button>
             <button id="btn-overview-http" class="ion-btn secondary" type="button" data-str="btnHttpCheck" data-tip="tipHttpCheck"></button>
@@ -111,6 +111,7 @@
           </div>
         </div>
         <div id="analyze-status" class="ion-muted" role="status"></div>
+        <div id="ov-http-status" class="ion-muted" role="status"></div>
         <dl class="ion-dl">
           <dt data-str="overviewUrlLabel"></dt>
           <dd id="overview-url" class="ion-wrap-anywhere">—</dd>
@@ -135,18 +136,18 @@
         </div>
         <p id="overview-empty" class="ion-muted ion-hidden" data-str="ovAllHidden"></p>
         <div class="ion-card" data-ov-seg="rows">
-          <div class="ion-card-title" data-str="summaryTitle"></div>
+          <div class="ion-card-title" data-str="summaryTitle" role="heading" aria-level="2"></div>
           <dl id="overview-summary" class="ion-dl ion-wrap-anywhere"></dl>
         </div>
         <div class="ion-card" data-ov="serp">
-          <div class="ion-card-title" data-str="serpTitle"></div>
+          <div class="ion-card-title" data-str="serpTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="serpHint"></p>
           <div id="serp-preview" class="ion-serp"></div>
         </div>
         <!-- v1.0.1 (UX-4, IA-02): „Do poprawy” = reguły audytu fail/warn z przejściem do zakładki -->
         <div class="ion-card" id="overview-todo-card" data-ov="todo">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="todoTitle"></div>
+            <div class="ion-card-title" data-str="todoTitle" role="heading" aria-level="2"></div>
             <button id="btn-todo-all" class="ion-btn secondary ion-btn-small" type="button" data-str="todoAllRules" data-tip="tipTodoAll"></button>
           </div>
           <!-- v1.5.0 (U-09, D-178): jedna lista problemów — pełna, z filtrem; karta „Problemy” domyślnie ukryta -->
@@ -159,11 +160,11 @@
           <div id="overview-todo"></div>
         </div>
         <div class="ion-card" data-ov="findings">
-          <div class="ion-card-title" data-str="findingsTitle"></div>
+          <div class="ion-card-title" data-str="findingsTitle" role="heading" aria-level="2"></div>
           <div id="overview-findings"></div>
         </div>
         <div class="ion-card" data-ov="report">
-          <div class="ion-card-title" data-str="reportTitle"></div>
+          <div class="ion-card-title" data-str="reportTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="reportHint"></p>
           <div class="ion-actions ion-export-bar" data-export-bar="report" data-formats="xlsx,md"></div>
           <div class="ion-actions">
@@ -180,7 +181,7 @@
       <div id="audit-results" class="ion-hidden">
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="auditTitle"></div>
+            <div class="ion-card-title" data-str="auditTitle" role="heading" aria-level="2"></div>
             <label class="ion-inline"><span data-str="auditProfileLabel"></span>
               <select id="audit-profile">
                 <option value="general" data-str="profileGeneral"></option>
@@ -198,6 +199,7 @@
               <button id="btn-full-audit" class="ion-btn" type="button" data-str="btnFullAudit" data-tip="tipFullAudit"></button>
             </div>
             <p id="full-audit-steps" class="ion-muted"></p>
+            <p class="ion-muted" data-str="fullAuditDataNote"></p><!-- v1.6.3 (WU-17): dane z pobrań znikają po zamknięciu panelu -->
             <details id="full-audit-requests">
               <summary id="full-audit-req-summary"></summary>
               <ul id="full-audit-req-list" class="ion-plain-list"></ul>
@@ -221,7 +223,7 @@
           <div class="ion-actions ion-export-bar" data-export-bar="audit"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="a11yTitle"></div>
+          <div class="ion-card-title" data-str="a11yTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="a11yHint"></p>
           <div id="a11y-list"></div>
         </div>
@@ -233,7 +235,7 @@
       <p id="report-placeholder" class="ion-muted" data-str="needAnalysis"></p>
       <div id="report-results" class="ion-hidden">
         <div class="ion-card">
-          <div class="ion-card-title" data-str="reportCardTitle"></div>
+          <div class="ion-card-title" data-str="reportCardTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="reportCardHint"></p>
           <!-- v1.5.0 (F-04): szablon, odbiorca i komentarz (storage.session); wykonawca i logo — Ustawienia -->
           <label class="ion-field-row"><span data-str="rpTemplateLabel"></span>
@@ -255,7 +257,7 @@
           <div id="report-status" class="ion-muted" role="status"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="snapTitleCard"></div>
+          <div class="ion-card-title" data-str="snapTitleCard" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="snapHint"></p>
           <div class="ion-actions">
             <button id="btn-snap-save" class="ion-btn" type="button" data-str="btnSnapSave" data-tip="tipSnapSave"></button>
@@ -266,7 +268,7 @@
         </div>
         <!-- v1.5.0: porównanie przed / po wdrożeniu i dwóch adresów (F-02 b, F-07) — tylko zapisane skróty, bez żądań -->
         <div class="ion-card" id="cmp-card">
-          <div class="ion-card-title" data-str="cmpTitle"></div>
+          <div class="ion-card-title" data-str="cmpTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="cmpHint"></p>
           <label class="ion-field-row"><span data-str="cmpA"></span>
             <select id="cmp-a"></select></label>
@@ -293,7 +295,7 @@
       <p id="headings-placeholder" class="ion-muted" data-str="needAnalysis"></p>
       <div id="headings-results" class="ion-hidden">
         <div class="ion-card">
-          <div class="ion-card-title" data-str="headingsTitle"></div>
+          <div class="ion-card-title" data-str="headingsTitle" role="heading" aria-level="2"></div>
           <div id="headings-counts" class="ion-chips"></div>
           <div class="ion-actions">
             <button id="btn-headings-highlight" class="ion-btn" type="button" aria-pressed="false" data-str="btnHighlightOn" data-tip="tipHighlight"></button>
@@ -305,7 +307,7 @@
           <div class="ion-actions ion-export-bar" data-export-bar="headings"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="headingsTreeTitle"></div>
+          <div class="ion-card-title" data-str="headingsTreeTitle" role="heading" aria-level="2"></div>
           <p id="headings-empty" class="ion-muted ion-hidden" data-str="headingsNone"></p>
           <ul id="headings-tree" class="ion-htree"></ul>
           <p id="headings-truncated" class="ion-muted"></p>
@@ -318,7 +320,7 @@
       <p id="links-placeholder" class="ion-muted" data-str="needAnalysis"></p>
       <div id="links-results" class="ion-hidden">
         <div class="ion-card">
-          <div class="ion-card-title" data-str="linksTitle"></div>
+          <div class="ion-card-title" data-str="linksTitle" role="heading" aria-level="2"></div>
           <div id="links-chips" class="ion-chips"></div>
           <div id="links-findings"></div>
           <div class="ion-actions">
@@ -335,7 +337,7 @@
           <div id="links-status" class="ion-muted" role="status"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="linksTableTitle"></div>
+          <div class="ion-card-title" data-str="linksTableTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
           <div class="ion-actions">
             <select id="links-filter" data-str-aria-label="ariaFilter">
@@ -369,7 +371,7 @@
           <div class="ion-actions ion-export-bar" data-export-bar="links"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="lstTitle"></div>
+          <div class="ion-card-title" data-str="lstTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="lstHint"></p>
           <div class="ion-actions">
             <select id="lst-scope" data-str-aria-label="ariaScope">
@@ -404,7 +406,7 @@
           </div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="dupTitle"></div>
+          <div class="ion-card-title" data-str="dupTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="dupHint"></p>
           <div class="ion-actions">
             <label class="ion-inline"><input id="dup-ignore-tracking" type="checkbox" checked /> <span data-str="dupIgnoreTracking"></span></label>
@@ -422,7 +424,7 @@
           <div class="ion-actions ion-export-bar" data-export-bar="duplicates" data-formats="csv,xlsx,md,json"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="anchorsTitle"></div>
+          <div class="ion-card-title" data-str="anchorsTitle" role="heading" aria-level="2"></div>
           <div id="links-anchors"></div>
         </div>
       </div>
@@ -433,7 +435,7 @@
       <p id="images-placeholder" class="ion-muted" data-str="needAnalysis"></p>
       <div id="images-results" class="ion-hidden">
         <div class="ion-card">
-          <div class="ion-card-title" data-str="imagesTitle"></div>
+          <div class="ion-card-title" data-str="imagesTitle" role="heading" aria-level="2"></div>
           <div id="images-chips" class="ion-chips"></div>
           <p id="images-weight" class="ion-muted"></p>
           <div id="images-findings"></div>
@@ -452,7 +454,7 @@
           <div id="images-status" class="ion-muted" role="status"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="imagesTableTitle"></div>
+          <div class="ion-card-title" data-str="imagesTableTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
           <div class="ion-actions">
             <select id="images-filter" data-str-aria-label="ariaFilter">
@@ -472,7 +474,7 @@
           <div class="ion-actions ion-export-bar" data-export-bar="images"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="bgTitle"></div>
+          <div class="ion-card-title" data-str="bgTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="bgHint"></p>
           <button id="btn-images-bg" class="ion-btn secondary" type="button" data-str="btnScanBg" data-tip="tipImagesBg"></button>
           <div id="images-bg-status" class="ion-muted" role="status"></div>
@@ -486,7 +488,7 @@
       <p id="schema-placeholder" class="ion-muted" data-str="needAnalysis"></p>
       <div id="schema-results" class="ion-hidden">
         <div class="ion-card">
-          <div class="ion-card-title" data-str="schemaTitle"></div>
+          <div class="ion-card-title" data-str="schemaTitle" role="heading" aria-level="2"></div>
           <div id="schema-summary" class="ion-sch-summary" role="status"></div>
           <div id="schema-view-switch" class="ion-sch-switch" role="group" data-str-aria-label="schViewLabel">
             <button type="button" class="ion-btn secondary" data-schema-view="cards" aria-pressed="true" data-str="schViewCards" data-tip="tipSchViewCards"></button>
@@ -503,7 +505,7 @@
           <div class="ion-actions ion-export-bar" data-export-bar="schema" data-formats="json,csv,xlsx,md"></div>
         </div>
         <div class="ion-card ion-sch-pane" data-pane="cards">
-          <div class="ion-card-title" data-str="schGraphTitle"></div>
+          <div class="ion-card-title" data-str="schGraphTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="schGraphHint"></p>
           <div id="schema-graph" class="ion-sch-graph"></div>
           <div id="schema-graph-notes"></div>
@@ -512,23 +514,23 @@
           <div id="schema-cards"></div>
         </div>
         <div class="ion-card ion-sch-pane ion-hidden" data-pane="code">
-          <div class="ion-card-title" data-str="schCodeTitle"></div>
+          <div class="ion-card-title" data-str="schCodeTitle" role="heading" aria-level="2"></div>
           <div id="schema-code"></div>
         </div>
         <div class="ion-card ion-sch-pane ion-hidden" data-pane="tree">
-          <div class="ion-card-title" data-str="titleJsonld" data-gloss="jsonld"></div>
+          <div class="ion-card-title" data-str="titleJsonld" data-gloss="jsonld" role="heading" aria-level="2"></div>
           <div id="schema-jsonld"></div>
         </div>
         <div class="ion-card ion-sch-pane ion-hidden" data-pane="tree">
-          <div class="ion-card-title" data-str="titleMicrodata"></div>
+          <div class="ion-card-title" data-str="titleMicrodata" role="heading" aria-level="2"></div>
           <div id="schema-microdata"></div>
         </div>
         <div class="ion-card ion-sch-pane ion-hidden" data-pane="tree">
-          <div class="ion-card-title" data-str="rdfaTitle"></div>
+          <div class="ion-card-title" data-str="rdfaTitle" role="heading" aria-level="2"></div>
           <div id="schema-rdfa"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="richTitle"></div>
+          <div class="ion-card-title" data-str="richTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="richHint"></p>
           <p id="rich-meta" class="ion-muted"></p>
           <div class="ion-actions">
@@ -547,7 +549,7 @@
           <div class="ion-actions ion-export-bar" data-export-bar="rich"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="socialTitle"></div>
+          <div class="ion-card-title" data-str="socialTitle" role="heading" aria-level="2"></div>
           <div id="social-findings"></div>
           <div id="social-card" class="ion-social"></div>
           <div class="ion-actions">
@@ -555,9 +557,9 @@
           </div>
           <p class="ion-muted" data-str="ogImagePrivacy"></p>
           <p id="og-image-info" class="ion-muted"></p>
-          <div class="ion-card-title" data-str="titleOpenGraph"></div>
+          <div class="ion-card-title" data-str="titleOpenGraph" role="heading" aria-level="2"></div>
           <div id="social-og"></div>
-          <div class="ion-card-title" data-str="titleTwitter"></div>
+          <div class="ion-card-title" data-str="titleTwitter" role="heading" aria-level="2"></div>
           <div id="social-twitter"></div>
           <div class="ion-actions ion-export-bar" data-export-bar="social" data-formats="csv,json,xlsx,md"></div>
         </div>
@@ -568,7 +570,7 @@
     <section id="view-http" class="ion-view" role="tabpanel">
       <div class="ion-card">
         <div class="ion-card-head">
-          <div class="ion-card-title" data-str="httpTitle"></div>
+          <div class="ion-card-title" data-str="httpTitle" role="heading" aria-level="2"></div>
           <button id="btn-http-check" class="ion-btn" type="button" data-str="btnHttpCheck" data-tip="tipHttpCheck"></button>
         </div>
         <p class="ion-muted" data-str="httpHint"></p>
@@ -577,7 +579,7 @@
       <!-- v0.6.0: tryb zaawansowany (webRequest) — pełny łańcuch przekierowań nawigacji (F-HTTP-03) -->
       <div class="ion-card" id="adv-card">
         <div class="ion-card-head">
-          <div class="ion-card-title" data-str="advTitle" data-gloss="adv"></div>
+          <div class="ion-card-title" data-str="advTitle" data-gloss="adv" role="heading" aria-level="2"></div>
           <span class="ion-badge warn" data-str="advBadgeLabel"></span>
         </div>
         <div id="adv-off">
@@ -598,17 +600,17 @@
       <p id="http-placeholder" class="ion-muted" data-str="httpPlaceholder"></p>
       <div id="http-results" class="ion-hidden">
         <div class="ion-card">
-          <div class="ion-card-title" data-str="httpDocTitle" data-gloss="refetch"></div>
+          <div class="ion-card-title" data-str="httpDocTitle" data-gloss="refetch" role="heading" aria-level="2"></div>
           <dl id="http-doc" class="ion-dl ion-wrap-anywhere"></dl>
           <div id="http-findings"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="httpRedirectsTitle"></div>
+          <div class="ion-card-title" data-str="httpRedirectsTitle" role="heading" aria-level="2"></div>
           <div id="http-redirects" class="ion-wrap-anywhere"></div>
           <p class="ion-muted" data-str="httpChainHint"></p>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="httpHeadersTitle"></div>
+          <div class="ion-card-title" data-str="httpHeadersTitle" role="heading" aria-level="2"></div>
           <div id="http-cdn" class="ion-chips"></div>
           <div id="http-headers"></div>
           <p class="ion-muted" data-str="httpSetCookieNote"></p>
@@ -623,7 +625,7 @@
       <div id="indexing-results" class="ion-hidden">
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="idxVerdictTitle"></div>
+            <div class="ion-card-title" data-str="idxVerdictTitle" role="heading" aria-level="2"></div>
             <button id="btn-idx-check" class="ion-btn" type="button" data-str="btnHttpCheck" data-tip="tipHttpCheck"></button>
           </div>
           <p id="idx-partial" class="ion-muted ion-hidden" data-str="idxPartial"></p>
@@ -637,16 +639,16 @@
           <div class="ion-banner-actions"><button id="btn-idx-allow" class="ion-btn" type="button" data-str="btnAllow" data-tip="tipAllowCheck"></button></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="idxDirectivesTitle" data-gloss="noindex"></div>
+          <div class="ion-card-title" data-str="idxDirectivesTitle" data-gloss="noindex" role="heading" aria-level="2"></div>
           <div id="idx-directives"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="idxCanonicalTitle" data-gloss="canonical"></div>
+          <div class="ion-card-title" data-str="idxCanonicalTitle" data-gloss="canonical" role="heading" aria-level="2"></div>
           <div id="idx-canonical"></div>
           <div id="idx-canonical-findings"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="hreflangTitle" data-gloss="hreflang"></div>
+          <div class="ion-card-title" data-str="hreflangTitle" data-gloss="hreflang" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="hreflangHint"></p>
           <div id="idx-hreflang"></div>
           <div id="idx-hreflang-findings"></div>
@@ -666,7 +668,7 @@
           <div id="idx-i18n"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="idxRobotsTitle"></div>
+          <div class="ion-card-title" data-str="idxRobotsTitle" role="heading" aria-level="2"></div>
           <div id="idx-robots"></div>
           <div id="idx-robots-tester" class="ion-hidden">
             <div class="ion-actions">
@@ -679,14 +681,14 @@
           <details id="idx-robots-raw-wrap" class="ion-raw ion-hidden"><summary data-str="robotsRawSummary"></summary><pre id="idx-robots-raw"></pre></details>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="idxSitemapTitle"></div>
+          <div class="ion-card-title" data-str="idxSitemapTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="sitemapHint"></p>
           <button id="btn-sitemap-check" class="ion-btn secondary" type="button" data-str="btnSitemapCheck" data-tip="tipSitemapCheck"></button>
           <div id="idx-sitemap-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
           <div id="idx-sitemap" class="ion-wrap-anywhere"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="idxGeoTitle"></div>
+          <div class="ion-card-title" data-str="idxGeoTitle" role="heading" aria-level="2"></div>
           <div id="idx-geo"></div>
           <!-- v1.6.0 (F-06 pkt 4): „jak bot” jednym kliknięciem (ten sam przepływ co SSR vs CSR, wariant „jak bot”) -->
           <div class="ion-actions">
@@ -699,7 +701,7 @@
           <div id="idx-geo-signals"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="idxUrlTitle"></div>
+          <div class="ion-card-title" data-str="idxUrlTitle" role="heading" aria-level="2"></div>
           <div id="idx-url"></div>
         </div>
       </div>
@@ -711,7 +713,7 @@
       <div id="content-results" class="ion-hidden">
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="contentTitle"></div>
+            <div class="ion-card-title" data-str="contentTitle" role="heading" aria-level="2"></div>
             <select id="content-scope" data-str-aria-label="ariaScope">
               <option value="page" data-str="scopePage"></option>
               <option value="main" data-str="scopeMain" selected></option>
@@ -721,11 +723,11 @@
           <div id="content-status" class="ion-muted" role="status"></div>
           <dl id="content-stats" class="ion-dl ion-wrap-anywhere"></dl>
           <p class="ion-muted" data-str="contentStatsHint"></p>
-          <div class="ion-card-title" data-str="hiddenTitle"></div>
+          <div class="ion-card-title" data-str="hiddenTitle" role="heading" aria-level="2"></div>
           <div id="content-hidden" class="ion-wrap-anywhere"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="ngramsTitle"></div>
+          <div class="ion-card-title" data-str="ngramsTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="ngramsHint"></p>
           <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
           <div id="ngram-widget"></div>
@@ -734,7 +736,7 @@
         </div>
         <!-- v1.4.0: encje heurystycznie (F-CNT-06, D-140) -->
         <div class="ion-card" id="ent-card">
-          <div class="ion-card-title" data-str="entTitle"></div>
+          <div class="ion-card-title" data-str="entTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="entHint"></p>
           <div id="ent-summary" class="ion-muted ion-wrap-anywhere"></div>
           <div id="ent-findings"></div>
@@ -744,7 +746,7 @@
         </div>
         <!-- v1.4.0: TF-IDF vs konkurencja (F-CNT-04, D-141) -->
         <div class="ion-card" id="tfidf-card">
-          <div class="ion-card-title" data-str="tfidfTitle"></div>
+          <div class="ion-card-title" data-str="tfidfTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="tfidfHint"></p>
           <label class="ion-block-label" for="tfidf-input" data-str="tfidfInputLabel"></label>
           <textarea id="tfidf-input" class="ion-textarea" rows="4" data-str-placeholder="tfidfPlaceholder"></textarea>
@@ -768,7 +770,7 @@
           </div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="mdTitle"></div>
+          <div class="ion-card-title" data-str="mdTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="mdHint"></p>
           <div class="ion-actions">
             <button id="btn-md-copy" class="ion-btn" type="button" data-str="btnMdCopy" data-tip="tipMdCopy"></button>
@@ -786,7 +788,7 @@
       <div id="render-results" class="ion-hidden">
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="ssrTitle" data-gloss="ssr"></div>
+            <div class="ion-card-title" data-str="ssrTitle" data-gloss="ssr" role="heading" aria-level="2"></div>
             <button id="btn-ssr-run" class="ion-btn" type="button" data-str="btnSsrRun" data-tip="tipSsrRun"></button>
           </div>
           <p class="ion-muted" data-str="ssrIntro"></p>
@@ -816,12 +818,12 @@
           <!-- v1.0.1 (MS-01): „Wynik niewiarygodny” (strona-wyzwanie WAF, błąd HTTP, inny status) -->
           <div id="ssr-unreliable" class="ion-card ion-unreliable ion-hidden" role="alert"></div>
           <div class="ion-card ion-ssr-source-card">
-            <div class="ion-card-title" data-str="ssrSourceTitle" data-gloss="refetch"></div>
+            <div class="ion-card-title" data-str="ssrSourceTitle" data-gloss="refetch" role="heading" aria-level="2"></div>
             <dl id="ssr-source" class="ion-dl ion-wrap-anywhere"></dl>
             <div id="ssr-warnings"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="ssrSummaryTitle"></div>
+            <div class="ion-card-title" data-str="ssrSummaryTitle" role="heading" aria-level="2"></div>
             <p id="ssr-scope-note" class="ion-muted"></p>
             <div id="ssr-chips" class="ion-chips"></div>
             <div id="ssr-metrics"></div>
@@ -834,7 +836,7 @@
             <div id="ssr-hl-status" class="ion-muted" role="status"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="botTitle" data-gloss="csr"></div>
+            <div class="ion-card-title" data-str="botTitle" data-gloss="csr" role="heading" aria-level="2"></div>
             <div id="ssr-bot"></div>
             <div class="ion-actions">
               <button id="btn-bot-copy-md" class="ion-btn secondary" type="button" data-str="btnCopyMarkdown" data-tip="tipBotCopyMd"></button>
@@ -843,7 +845,7 @@
             <div id="bot-status" class="ion-muted" role="status"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="ssrItemsTitle"></div>
+            <div class="ion-card-title" data-str="ssrItemsTitle" role="heading" aria-level="2"></div>
             <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
             <div class="ion-actions">
               <select id="ssr-filter-origin" data-str-aria-label="ariaOrigin"></select>
@@ -855,17 +857,17 @@
             <div class="ion-actions ion-export-bar" data-export-bar="ssr"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="ssrFrameworkTitle" data-gloss="hydration"></div>
+            <div class="ion-card-title" data-str="ssrFrameworkTitle" data-gloss="hydration" role="heading" aria-level="2"></div>
             <div id="ssr-framework"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="ssrDiffTitle"></div>
+            <div class="ion-card-title" data-str="ssrDiffTitle" role="heading" aria-level="2"></div>
             <p class="ion-muted" data-str="ssrDiffHint"></p>
             <div id="ssr-diff-status" class="ion-muted" role="status"></div>
             <div id="ssr-diff" class="ion-diff ion-wrap-anywhere"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="ssrSourceViewTitle"></div>
+            <div class="ion-card-title" data-str="ssrSourceViewTitle" role="heading" aria-level="2"></div>
             <p class="ion-muted" data-str="ssrSourceViewHint"></p>
             <div class="ion-actions">
               <button id="btn-ssr-source" class="ion-btn secondary" type="button" data-str="btnSsrSource" data-tip="tipSsrSource"></button>
@@ -876,7 +878,7 @@
             <div id="ssr-source-view"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="ssrSandboxTitle"></div>
+            <div class="ion-card-title" data-str="ssrSandboxTitle" role="heading" aria-level="2"></div>
             <p class="ion-muted" data-str="ssrSandboxHint"></p>
             <button id="btn-ssr-sandbox" class="ion-btn secondary" type="button" data-str="btnSsrSandbox" data-tip="tipSsrSandbox"></button>
             <div id="ssr-sandbox" class="ion-sandbox-wrap"></div>
@@ -891,7 +893,7 @@
       <div id="network-results" class="ion-hidden">
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="netTitle"></div>
+            <div class="ion-card-title" data-str="netTitle" role="heading" aria-level="2"></div>
             <button id="btn-net-analyze" class="ion-btn" type="button" data-str="btnNetAnalyze" data-tip="tipNetAnalyze"></button>
           </div>
           <p class="ion-muted" data-str="netIntro"></p>
@@ -908,7 +910,7 @@
         </div>
         <div id="net-output" class="ion-hidden">
           <div class="ion-card">
-            <div class="ion-card-title" data-str="netSummaryTitle"></div>
+            <div class="ion-card-title" data-str="netSummaryTitle" role="heading" aria-level="2"></div>
             <div id="net-summary"></div>
             <div id="net-reconstruct-box" class="ion-hidden">
               <p class="ion-muted" data-str="netReconstructIntro"></p>
@@ -921,7 +923,7 @@
             <p id="net-stored-note" class="ion-muted"></p>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="netRequestsTitle"></div>
+            <div class="ion-card-title" data-str="netRequestsTitle" role="heading" aria-level="2"></div>
             <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
             <div class="ion-actions">
               <select id="net-filter-kind" data-str-aria-label="ariaKind"></select>
@@ -934,7 +936,7 @@
             <div id="net-hl-status" class="ion-muted" role="status"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="netMapTitle"></div>
+            <div class="ion-card-title" data-str="netMapTitle" role="heading" aria-level="2"></div>
             <div class="ion-actions">
               <label class="ion-inline"><span data-str="netMapFilterLabel"></span> <select id="net-map-filter"></select></label>
             </div>
@@ -942,11 +944,11 @@
             <div id="net-map-table"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="netTimelineTitle"></div>
+            <div class="ion-card-title" data-str="netTimelineTitle" role="heading" aria-level="2"></div>
             <div id="net-timeline"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="netExportTitle"></div>
+            <div class="ion-card-title" data-str="netExportTitle" role="heading" aria-level="2"></div>
             <p class="ion-finding warning" data-str="netExportWarning"></p>
             <label class="ion-www-row"><input type="checkbox" id="net-export-bodies" /> <span data-str="netExportBodies"></span></label>
             <div class="ion-actions ion-export-bar" data-export-bar="network"></div>
@@ -962,14 +964,14 @@
       <div id="perf-results" class="ion-hidden">
         <!-- v1.6.0 (F-05 e): dane z telefonów użytkowników (PSI / CrUX Vis) na górze, przed pomiarem z tej sesji -->
         <div class="ion-card">
-          <div class="ion-card-title" data-str="perfExternalTitle"></div>
+          <div class="ion-card-title" data-str="perfExternalTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="perfExternalHint"></p>
           <a id="perf-psi" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnPsi" data-tip="tipPsi"></a>
           <a id="perf-crux" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnCruxVis" data-tip="tipCrux"></a>
         </div>
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="perfTitle" data-gloss="cwv"></div>
+            <div class="ion-card-title" data-str="perfTitle" data-gloss="cwv" role="heading" aria-level="2"></div>
             <button id="btn-perf-measure" class="ion-btn" type="button" data-str="btnPerfMeasure" data-tip="tipPerfMeasure"></button>
           </div>
           <p class="ion-muted" data-str="perfIntro"></p>
@@ -986,7 +988,7 @@
             </div>
             <div id="perf-hl-status" class="ion-muted" role="status"></div>
             <div class="ion-actions ion-export-bar" data-export-bar="perf"></div>
-            <div class="ion-card-title" data-str="perfResourcesTitle"></div>
+            <div class="ion-card-title" data-str="perfResourcesTitle" role="heading" aria-level="2"></div>
             <div id="perf-res-chips" class="ion-chips"></div>
             <!-- v1.5.0 (U-13, D-179): tabele zasobów (typy, blokujące, domeny zewnętrzne, największe) są w widoku Zasoby -->
             <p class="ion-muted ion-perf-res-link"><span data-str="perfResMoved"></span> <button id="btn-perf-res-open" class="ion-btn secondary ion-btn-small" type="button" data-str="perfResOpen" data-tip="tipPerfResOpen"></button></p>
@@ -1003,7 +1005,7 @@
       <div id="resources-results" class="ion-hidden">
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="resTitle"></div>
+            <div class="ion-card-title" data-str="resTitle" role="heading" aria-level="2"></div>
             <button id="btn-res-scan" class="ion-btn" type="button" data-str="btnResScan" data-tip="tipResScan"></button>
           </div>
           <p class="ion-muted" data-str="resIntro"></p>
@@ -1011,25 +1013,25 @@
           <div id="res-output" class="ion-hidden">
             <div id="res-chips" class="ion-chips"></div>
             <div id="res-findings"></div>
-            <div class="ion-card-title" data-str="resByTypeTitle"></div>
+            <div class="ion-card-title" data-str="resByTypeTitle" role="heading" aria-level="2"></div>
             <div id="res-types"></div>
-            <div class="ion-card-title" data-str="resPartyTitle"></div>
+            <div class="ion-card-title" data-str="resPartyTitle" role="heading" aria-level="2"></div>
             <p id="res-party" class="ion-muted"></p>
             <div id="res-domains"></div>
             <p id="res-list-note" class="ion-muted"></p>
-            <div class="ion-card-title" data-str="resBudgetsTitle"></div>
+            <div class="ion-card-title" data-str="resBudgetsTitle" role="heading" aria-level="2"></div>
             <div id="res-budgets"></div>
             <p class="ion-muted" data-str="resBudgetsHint"></p>
-            <div class="ion-card-title" data-str="resIssuesTitle"></div>
+            <div class="ion-card-title" data-str="resIssuesTitle" role="heading" aria-level="2"></div>
             <div id="res-issues"></div>
-            <div class="ion-card-title" data-str="resWaterfallTitle"></div>
+            <div class="ion-card-title" data-str="resWaterfallTitle" role="heading" aria-level="2"></div>
             <p class="ion-muted" data-str="resWaterfallHint"></p>
             <div id="res-waterfall" class="ion-waterfall"></div>
             <p class="ion-muted" data-str="perfTaoNote"></p>
           </div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="resExportTitle"></div>
+          <div class="ion-card-title" data-str="resExportTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="resExportHint"></p>
           <div class="ion-actions ion-export-bar" data-export-bar="requests"></div>
           <div class="ion-actions ion-export-bar" data-export-bar="resReport" data-formats="md,json"></div>
@@ -1043,7 +1045,7 @@
       <div id="cache-results" class="ion-hidden">
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="cacheTitle"></div>
+            <div class="ion-card-title" data-str="cacheTitle" role="heading" aria-level="2"></div>
             <button id="btn-cache-scan" class="ion-btn secondary" type="button" data-str="btnCacheScan" data-tip="tipCacheScan"></button>
           </div>
           <p class="ion-muted" data-str="cacheIntro"></p>
@@ -1061,7 +1063,7 @@
           <div class="ion-actions ion-export-bar" data-export-bar="cache"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="cacheClearTitle"></div>
+          <div class="ion-card-title" data-str="cacheClearTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="cacheClearIntro"></p>
           <div class="ion-actions">
             <button id="btn-cache-reload" class="ion-btn secondary" type="button" data-str="btnCacheReload" data-tip="tipCacheReload"></button>
@@ -1082,7 +1084,7 @@
         </div>
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="swTitle"></div>
+            <div class="ion-card-title" data-str="swTitle" role="heading" aria-level="2"></div>
             <button id="btn-cache-sw" class="ion-btn secondary" type="button" data-str="btnSwRead" data-tip="tipCacheSw"></button>
           </div>
           <p class="ion-muted" data-str="swIntro"></p>
@@ -1092,7 +1094,7 @@
         </div>
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="cwTitle"></div>
+            <div class="ion-card-title" data-str="cwTitle" role="heading" aria-level="2"></div>
             <button id="btn-cache-cw" class="ion-btn secondary" type="button" data-str="btnColdWarm" data-tip="tipCacheCw"></button>
           </div>
           <p class="ion-muted" data-str="cwIntro"></p>
@@ -1109,7 +1111,7 @@
       <div id="cookies-results" class="ion-hidden">
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="ckiTitle"></div>
+            <div class="ion-card-title" data-str="ckiTitle" role="heading" aria-level="2"></div>
             <button id="btn-cki-read" class="ion-btn secondary" type="button" data-str="btnCkiRead" data-tip="tipCkiRead"></button>
           </div>
           <div id="cki-perm" class="ion-banner warn ion-hidden">
@@ -1132,7 +1134,7 @@
           <p class="ion-muted" data-str="ckiExportNoValues"></p>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="ckiManageTitle"></div>
+          <div class="ion-card-title" data-str="ckiManageTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="ckiManageIntro"></p>
           <div class="ion-actions">
             <button id="btn-cki-clear" class="ion-btn danger" type="button" data-str="btnCkiClear" data-tip="tipCkiClear"></button>
@@ -1146,7 +1148,7 @@
               <button id="btn-cki-undo-drop" class="ion-btn secondary" type="button" data-str="btnCkiUndoDrop" data-tip="tipCkiUndoDrop"></button>
             </div>
           </div>
-          <div class="ion-card-title" data-str="ckiJsonTitle"></div>
+          <div class="ion-card-title" data-str="ckiJsonTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="ckiJsonWarn"></p>
           <div class="ion-actions">
             <button id="btn-cki-export" class="ion-btn secondary" type="button" data-str="btnCkiExport" data-tip="tipCkiExport"></button>
@@ -1157,7 +1159,7 @@
         </div>
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="cleanTitle"></div>
+            <div class="ion-card-title" data-str="cleanTitle" role="heading" aria-level="2"></div>
             <button id="btn-clean-run" class="ion-btn secondary" type="button" data-str="btnCleanRun" data-tip="tipCleanRun"></button>
           </div>
           <p class="ion-muted" data-str="cleanIntro"></p>
@@ -1175,7 +1177,7 @@
     <section id="view-serp" class="ion-view" role="tabpanel">
       <div class="ion-card">
         <div class="ion-card-head">
-          <div class="ion-card-title" data-str="serpViewTitle"></div>
+          <div class="ion-card-title" data-str="serpViewTitle" role="heading" aria-level="2"></div>
           <button id="btn-serp-scan" class="ion-btn" type="button" data-str="btnSerpScan" data-tip="tipSerpScan"></button>
         </div>
         <p class="ion-muted" data-str="serpIntro"></p>
@@ -1183,7 +1185,7 @@
       </div>
       <div id="serp-output" class="ion-hidden">
         <div class="ion-card">
-          <div class="ion-card-title" data-str="serpOrganicTitle"></div>
+          <div class="ion-card-title" data-str="serpOrganicTitle" role="heading" aria-level="2"></div>
           <div id="serp-summary" class="ion-muted ion-wrap-anywhere"></div>
           <div class="ion-actions">
             <button id="btn-serp-numbers" class="ion-btn secondary" type="button" data-str="btnSerpNumbers" data-tip="tipSerpNumbers"></button>
@@ -1203,11 +1205,11 @@
           <div class="ion-actions ion-export-bar" data-export-bar="serp"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="serpPaaTitle"></div>
+          <div class="ion-card-title" data-str="serpPaaTitle" role="heading" aria-level="2"></div>
           <ul id="serp-paa" class="ion-plain-list ion-wrap-anywhere"></ul>
-          <div class="ion-card-title" data-str="serpRelatedTitle"></div>
+          <div class="ion-card-title" data-str="serpRelatedTitle" role="heading" aria-level="2"></div>
           <ul id="serp-related" class="ion-plain-list ion-wrap-anywhere"></ul>
-          <div class="ion-card-title" data-str="serpAioTitle"></div>
+          <div class="ion-card-title" data-str="serpAioTitle" role="heading" aria-level="2"></div>
           <div id="serp-aio" class="ion-wrap-anywhere"></div>
           <div class="ion-actions ion-export-bar" data-export-bar="serpFeatures"></div>
         </div>
@@ -1217,7 +1219,7 @@
     <!-- Zakładka „Lista URL” (v0.4.0: F-HTTP-05, podstawa F-CRL-01) -->
     <section id="view-batch" class="ion-view" role="tabpanel">
       <div class="ion-card">
-        <div class="ion-card-title" data-str="batchTitle"></div>
+        <div class="ion-card-title" data-str="batchTitle" role="heading" aria-level="2"></div>
         <p class="ion-muted" data-str="batchIntro"></p>
         <p class="ion-muted ion-wide-hint" data-str="wideHint"></p>
         <textarea id="batch-input" class="ion-textarea" rows="6" spellcheck="false" data-str-placeholder="batchPlaceholder" data-str-aria-label="batchPlaceholder"></textarea>
@@ -1249,7 +1251,7 @@
         <p class="ion-muted" data-str="batchPrivacy"></p>
       </div>
       <div id="batch-results-card" class="ion-card ion-hidden">
-        <div class="ion-card-title" data-str="batchResultsTitle"></div>
+        <div class="ion-card-title" data-str="batchResultsTitle" role="heading" aria-level="2"></div>
         <div id="batch-chips" class="ion-chips"></div>
         <div class="ion-actions">
           <select id="batch-filter" data-str-aria-label="ariaFilter">
@@ -1268,7 +1270,7 @@
     <!-- v1.2.0: HAR 1.2 — nagranie, redakcja, import, porównanie (F-HAR-01…04) -->
     <section id="view-har" class="ion-view" role="tabpanel">
       <div class="ion-card">
-        <div class="ion-card-title" data-str="harTitle"></div>
+        <div class="ion-card-title" data-str="harTitle" role="heading" aria-level="2"></div>
         <p class="ion-muted" data-str="harIntro"></p>
         <p id="har-mode" class="ion-muted" role="status"></p>
         <div class="ion-actions">
@@ -1278,7 +1280,7 @@
         <div id="har-status" class="ion-muted" role="status"></div>
       </div>
       <div class="ion-card">
-        <div class="ion-card-title" data-str="harImportTitle"></div>
+        <div class="ion-card-title" data-str="harImportTitle" role="heading" aria-level="2"></div>
         <p class="ion-muted" data-str="harImportIntro"></p>
         <div class="ion-actions">
           <input id="har-file" type="file" accept=".har,.json,application/json" data-str-aria-label="btnHarImport" />
@@ -1286,12 +1288,12 @@
         <div id="har-import-status" class="ion-muted" role="status"></div>
       </div>
       <div id="har-items-card" class="ion-card ion-hidden">
-        <div class="ion-card-title" data-str="harItemsTitle"></div>
+        <div class="ion-card-title" data-str="harItemsTitle" role="heading" aria-level="2"></div>
         <ul id="har-items" class="ion-plain-list"></ul>
       </div>
       <div id="har-output" class="ion-hidden">
         <div class="ion-card">
-          <div class="ion-card-title" data-str="harExportTitle"></div>
+          <div class="ion-card-title" data-str="harExportTitle" role="heading" aria-level="2"></div>
           <p id="har-limited" class="ion-banner warn ion-hidden" data-str="harLimitedBanner"></p>
           <label class="ion-www-row"><input id="har-redact" type="checkbox" checked /> <span data-str="harRedact"></span></label>
           <p class="ion-muted" data-str="harRedactWarn"></p>
@@ -1303,33 +1305,33 @@
           <div id="har-save-status" class="ion-muted" role="status"></div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="harAnalysisTitle"></div>
+          <div class="ion-card-title" data-str="harAnalysisTitle" role="heading" aria-level="2"></div>
           <p id="har-summary" class="ion-muted ion-wrap-anywhere"></p>
           <label id="har-page-row" class="ion-www-row ion-hidden"><span data-str="harPage"></span> <select id="har-page"></select></label>
           <div id="har-chips" class="ion-chips"></div>
           <div id="har-findings"></div>
-          <div class="ion-card-title" data-str="resByTypeTitle"></div>
+          <div class="ion-card-title" data-str="resByTypeTitle" role="heading" aria-level="2"></div>
           <div id="har-types"></div>
-          <div class="ion-card-title" data-str="resPartyTitle"></div>
+          <div class="ion-card-title" data-str="resPartyTitle" role="heading" aria-level="2"></div>
           <p id="har-party" class="ion-muted"></p>
           <div id="har-domains"></div>
           <p id="har-list-note" class="ion-muted"></p>
-          <div class="ion-card-title" data-str="resWaterfallTitle"></div>
+          <div class="ion-card-title" data-str="resWaterfallTitle" role="heading" aria-level="2"></div>
           <div id="har-waterfall" class="ion-waterfall"></div>
-          <div class="ion-card-title" data-str="harCacheTitle"></div>
+          <div class="ion-card-title" data-str="harCacheTitle" role="heading" aria-level="2"></div>
           <div id="har-cache-findings"></div>
           <div id="har-cache"></div>
-          <div class="ion-card-title" data-str="harCookiesTitle"></div>
+          <div class="ion-card-title" data-str="harCookiesTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="harCookiesHint"></p>
           <div id="har-cookies-findings"></div>
           <div id="har-cookies"></div>
-          <div class="ion-card-title" data-str="harEntriesTitle"></div>
+          <div class="ion-card-title" data-str="harEntriesTitle" role="heading" aria-level="2"></div>
           <div id="har-entries"></div>
           <div class="ion-actions ion-export-bar" data-export-bar="harEntries" data-formats="csv,xlsx"></div>
         </div>
       </div>
       <div id="har-compare-card" class="ion-card ion-hidden">
-        <div class="ion-card-title" data-str="harCompareTitle"></div>
+        <div class="ion-card-title" data-str="harCompareTitle" role="heading" aria-level="2"></div>
         <p class="ion-muted" data-str="harCompareIntro"></p>
         <div class="ion-actions">
           <label class="ion-www-row"><span data-str="harCompareA"></span> <select id="har-cmp-a"></select></label>
@@ -1351,7 +1353,7 @@
       <div id="privacy-results" class="ion-hidden">
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="prvTitle"></div>
+            <div class="ion-card-title" data-str="prvTitle" role="heading" aria-level="2"></div>
             <button id="btn-prv-run" class="ion-btn secondary" type="button" data-str="btnPrvRun" data-tip="tipPrvRun"></button>
           </div>
           <p class="ion-muted" data-str="prvIntro"></p>
@@ -1363,17 +1365,17 @@
         <div id="prv-output" class="ion-hidden">
           <div id="prv-areas"></div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="prvTrackersTitle"></div>
+            <div class="ion-card-title" data-str="prvTrackersTitle" role="heading" aria-level="2"></div>
             <div id="prv-trackers"></div>
           </div>
           <div class="ion-card" id="prv-bc-card">
-            <div class="ion-card-title" data-str="prvBcTitle"></div>
+            <div class="ion-card-title" data-str="prvBcTitle" role="heading" aria-level="2"></div>
             <p class="ion-muted" data-str="prvBcIntro"></p>
             <div id="prv-bc"></div>
           </div>
           <!-- v1.3.0: F-GDPR-02/03 — test zgód (użytkownik klika w banerze na stronie; wtyczka tylko zapisuje i porównuje) -->
           <div class="ion-card" id="prv-test-card">
-            <div class="ion-card-title" data-str="tstTitle"></div>
+            <div class="ion-card-title" data-str="tstTitle" role="heading" aria-level="2"></div>
             <p class="ion-muted" data-str="tstIntro"></p>
             <ol class="ion-tst-steps" id="tst-steps"></ol>
             <p class="ion-muted" data-str="tstStep1Hint"></p>
@@ -1396,7 +1398,7 @@
           </div>
           <!-- v1.3.0: F-GDPR-10 — obszary, zalecenia, raport do druku / PDF, migawki RODO -->
           <div class="ion-card" id="prv-report-card">
-            <div class="ion-card-title" data-str="prvSummaryTitle"></div>
+            <div class="ion-card-title" data-str="prvSummaryTitle" role="heading" aria-level="2"></div>
             <div id="prv-summary"></div>
             <div class="ion-subtitle" data-str="prvRecsTitle"></div>
             <div id="prv-recs"></div>
@@ -1417,7 +1419,7 @@
             <div id="prv-snap-diff"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="prvPolicyTitle"></div>
+            <div class="ion-card-title" data-str="prvPolicyTitle" role="heading" aria-level="2"></div>
             <p class="ion-muted" data-str="prvPolicyHint"></p>
             <div class="ion-actions">
               <button id="btn-prv-policy" class="ion-btn secondary" type="button" data-str="btnPrvPolicy" data-tip="tipPrvPolicy"></button>
@@ -1426,12 +1428,12 @@
             <div id="prv-policy"></div>
           </div>
           <div class="ion-card">
-            <div class="ion-card-title" data-str="prvExportTitle"></div>
+            <div class="ion-card-title" data-str="prvExportTitle" role="heading" aria-level="2"></div>
             <div class="ion-actions ion-export-bar" data-export-bar="privacy" data-formats="md,json,csv"></div>
           </div>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="prvLimitsTitle"></div>
+          <div class="ion-card-title" data-str="prvLimitsTitle" role="heading" aria-level="2"></div>
           <ul class="ion-plain-list">
             <li data-str="prvLimit1"></li>
             <li data-str="prvLimit2"></li>
@@ -1443,7 +1445,7 @@
           </ul>
         </div>
         <div class="ion-card">
-          <div class="ion-card-title" data-str="prvRefsTitle"></div>
+          <div class="ion-card-title" data-str="prvRefsTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="prvRefsHint"></p>
           <ul id="prv-refs" class="ion-plain-list"></ul>
         </div>
@@ -1455,7 +1457,7 @@
       <p id="tools-placeholder" class="ion-muted" data-str="needAnalysis"></p>
       <div id="tools-results" class="ion-hidden">
         <div class="ion-card">
-          <div class="ion-card-title" data-str="toolsTitle"></div>
+          <div class="ion-card-title" data-str="toolsTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="toolsHint"></p>
           <div class="ion-actions">
             <button id="btn-tools-css" class="ion-btn" type="button" aria-pressed="false" data-str="btnCssOff" data-tip="tipToolsCss"></button>
@@ -1476,7 +1478,7 @@
         <!-- v1.1.0 (F-DEV-06): „Wyłącz JS na tej karcie” (declarativeNetRequest, opt-in) -->
         <div class="ion-card" id="jsoff-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="jsOffTitle"></div>
+            <div class="ion-card-title" data-str="jsOffTitle" role="heading" aria-level="2"></div>
             <button id="btn-jsoff" class="ion-btn secondary" type="button" aria-pressed="false" data-str="btnJsOff" data-tip="tipJsOff"></button>
           </div>
           <p class="ion-muted" data-str="jsOffIntro"></p>
@@ -1491,20 +1493,20 @@
         </div>
         <div class="ion-card">
           <div class="ion-card-head">
-            <div class="ion-card-title" data-str="infoTitle"></div>
+            <div class="ion-card-title" data-str="infoTitle" role="heading" aria-level="2"></div>
             <button id="btn-tools-info" class="ion-btn secondary" type="button" data-str="btnInfo" data-tip="tipToolsInfo"></button>
           </div>
           <div id="tools-info-out" class="ion-hidden">
             <p id="tools-info-summary" class="ion-muted"></p>
-            <div class="ion-card-title" data-str="infoMetas"></div>
+            <div class="ion-card-title" data-str="infoMetas" role="heading" aria-level="2"></div>
             <div id="tools-metas"></div>
-            <div class="ion-card-title" data-str="infoLinks"></div>
+            <div class="ion-card-title" data-str="infoLinks" role="heading" aria-level="2"></div>
             <div id="tools-links"></div>
-            <div class="ion-card-title" data-str="infoScripts"></div>
+            <div class="ion-card-title" data-str="infoScripts" role="heading" aria-level="2"></div>
             <div id="tools-scripts"></div>
-            <div class="ion-card-title" data-str="infoStyles"></div>
+            <div class="ion-card-title" data-str="infoStyles" role="heading" aria-level="2"></div>
             <div id="tools-styles"></div>
-            <div class="ion-card-title" data-str="infoCookies"></div>
+            <div class="ion-card-title" data-str="infoCookies" role="heading" aria-level="2"></div>
             <p class="ion-muted" data-str="infoCookiesHint"></p>
             <div id="tools-cookies"></div>
           </div>
@@ -1515,7 +1517,7 @@
     <!-- Zakładka „Element” — picker + karta elementu (F-PCK-01…03), PPM „Sprawdź ten link/obraz” -->
     <section id="view-element" class="ion-view" role="tabpanel">
       <div class="ion-card">
-        <div class="ion-card-title" data-str="pickTitle"></div>
+        <div class="ion-card-title" data-str="pickTitle" role="heading" aria-level="2"></div>
         <p class="ion-muted" data-str="pickHint"></p>
         <div class="ion-field-row ion-hidden" id="frame-row">
           <label><span data-str="frameLabel"></span> <select id="frame-select"></select></label>
@@ -1529,7 +1531,7 @@
       </div>
 
       <div class="ion-card ion-hidden" id="element-card">
-        <div class="ion-card-title" data-str="elementCardTitle"></div>
+        <div class="ion-card-title" data-str="elementCardTitle" role="heading" aria-level="2"></div>
         <div class="ion-el-row">
           <div class="ion-el-label" data-str="elTag"></div>
           <code id="el-tag"></code>
@@ -1576,16 +1578,16 @@
       </div>
 
       <div class="ion-card ion-hidden" id="urlcheck-card">
-        <div class="ion-card-title" id="urlcheck-title"></div>
+        <div class="ion-card-title" id="urlcheck-title" role="heading" aria-level="2"></div>
         <p id="urlcheck-url" class="ion-muted ion-wrap-anywhere"></p>
         <div id="urlcheck-status" class="ion-muted" role="status"></div>
         <dl id="urlcheck-result" class="ion-dl ion-wrap-anywhere"></dl>
-        <div class="ion-card-title" data-str="ucOnPageTitle"></div>
+        <div class="ion-card-title" data-str="ucOnPageTitle" role="heading" aria-level="2"></div>
         <dl id="urlcheck-onpage" class="ion-dl ion-wrap-anywhere"></dl>
         <p id="urlcheck-trace-note" class="ion-muted ion-hidden" data-str="ucTraceNote"></p>
         <!-- v0.6.0 (ADV): hopy „Śledź przekierowania linku” -->
         <div id="urlcheck-chain" class="ion-hidden">
-          <div class="ion-card-title" data-str="advTraceTitle"></div>
+          <div class="ion-card-title" data-str="advTraceTitle" role="heading" aria-level="2"></div>
           <p id="urlcheck-chain-summary" class="ion-wrap-anywhere"></p>
           <div id="urlcheck-chain-findings"></div>
           <div id="urlcheck-hops"></div>
@@ -1600,14 +1602,14 @@
       </div>
 
       <div class="ion-card ion-hidden" id="selection-card">
-        <div class="ion-card-title" data-str="selectionTitle"></div>
+        <div class="ion-card-title" data-str="selectionTitle" role="heading" aria-level="2"></div>
         <div id="selection-stats" class="ion-muted"></div>
         <div id="selection-text" class="ion-el-text ion-wrap-anywhere"></div>
         <p id="selection-note" class="ion-muted"></p>
         <dl id="selection-details" class="ion-dl"></dl>
         <div id="selection-entities" class="ion-chips"></div>
         <p id="selection-page-note" class="ion-muted"></p>
-        <div class="ion-card-title" data-str="ngramsTitle"></div>
+        <div class="ion-card-title" data-str="ngramsTitle" role="heading" aria-level="2"></div>
         <div id="selection-ngrams"></div>
       </div>
     </section>
@@ -1620,6 +1622,7 @@
   <script src="../shared/tooltip.js"></script>
   <script src="../shared/permissions.js"></script>
   <script src="../shared/modules.js"></script>
+  <script src="../shared/badge.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/overviewLayout.js"></script>
   <script src="../shared/overviewEditor.js"></script>
@@ -1734,6 +1737,7 @@
   <script src="modules/cache.js"></script>
   <script src="modules/cookies.js"></script>
   <script src="modules/jsOff.js"></script>
+  <script src="modules/badge.js"></script>
   <script src="modules/har.js"></script>
   <script src="modules/privacy.js"></script>
   <script src="modules/privacyTest.js"></script>

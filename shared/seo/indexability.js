@@ -70,9 +70,23 @@
     return src.name === 'robots' || bot.meta.includes(src.name);
   }
 
+  // v1.6.2 (WL-16): „możliwy soft 404” tylko na krótkiej stronie (< 250 słów) i przy wyraźnym sygnale: fraza błędu NA POCZĄTKU title / H1,
+  // albo „404” obok słowa „błąd / error / not found / nie znaleziono”, albo „404” w krótkim (≤ 4 słowa) title / H1.
+  // („Peugeot 404 — historia modelu”, „Nie znaleziono lepszej ceny?” na zwykłej stronie nie są alarmem.)
+  const SOFT_LEAD_RE = /^[^\p{L}\p{N}]*(page not found|not found|nie znaleziono|nie odnaleziono|strona nie istnieje|nie ma takiej strony|brak strony)(?![\p{L}\p{N}])/iu;
+  const SOFT_404_RE = /(^|[^\p{L}\p{N}])404([^\p{L}\p{N}]|$)/u;
+  const SOFT_ERR_RE = /(błąd|blad|error|not found|nie znaleziono)/i;
+  function softSignal(s) {
+    const text = String(s || '').trim();
+    if (!text) return false;
+    if (SOFT_LEAD_RE.test(text)) return true;
+    if (!SOFT_404_RE.test(text)) return false;
+    return SOFT_ERR_RE.test(text) || text.split(/\s+/).length <= 4;
+  }
   function softTitle(scan, meta) {
+    if (!((scan.words || 0) < 250)) return null;
     const h1 = (scan.headings || []).find((h) => h.level === 1);
-    return [meta.title.text, h1 ? h1.text : ''].find((s) => s && SOFT404_RE.test(s)) || null;
+    return [meta.title.text, h1 ? h1.text : ''].find((s) => softSignal(s)) || null;
   }
 
   function evaluateBot(bot, ctx) {
@@ -111,6 +125,7 @@
     let robots = { allowed: null, reason: 'not-fetched', rule: null };
     if (http && http.robots) {
       robots = IonSEO.RobotsTxt.evaluate(http.robots, scan.url, bot.tokens);
+      if (robots.reason === 'unknown') reasons.push(reason('idx-robots-unknown', 'info', 'idxRobotsUnknown'));
       if (robots.allowed === false) {
         if (robots.reason === 'unreachable') reasons.push(reason('idx-robots-unreachable', 'error', 'idxRobotsUnreachable', [], true));
         else reasons.push(reason('idx-robots-blocked', 'error', 'idxRobotsBlocked', [robots.rule ? robots.rule.path : '', robots.rule ? robots.rule.line : ''], true));
@@ -150,7 +165,7 @@
     const srcs = sources(meta, http);
     const ctx = { scan, meta, http, canonical, now: now || Date.now(), srcs };
     const bots = IonSEO.Bots.searchBots().map((bot) => evaluateBot(bot, ctx));
-    const partial = !http || !http.doc || !http.doc.ok || !http.robots || http.robots.state === 'not-fetched';
+    const partial = !http || !http.doc || !http.doc.ok || !http.robots || http.robots.state === 'not-fetched' || http.robots.state === 'unknown';
     // Lista problemów (Przegląd): powody dla Googlebota bez duplikatów z
     // meta.js (noindex w meta, canonical na inny adres).
     const google = bots.find((b) => b.bot.id === 'googlebot');

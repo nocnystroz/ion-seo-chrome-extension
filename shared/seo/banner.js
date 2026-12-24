@@ -102,7 +102,10 @@
     const reject = pick(buttons, 'reject');
     const settings = pick(buttons, 'settings');
     if (!buttons.length) add('hint', 'bnr-no-buttons', 'bnrNoButtons', [], { elementIds: ids });
-    if (accept && !reject) add('risk', 'bnr-no-reject', 'bnrNoReject', [[accept.text, settings ? settings.text : ''].filter(Boolean).join(' · ')], { elementIds: ids });
+    // WL-03 (b): zasada zachowawcza — gdy baner ma przycisk, którego etykiety nie rozpoznano, „brak odrzucenia” to wskazówka, nie ryzyko.
+    const unsure = (b.unclassified || []).filter(Boolean);
+    if (accept && !reject && unsure.length) add('hint', 'bnr-no-reject', 'bnrRejectUnsure', [unsure.slice(0, 4).join(' · '), accept.text], { elementIds: ids });
+    else if (accept && !reject) add('risk', 'bnr-no-reject', 'bnrNoReject', [[accept.text, settings ? settings.text : ''].filter(Boolean).join(' · ')], { elementIds: ids });
     else if (reject) add('fact', 'bnr-reject', 'bnrReject', [reject.text], { elementIds: ids });
     // Równorzędność „Akceptuj” vs „Odrzuć” (tylko gdy oba są i zostały zmierzone).
     if (accept && reject) {
@@ -110,15 +113,20 @@
       else {
         const ra = accept.w * accept.h;
         const rr = reject.w * reject.h;
-        const area = rr > 0 ? round1(ra / rr) : null;
+        // v1.6.3 (WL-29): próg porównujemy z wartością niezaokrągloną (1,49 nie staje się 1,5); do tekstu — zaokrąglona.
+        const areaRaw = rr > 0 ? ra / rr : null;
+        const area = areaRaw === null ? null : round1(areaRaw);
         const font = accept.fontSize && reject.fontSize ? round1(accept.fontSize / reject.fontSize) : null;
         const ca = contrast(accept.color, accept.bg);
         const cr = contrast(reject.color, reject.bg);
         out.measured = { accept: { text: accept.text, w: accept.w, h: accept.h, fontSize: accept.fontSize, contrast: ca, filled: !!accept.filled }, reject: { text: reject.text, w: reject.w, h: reject.h, fontSize: reject.fontSize, contrast: cr, filled: !!reject.filled }, area, font };
         const ev = [`${accept.text}: ${accept.w}×${accept.h} px, ${accept.fontSize || '?'} px, ${ca === null ? '?' : ca}:1${accept.filled ? ', filled' : ''}`, `${reject.text}: ${reject.w}×${reject.h} px, ${reject.fontSize || '?'} px, ${cr === null ? '?' : cr}:1${reject.filled ? ', filled' : ''}`];
         let unequal = false;
-        if (area !== null && area >= T.area) {
-          add('risk', 'bnr-size', 'bnrSize', [accept.text, area, reject.text], { elementIds: ids, evidence: ev });
+        if (areaRaw !== null && areaRaw >= T.area) {
+          // Ta sama wysokość i czcionka (różnica < 10%) — przycisk jest szerszy tylko przez dłuższy napis: wskazówka, nie ryzyko.
+          const sameShape = accept.h > 0 && reject.h > 0 && Math.abs(accept.h / reject.h - 1) < 0.1 && (!accept.fontSize || !reject.fontSize || Math.abs(accept.fontSize / reject.fontSize - 1) < 0.1);
+          if (sameShape) add('hint', 'bnr-size', 'bnrSizeText', [accept.text, area, reject.text], { elementIds: ids, evidence: ev });
+          else add('risk', 'bnr-size', 'bnrSize', [accept.text, area, reject.text], { elementIds: ids, evidence: ev });
           unequal = true;
         } else if (font !== null && font >= T.font) {
           add('hint', 'bnr-font', 'bnrFont', [accept.text, accept.fontSize, reject.text, reject.fontSize], { elementIds: ids, evidence: ev });

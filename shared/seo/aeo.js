@@ -65,13 +65,20 @@
     }
     return forms.map((f) => f.toLowerCase());
   }
+  // v1.6.3 (WL-28): data ISO w UTC bywa dzień wcześniej / później niż widoczna lokalna — porównujemy z tolerancją ± 1 dzień.
+  function shiftDay(iso, delta) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '').trim());
+    if (!m) return null;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + delta));
+    return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+  }
   function dateVisible(iso, facts) {
     const forms = dateForms(iso);
     if (!forms.length) return false;
-    const day = forms[0];
-    if ((facts.times || []).some((t) => String(t.dt || '').slice(0, 10) === day)) return true;
+    const days = [0, -1, 1].map((d) => shiftDay(iso, d)).filter(Boolean);
+    if ((facts.times || []).some((t) => days.includes(String(t.dt || '').slice(0, 10)))) return true;
     const hay = `${(facts.times || []).map((t) => t.text).join(' ')} ${facts.sample || ''}`.toLowerCase();
-    return forms.some((f) => hay.includes(f));
+    return days.some((day) => dateForms(day).some((f) => hay.includes(f)));
   }
   const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -130,8 +137,13 @@
     } else if (facts.author) out.push(item('aeo-author-no-schema', 'info', 'aeoAuthorNoSchema', [facts.author]));
 
     // 7. Organizacja / osoba z sameAs (powiązanie encji z profilami).
-    const org = nodes.find((n) => typesOf(n).some((t) => ['Organization', 'LocalBusiness', 'Corporation', 'OnlineStore', 'NewsMediaOrganization', 'Person'].includes(t)));
-    if (org) out.push([].concat(org.sameAs || []).length ? item('aeo-sameas-ok', 'ok', 'aeoSameAsOk', [typesOf(org)[0], [].concat(org.sameAs).length]) : item('aeo-sameas-none', 'hint', 'aeoSameAsNone', [typesOf(org)[0]]));
+    // v1.6.3 (WL-28): najpierw encja z sameAs (Organization przed Person) — autor bez profili nie unieważnia organizacji z sameAs.
+    const ORG_TYPES = ['Organization', 'LocalBusiness', 'Corporation', 'OnlineStore', 'NewsMediaOrganization'];
+    const has = (n) => [].concat(n.sameAs || []).filter(Boolean).length > 0;
+    const orgs = nodes.filter((n) => typesOf(n).some((t) => ORG_TYPES.includes(t)));
+    const people = nodes.filter((n) => typesOf(n).includes('Person'));
+    const org = orgs.find(has) || people.find(has) || orgs[0] || people[0];
+    if (org) out.push(has(org) ? item('aeo-sameas-ok', 'ok', 'aeoSameAsOk', [typesOf(org)[0], [].concat(org.sameAs).filter(Boolean).length]) : item('aeo-sameas-none', 'hint', 'aeoSameAsNone', [typesOf(org)[0]]));
     return out;
   }
 

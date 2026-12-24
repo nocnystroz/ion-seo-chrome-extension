@@ -14,10 +14,25 @@
 (function (global) {
   const IonSEO = (global.IonSEO = global.IonSEO || {});
 
-  const SESSION_BUDGET = 8 * 1024 * 1024; // 03-PLAN §5.2: ionseo_rec_<tabId> ≤ 8 MB
+  const SESSION_BUDGET = 4 * 1024 * 1024; // 03-PLAN §5.2 (8 MB) → v1.6.1 (WK-03, D-213): ionseo_rec_<tabId> ≤ 4 MB — storage.session ma wspólny limit 10 MB
   const RECONSTRUCT_MAX = 30;
-  const SECRET_PARAM = /^(access_?token|id_?token|refresh_?token|token|auth|authorization|api_?key|apikey|key|secret|password|passwd|pwd|session|sessionid|sid|sig|signature|code|jwt|x-amz-signature|x-amz-credential)$/i;
-  const SENSITIVE_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|x-auth-token|x-csrf-token|x-xsrf-token)$|token|secret|session|passw|api[-_]?key|key$|signature/i;
+  // v1.6.1 (WK-01, D-211): JEDNA definicja wzorców sekretów — używają jej har.js, background/harCapture.js i (przez
+  // kopię pilnowaną testem równości `.source`) content/main/netHook.js (świat MAIN, bez importu).
+  // Parametry adresu: po FRAGMENCIE nazwy (client_secret, access_token, PHPSESSID, X-Amz-Signature…).
+  const SECRET_PARAM = /(token|secret|passw|^pass$|pwd|sess(ion)?_?id|^sid$|phpsessid|jsessionid|auth|bearer|sig(nature)?$|api[-_]?key|^key$|^code$|^state$|^refresh$|^hash$|jwt|otp|nonce|credential)/i;
+  // Nagłówki: nazwa (tokeny, klucze, uwierzytelnianie, CSRF, adresy IP klienta). Sec-WebSocket-Key to losowy nonce
+  // uzgodnienia protokołu, nie sekret — jedyny wyjątek.
+  const SENSITIVE_HEADER = /^(?!sec-websocket-key$)(?:(?:authorization|proxy-authorization|cookie|set-cookie|x-forwarded-for|x-real-ip)$|.*(?:token|secret|session|passw|api[-_]?key|signature|auth|jwt|csrf|xsrf|nonce|credential|key$))/i;
+  // Wartość wygląda na sekret niezależnie od nazwy nagłówka: „Bearer …”, „Basic …”, „Digest …”, JWT.
+  const SECRET_VALUE = /^\s*(?:(?:Bearer|Basic|Digest)\s+\S|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*)/;
+  // Jedna funkcja e-mail (WK-06): najpierw test liniowy, potem wyrażenie z ograniczonymi kwantyfikatorami (bez kwadratowego
+  // nawrotu na długich adresach i tokenach base64).
+  const EMAIL_RE = /[A-Za-z0-9._%+-]{1,64}(?:@|%40)[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,24}/;
+  function hasEmail(s) {
+    const v = String(s === null || s === undefined ? '' : s);
+    return /@|%40/i.test(v) && EMAIL_RE.test(v);
+  }
+  const isSensitiveHeader = (name, value) => SENSITIVE_HEADER.test(String(name)) || (value !== undefined && SECRET_VALUE.test(String(value)));
   // Adresy, których ponowne pobranie wysłałoby zdarzenie analityki/reklamy.
   const TRACKER = /google-analytics\.com|googletagmanager\.com|doubleclick\.net|googlesyndication|facebook\.(com|net)\/tr|connect\.facebook|hotjar|clarity\.ms|segment\.(io|com)|mixpanel|sentry\.io|amplitude|newrelic|nr-data|bat\.bing|\/collect\b|\/beacon\b|\/pixel\b|\/track(ing)?\b|\/analytics\b|\/log(ging)?\b|\/events?\b/i;
   const CONTENT_INITIATORS = new Set(['fetch', 'xmlhttprequest', 'script', 'other']);
@@ -41,12 +56,36 @@
       x.password = '';
       changed = true;
     }
+    // WK-01: fragment z parametrami (#access_token=…) redagowany w całości; ;jsessionid=… wycinany ze ścieżki.
+    if (x.hash.includes('=')) {
+      x.hash = '#[redacted]';
+      changed = true;
+    }
+    // Segment ścieżki wyglądający na token (≥ 32 znaki [A-Za-z0-9_-], litery i cyfry — np. /reset/<token>) — D-212.
+    if (x.pathname.length >= 34) {
+      const segs = x.pathname.split('/');
+      let hit = false;
+      for (let i = 0; i < segs.length; i++) {
+        if (/^[A-Za-z0-9_-]{32,}$/.test(segs[i]) && /\d/.test(segs[i]) && /[A-Za-z]/.test(segs[i])) {
+          segs[i] = '[redacted]';
+          hit = true;
+        }
+      }
+      if (hit) {
+        x.pathname = segs.join('/');
+        changed = true;
+      }
+    }
+    if (/;(?:jsessionid|phpsessid|sessionid|sid)=/i.test(x.pathname)) {
+      x.pathname = x.pathname.replace(/;(?:jsessionid|phpsessid|sessionid|sid)=[^;/?#]*/gi, '');
+      changed = true;
+    }
     return changed ? x.href.replace(/%5Bredacted%5D/g, '[redacted]') : x.href;
   }
 
   function redactHeaders(h) {
     const out = {};
-    for (const [k, v] of Object.entries(h || {})) out[k] = SENSITIVE_HEADER.test(k) ? '[redacted]' : v;
+    for (const [k, v] of Object.entries(h || {})) out[k] = isSensitiveHeader(k, v) ? '[redacted]' : v;
     return out;
   }
 
@@ -62,6 +101,22 @@
     const out = hook.map((r) => Object.assign({}, r, { source: r.source || 'hook' }));
     const seen = new Map();
     for (const r of out) seen.set(noHash(r.finalUrl || r.url), (seen.get(noHash(r.finalUrl || r.url)) || 0) + 1);
+    // v1.6.3 (WK-08): kanał MAIN ↔ ISOLATED da się podsłuchać (strona może wstrzyknąć rekord). Rekord fetch / XHR z hooka bez
+    // wpisu Resource Timing (tego samego adresu) jest „niepotwierdzony przez przeglądarkę” — nie trafia do „Pobierz ponownie”.
+    // Bez żadnych wpisów RT (bufor niedostępny / jsdom) niczego nie oznaczamy. Bufor RT ma limit — przy bardzo dużej liczbie
+    // zasobów późne żądania mogą być oznaczone niesłusznie (to tylko znacznik wiarygodności, nie ocena strony).
+    const rtAll = (snapshot && snapshot.resources) || [];
+    if (rtAll.length) {
+      const avail = new Map();
+      for (const e of rtAll) if (e.initiator === 'fetch' || e.initiator === 'xmlhttprequest') avail.set(noHash(e.url), (avail.get(noHash(e.url)) || 0) + 1);
+      for (const r of out) {
+        if (r.source !== 'hook' || (r.kind !== 'fetch' && r.kind !== 'xhr') || r.error) continue;
+        const k = noHash(r.finalUrl || r.url);
+        const have = avail.get(k) || 0;
+        if (have > 0) avail.set(k, have - 1);
+        else r.unconfirmed = true;
+      }
+    }
     let n = 0;
     const dyn = new Map();
     for (const s of (snapshot && snapshot.scripts) || []) if (!s.parser) dyn.set(noHash(s.url), s);
@@ -99,7 +154,7 @@
     const seen = new Set();
     for (const r of records || []) {
       if (out.length >= RECONSTRUCT_MAX) break;
-      if (typeof r.body === 'string' || r.reconstructed || r.error) continue;
+      if (typeof r.body === 'string' || r.reconstructed || r.error || r.unconfirmed) continue;
       if (r.kind === 'ws' || r.kind === 'sse' || r.kind === 'resource') continue;
       if (r.method && r.method !== 'GET') continue;
       if (r.kind === 'script' && !r.dynamic) continue;
@@ -190,5 +245,19 @@
     }
   }
 
-  IonSEO.NetRecords = { SESSION_BUDGET, RECONSTRUCT_MAX, TRACKER, redactUrl, redactHeaders, merge, reconstructCandidates, reconstructed, forStorage, exportRows, path };
+  /*
+   * v1.6.1 (WK-03): plan zapisu nagrania do storage.session, które ma WSPÓLNY limit (10 MB) z innymi kartami, kopiami
+   * cofania i HAR. usedByOthers = bajty zajęte poza kluczem tego nagrania (null = nieznane → bez ograniczeń).
+   * → { store, bodies, note: '' | 'netPersistNoBodies' } — gdy ciała się nie mieszczą, zapis bez ciał.
+   */
+  function planStorage(records, { bodies = true, usedByOthers = null, quota = 10485760, budget } = {}) {
+    let store = forStorage(records, { bodies, budget });
+    if (bodies && usedByOthers !== null && usedByOthers + store.bytes > quota) {
+      store = forStorage(records, { bodies: false, budget });
+      return { store, bodies: false, note: 'netPersistNoBodies' };
+    }
+    return { store, bodies, note: '' };
+  }
+
+  IonSEO.NetRecords = { planStorage, SECRET_PARAM, SENSITIVE_HEADER, SECRET_VALUE, isSensitiveHeader, hasEmail, SESSION_BUDGET, RECONSTRUCT_MAX, TRACKER, redactUrl, redactHeaders, merge, reconstructCandidates, reconstructed, forStorage, exportRows, path };
 })(typeof window !== 'undefined' ? window : self);

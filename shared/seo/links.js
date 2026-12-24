@@ -26,7 +26,7 @@
   ]);
 
   // Parametry śledzące pomijane przy grupowaniu (opcja ignoreTracking).
-  const TRACKING_PARAMS = /^(utm_[a-z0-9_]+|gclid|gbraid|wbraid|dclid|fbclid|msclkid|yclid|igshid|mc_cid|mc_eid|_ga|_gl|ref_src)$/i;
+  const TRACKING_PARAMS = /^(utm_[a-z0-9_]+|gclid|gbraid|wbraid|dclid|fbclid|msclkid|yclid|igshid|mc_cid|mc_eid|_ga|_gl|ref_src|srsltid)$/i;
 
   // Klucz grupy F-LNK-07: bez schematu (http = https), host małymi literami
   // bez „www.”, bez #fragmentu i końcowego „/”, parametry posortowane
@@ -131,7 +131,8 @@
       const anchor = anchorText(l);
       return Object.assign({}, l, {
         kind,
-        crawlable: !UNCRAWLABLE.includes(kind),
+        // v1.6.2 (WL-17): kotwica bez href (name / id / aria-current) — `benign` ustawia skan — nie jest „linkiem niedostępnym”.
+        crawlable: !UNCRAWLABLE.includes(kind) || !!l.benign,
         nofollow: rel.includes('nofollow'),
         sponsored: rel.includes('sponsored'),
         ugc: rel.includes('ugc'),
@@ -209,5 +210,22 @@
     return { links, pseudo, summary, topAnchors, duplicateGroups, genericIds: ids(generic), findings };
   }
 
-  IonSEO.Links = { UNCRAWLABLE, GENERIC_ANCHORS, TRACKING_PARAMS, normalizeTarget, classify, analyze };
+  // v1.6.1 (WL-07): czy adresy różnią się WYŁĄCZNIE parametrami śledzącymi (adres z kampanii vs canonical bez nich)?
+  // `?page=2` itp. to inny adres — wtedy false. Bez fragmentu (#…).
+  function sameIgnoringTracking(a, b) {
+    try {
+      const norm = (v) => {
+        const u = new URL(v);
+        u.hash = '';
+        for (const k of [...u.searchParams.keys()]) if (TRACKING_PARAMS.test(k)) u.searchParams.delete(k);
+        u.searchParams.sort();
+        return u.href;
+      };
+      return norm(a) === norm(b);
+    } catch {
+      return false;
+    }
+  }
+
+  IonSEO.Links = { sameIgnoringTracking, UNCRAWLABLE, GENERIC_ANCHORS, TRACKING_PARAMS, normalizeTarget, classify, analyze };
 })(typeof window !== 'undefined' ? window : self);

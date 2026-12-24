@@ -25,13 +25,17 @@
     [/^didomi_token$|^euconsent-v2$/, 'necessary', 'Didomi'],
     [/^klaro$/, 'necessary', 'Klaro'],
     [/^cookie_?(consent|notice|law|accepted|policy)/i, 'necessary', ''],
+    // v1.6.2 (WL-10): wzorce z ograniczeniem domeny dostawcy PRZED ogólnymi (SID / __Secure-3PSID na google.com to ciasteczka Google, nie sesja strony).
+    [/^(IDE|DSID|test_cookie|id|FLC|RUL|AID|TAID|NID|1P_JAR|ANID|APISID|SAPISID|HSID|SSID|SIDCC|SID|__Secure-3P\w+|__Secure-1P\w+)$/, 'marketing', 'Google', /(^|\.)(google\.[a-z.]+|doubleclick\.net|youtube\.com)$/],
     // Sesje i bezpieczeństwo.
-    [/^(PHPSESSID|JSESSIONID|ASP\.NET_SessionId|ASPSESSIONID\w*|CFID|CFTOKEN|connect\.sid|sessionid|session|sid|SESS[a-f0-9]+|SSESS[a-f0-9]+)$/i, 'necessary', ''],
+    [/^(PHPSESSID|JSESSIONID|ASP\.NET_SessionId|ASPSESSIONID\w*|CFID|CFTOKEN|connect\.sid|sessionid|SESS[a-f0-9]+|SSESS[a-f0-9]+)$/i, 'necessary', ''],
+    // Zbyt ogólne nazwy (session, sid) — „niezbędne” tylko na domenie strony; na obcej domenie to nieznane (v1.6.2, WL-10).
+    [/^(session|sid)$/i, 'necessary', '', null, true],
     [/^(csrftoken|XSRF-TOKEN|_csrf|csrf_token|__RequestVerificationToken\w*|form_key)$/i, 'necessary', ''],
     [/^(__cf_bm|cf_clearance|__cflb|_cfuvid|cf_chl_\w+)$/, 'necessary', 'Cloudflare'],
     [/^(AWSALB|AWSALBCORS|AWSELB|AWSALBTG\w*)$/, 'necessary', 'Amazon'],
     [/^(incap_ses_\w+|visid_incap_\w+|nlbi_\w+)$/, 'necessary', 'Imperva'],
-    [/^__Host-|^__Secure-/, 'necessary', ''],
+    // v1.6.2 (WL-10): prefiks __Host- / __Secure- to cecha bezpieczeństwa ciasteczka, nie jego cel — bez automatycznego „niezbędne”.
     [/^wordpress_(logged_in_|sec_)?[a-f0-9]+$|^wp-settings/, 'necessary', 'WordPress'],
     [/^woocommerce_(cart_hash|items_in_cart)$|^wp_woocommerce_session_/, 'necessary', 'WooCommerce'],
     [/^(cart|basket|checkout)(_id|_token)?$/i, 'necessary', ''],
@@ -62,7 +66,6 @@
     // Marketing / reklamy.
     [/^(_gcl_(au|aw|dc|gb|gf|ha)\w*|_gac_gb_\w+)$/, 'marketing', 'Google Ads'],
     [/^(__gads|__gpi|__eoi)$/, 'marketing', 'Google'],
-    [/^(IDE|DSID|test_cookie|id|FLC|RUL|AID|TAID|NID|1P_JAR|ANID|APISID|SAPISID|HSID|SSID|SIDCC|SID|__Secure-3P\w+|__Secure-1P\w+)$/, 'marketing', 'Google', /(^|\.)(google\.[a-z.]+|doubleclick\.net|youtube\.com)$/],
     [/^(_fbp|_fbc)$/, 'marketing', 'Meta'],
     [/^(fr|datr|sb|xs|c_user)$/, 'marketing', 'Meta', /(^|\.)facebook\.com$/],
     [/^(_ttp|_tt_enable_cookie|tt_\w+|ttwid)$/, 'marketing', 'TikTok'],
@@ -79,13 +82,19 @@
     [/^(_scid|_sctr|sc_at)$/, 'marketing', 'Snapchat'],
     [/^(VISITOR_INFO1_LIVE|VISITOR_PRIVACY_METADATA)$/, 'marketing', 'YouTube'],
     [/^(LOGIN_INFO|PREF)$/, 'marketing', 'YouTube', /(^|\.)youtube\.com$/],
-  ].map(([re, category, vendor, domain]) => ({ re, category, vendor, domain: domain || null }));
+  ].map(([re, category, vendor, domain, firstPartyOnly]) => ({ re, category, vendor, domain: domain || null, firstPartyOnly: !!firstPartyOnly }));
 
   // Ogólne nazwy (id, uid, sess, PREF…) klasyfikujemy tylko na domenie dostawcy.
-  function classify(name, domain) {
+  // pageHost (v1.6.2): host strony — wzorce `firstPartyOnly` (session, sid) działają tylko, gdy ciasteczko jest z tej samej witryny.
+  const site = (h) => String(h || '').toLowerCase().replace(/^\./, '').replace(/^www\./, '').split('.').slice(-2).join('.');
+  function classify(name, domain, pageHost) {
     const n = String(name || '');
     const d = String(domain || '').toLowerCase().replace(/^\./, '');
-    for (const p of PATTERNS) if (p.re.test(n) && (!p.domain || p.domain.test(d))) return { category: p.category, vendor: p.vendor, known: true };
+    for (const p of PATTERNS) {
+      if (!p.re.test(n) || (p.domain && !p.domain.test(d))) continue;
+      if (p.firstPartyOnly && !(pageHost && d && site(d) === site(pageHost))) continue;
+      return { category: p.category, vendor: p.vendor, known: true };
+    }
     return { category: 'unknown', vendor: '', known: false };
   }
 

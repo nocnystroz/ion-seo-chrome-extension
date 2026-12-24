@@ -37,11 +37,22 @@
   // „ciastecz” obejmuje „ciasteczek” (dopełniacz l.mn. — wcześniej „ciasteczk” go pomijało, wykryte w Chromium, D-130).
   const BANNER_TEXT = /cookie|ciastecz|pliki cookies|zgod[aęy]|consent|datenschutz|privacy|prywatno/i;
   // Tekst przycisków pierwszej warstwy (PL/EN/DE). Tylko jako fakt „jakie przyciski są”.
+  // v1.6.1 (WL-03): listy etykiet zamiast kilku zakotwiczonych wyrażeń; `reject` sprawdzany przed `accept`
+  // („Akceptuj tylko niezbędne” to odmowa). Etykieta spoza list nie jest zgadywana — patrz `unclassified` w banerze.
+  const RE_ESC = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  const labels = (list) => list.map(RE_ESC).join('|');
+  const TAIL = '(?:\\s+(?:cookies?|plik(?:i|ów)\\s+cookies?|ciasteczka))?[\\s!.]*';
+  const REJECT_LABELS = ['odrzuć', 'odrzucam', 'odrzuć wszystkie', 'odrzuć wszystko', 'odrzuć opcjonalne', 'odrzuć niewymagane', 'odrzuć nieistotne', 'odrzuć niepotrzebne', 'odmowa', 'odmów', 'odmów wszystkich', 'odmawiam', 'nie wyrażam zgody', 'nie zgadzam się', 'nie, dziękuję', 'nie dziękuję', 'kontynuuj bez akceptacji', 'kontynuuj bez akceptowania', 'kontynuuj bez zgody', 'przejdź dalej bez zgody', 'akceptuj tylko niezbędne', 'zaakceptuj tylko niezbędne', 'akceptuję tylko niezbędne', 'zezwól tylko na niezbędne', 'zezwalaj tylko na niezbędne', 'tylko wymagane', 'tylko konieczne', 'tylko podstawowe', 'reject all', 'reject non-essential', 'reject optional', 'reject unnecessary', 'decline all', 'deny all', 'refuse all', 'accept only necessary', 'accept only essential', 'accept necessary only', 'allow only necessary', 'only essential', 'continue without accepting', 'continue without consent', 'no thanks', 'no, thanks', 'no thank you', 'nein danke', 'ohne zustimmung fortfahren', 'weiter ohne zustimmung', 'nicht zustimmen', 'nur erforderliche', 'nur essenzielle', 'nur notwendige'];
+  const ACCEPT_LABELS = ['rozumiem', 'zgoda', 'zgadzam się na wszystkie', 'zaakceptuj wszystkie', 'zaakceptuj wszystkie pliki cookie', 'akceptuję wszystkie', 'akceptuj wszystkie', 'zezwól na wszystkie', 'zezwalaj na wszystkie', 'tak, zgadzam się', 'i accept', 'accept all cookies', 'accept cookies', 'allow all cookies', 'yes, i agree', 'yes i agree', 'agree and continue', 'accept & continue', 'accept and continue', 'einverstanden', 'alle zulassen', 'alle cookies akzeptieren', 'ich stimme zu'];
+  const SETTINGS_LABELS = ['zezwól na wybór', 'zezwól na zaznaczone', 'zapisz wybór', 'zapisz ustawienia', 'zapisz preferencje', 'allow selection', 'save selection', 'save preferences', 'save settings', 'auswahl erlauben', 'auswahl speichern'];
   const BTN = {
-    accept: /^(akceptuj|zaakceptuj|akceptuję|zgadzam si[eę]|zezwól|zezwalam|przejdź do serwisu|accept|agree|allow|i agree|ok|got it|alle akzeptieren|akzeptieren|zustimmen)(\s+((na\s+)?wszystk\w*|all|all cookies|cookies|wszystkie pliki cookies|i zamknij|& close|and close))?[!.]?$/i,
-    reject: /^(odrzuć|odrzucam|odmawiam|nie zgadzam si[eę]|tylko niezbędne|wyłącznie niezbędne|reject|decline|deny|refuse|only necessary|necessary only|essential only|ablehnen|alle ablehnen|nur notwendige)(\s+(wszystk\w*|all|cookies))?[!.]?$/i,
-    settings: /(ustawienia|dostosuj|preferencje|zarządzaj|więcej opcji|szczegóły|settings|customi[sz]e|preferences|manage|options|einstellungen|anpassen)/i,
+    accept: new RegExp(`^(?:akceptuj|zaakceptuj|akceptuję|zgadzam si[eę]|zezwól|zezwalam|przejdź do serwisu|accept|agree|allow|i agree|ok|got it|alle akzeptieren|akzeptieren|zustimmen)(?:\\s+(?:(?:na\\s+)?wszystk\\w*|all|all cookies|cookies|wszystkie pliki cookies|i zamknij|& close|and close))?[!.]?$|^(?:${labels(ACCEPT_LABELS)})${TAIL}$`, 'i'),
+    reject: new RegExp(`^(?:odrzuć|odrzucam|odmawiam|nie zgadzam si[eę]|tylko niezbędne|wyłącznie niezbędne|reject|decline|deny|refuse|only necessary|necessary only|essential only|ablehnen|alle ablehnen|nur notwendige)(?:\\s+(?:wszystk\\w*|all|cookies))?[!.]?$|^(?:${labels(REJECT_LABELS)})${TAIL}$`, 'i'),
+    settings: new RegExp(`(ustawienia|dostosuj|preferencje|zarządzaj|więcej opcji|szczegóły|settings|customi[sz]e|preferences|manage|options|einstellungen|anpassen)|^(?:${labels(SETTINGS_LABELS)})${TAIL}$`, 'i'),
   };
+
+  // v1.6.1 (WL-04): nazwy kluczy Web Storage, w których CMP zapisuje decyzję użytkownika (tylko nazwy, bez wartości).
+  const DECISION_STORAGE = /^(?:uc_user_interaction|uc_settings|ucData|didomi_token|euconsent-v2|cookie_notice_accepted|cmplz_banner-status|cookieyes-consent|CookieConsent|OptanonAlertBoxClosed|klaro|tarteaucitron|axeptio_cookies|cc_cookie|moove_gdpr_popup)$/;
 
   // Nazwy globalnych obiektów sprawdzane sondą MAIN (bez wywoływania).
   const GLOBALS = [...new Set(VENDORS.flatMap((v) => v.globals))];
@@ -110,6 +121,18 @@
     }
   }
 
+  // v1.6.1 (WL-04): host z shadow rootem jest widoczny dopiero, gdy widoczny jest jakiś jego potomek w shadowRoot
+  // (pusty host — np. Usercentrics po zapisaniu decyzji — nie jest widocznym banerem).
+  function hostVisible(el) {
+    if (!el) return false;
+    if (!el.shadowRoot) return visibleEl(el);
+    try {
+      return [...el.shadowRoot.querySelectorAll('*')].slice(0, 300).some((n) => visibleEl(n));
+    } catch {
+      return false;
+    }
+  }
+
   // Elementy DOM znanych CMP i baner „własny” (z tekstem o ciasteczkach/zgodzie).
   function domSignals(doc) {
     doc = doc || document;
@@ -123,8 +146,8 @@
           continue;
         }
         if (!els.length) continue;
-        const el = [...els].find((e) => e.shadowRoot || visibleEl(e)) || els[0];
-        out.push({ vendor: v.id, selector: sel, visible: !!(el.shadowRoot || visibleEl(el)), shadow: !!el.shadowRoot, el });
+        const el = [...els].find((e) => hostVisible(e)) || els[0];
+        out.push({ vendor: v.id, selector: sel, visible: hostVisible(el), shadow: !!el.shadowRoot, el });
         break;
       }
     }
@@ -132,7 +155,7 @@
     try {
       for (const el of doc.querySelectorAll(GENERIC)) {
         if (!BANNER_TEXT.test((el.textContent || '').slice(0, 3000)) && !el.shadowRoot) continue;
-        generic = { vendor: '', selector: 'generic', visible: !!(el.shadowRoot || visibleEl(el)), shadow: !!el.shadowRoot, el };
+        generic = { vendor: '', selector: 'generic', visible: hostVisible(el), shadow: !!el.shadowRoot, el };
         if (generic.visible) break;
       }
     } catch {
@@ -250,5 +273,5 @@
     return out;
   }
 
-  IonSEO.Cmp = { VERSION, DATE, VENDORS, GENERIC, BANNER_TEXT, BTN, GLOBALS, CONSENT_KEYS, mainProbe, domSignals, buttonsIn, visibleEl, detect, consentSignals, nameOf: (id) => (VENDORS.find((v) => v.id === id) || { name: id }).name };
+  IonSEO.Cmp = { VERSION, DATE, VENDORS, GENERIC, BANNER_TEXT, BTN, DECISION_STORAGE, GLOBALS, CONSENT_KEYS, mainProbe, domSignals, buttonsIn, visibleEl, detect, consentSignals, nameOf: (id) => (VENDORS.find((v) => v.id === id) || { name: id }).name };
 })(typeof window !== 'undefined' ? window : self);

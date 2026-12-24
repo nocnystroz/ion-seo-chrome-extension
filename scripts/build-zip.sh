@@ -103,8 +103,41 @@ for item in "${FILES[@]}"; do
     echo "Błąd: brak spodziewanego pliku/katalogu: $item" >&2
     exit 1
   fi
-  cp -R "$item" "$STAGE_DIR/"
 done
+
+# v1.6.3 (WK-13, D-241): lista plików jest jawna i posortowana — z `git ls-files` ograniczonego do FILES (w repozytorium) albo
+# z `find` (kopia bez .git). Nieśledzone pliki w pakowanych katalogach (np. core.js.bak, notes.txt) zatrzymują build,
+# a nie lądują po cichu w ZIP-ie.
+JUNK_RE='(\.(bak|orig|rej|swp|swo|tmp|log)$|~$|(^|/)(notes|todo)\.txt$|(^|/)\.DS_Store$|(^|/)Thumbs\.db$)'
+if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; then
+  UNTRACKED="$(git ls-files --others --exclude-standard -- "${FILES[@]}" || true)"
+  if [ -n "$UNTRACKED" ]; then
+    echo "Błąd: nieśledzone pliki w pakowanych katalogach (dodaj do repozytorium albo usuń):" >&2
+    echo "$UNTRACKED" >&2
+    exit 1
+  fi
+  LIST="$(git ls-files -- "${FILES[@]}" | LC_ALL=C sort)"
+else
+  LIST="$(find "${FILES[@]}" -type f | LC_ALL=C sort)"
+fi
+JUNK="$(printf '%s\n' "$LIST" | grep -E "$JUNK_RE" || true)"
+if [ -n "$JUNK" ]; then
+  echo "Błąd: w pakowanych katalogach są pliki tymczasowe / notatki:" >&2
+  echo "$JUNK" >&2
+  exit 1
+fi
+
+# Kopia do katalogu pośredniego w tej samej kolejności, ze stałymi uprawnieniami i czasem — ten sam skrót przy każdym buildzie.
+EPOCH_DATE="${SOURCE_DATE_EPOCH:+@$SOURCE_DATE_EPOCH}"
+EPOCH_DATE="${EPOCH_DATE:-2026-01-01 00:00:00}"
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  case "$(basename "$f")" in .DS_Store|Thumbs.db) continue ;; esac
+  mkdir -p "$STAGE_DIR/$(dirname "$f")"
+  cp "$f" "$STAGE_DIR/$f"
+  chmod 644 "$STAGE_DIR/$f"
+  touch -d "$EPOCH_DATE" "$STAGE_DIR/$f"
+done <<< "$LIST"
 
 for f in "${REQUIRED[@]}"; do
   if [ ! -f "$STAGE_DIR/$f" ]; then
@@ -114,7 +147,6 @@ for f in "${REQUIRED[@]}"; do
 done
 
 mkdir -p "$DIST_DIR"
-find "$STAGE_DIR" \( -name ".DS_Store" -o -name "Thumbs.db" -o -name "*.log" \) -print0 | xargs -0 -r rm -f
 
 ZIP_NAME="ion-seo-v${VERSION}.zip"
 ZIP_PATH="$DIST_DIR/$ZIP_NAME"
@@ -122,7 +154,7 @@ rm -f "$ZIP_PATH"
 
 (
   cd "$STAGE_DIR"
-  zip -r -X -q "$ZIP_PATH" .
+  find . -type f | sed 's|^\./||' | LC_ALL=C sort | zip -X -q "$ZIP_PATH" -@
 )
 
 # Kontrola zawartości: nic z repozytorium deweloperskiego nie może trafić do paczki.

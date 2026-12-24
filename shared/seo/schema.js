@@ -140,13 +140,21 @@
 
   // Usuwa obudowy spotykane w CMS-ach: <!-- … -->, //<![CDATA[ … //]]>.
   function cleanRaw(raw) {
-    return String(raw || '')
-      .trim()
-      .replace(/^<!--/, '')
-      .replace(/-->$/, '')
-      .replace(/^\s*(\/\/)?\s*<!\[CDATA\[/, '')
-      .replace(/(\/\/)?\s*\]\]>\s*$/, '')
-      .trim();
+    // v1.6.2 (WK-07): bez wyrażeń z \s* na początku / końcu (kwadratowe na długich ciągach białych znaków) — startsWith / endsWith.
+    let s = String(raw || '').trim();
+    if (s.startsWith('<!--')) s = s.slice(4);
+    if (s.endsWith('-->')) s = s.slice(0, -3);
+    s = s.trimStart();
+    if (s.startsWith('//')) {
+      const t = s.slice(2).trimStart();
+      if (t.startsWith('<![CDATA[')) s = t.slice(9);
+    } else if (s.startsWith('<![CDATA[')) s = s.slice(9);
+    s = s.trimEnd();
+    if (s.endsWith(']]>')) {
+      s = s.slice(0, -3).trimEnd();
+      if (s.endsWith('//')) s = s.slice(0, -2);
+    }
+    return s.trim();
   }
 
   function lineCol(src, pos) {

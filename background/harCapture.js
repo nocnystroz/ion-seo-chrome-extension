@@ -28,7 +28,8 @@
   const MAX_HEADERS = 100;
   const MAX_VALUE = 2000;
   const KEY = (tabId) => 'ionseo_harw_' + tabId;
-  const SENSITIVE = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|x-auth-token|x-csrf-token|x-xsrf-token|x-amz-security-token)$|token|secret|session|passw|api[-_]?key|signature/i;
+  // v1.6.1 (WK-01): wzorzec nagłówków wrażliwych — jedna definicja w shared/seo/netRecords.js (importScripts w background.js).
+  const sensitive = (name, value) => IonSEO.NetRecords.isSensitiveHeader(name, value);
   IonSEO.harSessionKey = KEY;
 
   const armed = new Map(); // tabId → {at, purpose, entries: Map(id → wpis), order:[], dropped}
@@ -60,7 +61,7 @@
     for (const h of (list || []).slice(0, MAX_HEADERS)) {
       if (!h || typeof h.name !== 'string') continue;
       const value = h.value !== undefined ? String(h.value) : h.binaryValue ? '[binary]' : '';
-      out.push({ name: h.name.slice(0, 200), value: SENSITIVE.test(h.name) ? '[redacted]' : value.slice(0, MAX_VALUE) });
+      out.push({ name: h.name.slice(0, 200), value: sensitive(h.name, value) ? '[redacted]' : value.slice(0, MAX_VALUE) });
     }
     return out;
   }
@@ -80,12 +81,26 @@
     if (saveTimer) return;
     saveTimer = setTimeout(() => {
       saveTimer = null;
-      for (const [tabId, cap] of armed) IonSEO.Storage.set(KEY(tabId), serialize(cap), 'session').catch(() => {});
+      // v1.6.3 (WK-12): odrzucony zapis (limit storage.session) nie jest już połykany — nagranie dostaje znacznik „niepełne”;
+      // dopóki SW żyje, wpisy w pamięci są kompletne, po restarcie SW panel dowie się o braku z `incomplete`.
+      for (const [tabId, cap] of armed) {
+        IonSEO.Storage.set(KEY(tabId), serialize(cap), 'session').then(
+          (ok) => {
+            if (!ok) {
+              cap.persistFailed = true;
+              stats.persistFailed = (stats.persistFailed || 0) + 1;
+            }
+          },
+          () => {
+            cap.persistFailed = true;
+          }
+        );
+      }
     }, 400);
   }
 
   function serialize(cap) {
-    return { at: cap.at, purpose: cap.purpose, dropped: cap.dropped, entries: cap.order.map((id) => cap.entries.get(id)).filter(Boolean) };
+    return { at: cap.at, purpose: cap.purpose, dropped: cap.dropped, persistFailed: !!cap.persistFailed, entries: cap.order.map((id) => cap.entries.get(id)).filter(Boolean) };
   }
 
   // Bieżący wpis żądania (po przekierowaniu — nowy wpis z tym samym requestId).
@@ -226,10 +241,14 @@
   async function take(tabId) {
     const cap = armed.get(tabId);
     armed.delete(tabId);
+    const restored = !cap; // SW zasnął w trakcie nagrania: mapa „armed” pusta, wpisy tylko z ostatniego udanego zapisu
     let data = cap ? serialize(cap) : await IonSEO.Storage.get(KEY(tabId), null, 'session');
     await IonSEO.Storage.removeKeys([KEY(tabId)], 'session');
     if (!data) return { ok: true, entries: [], found: false };
-    return { ok: true, found: true, entries: data.entries || [], dropped: data.dropped || 0 };
+    const entries = data.entries || [];
+    // v1.6.3 (WK-12): „nagranie niepełne” — zapis do storage.session się nie powiódł albo po restarcie SW są żądania bez końca.
+    const incomplete = !!data.persistFailed || (restored && entries.some((e) => e && !e.end && !e.error));
+    return { ok: true, found: true, entries, dropped: data.dropped || 0, incomplete };
   }
 
   function init() {
@@ -262,5 +281,5 @@
     IonSEO.Storage.removeKeys([KEY(tabId)], 'session');
   }
 
-  IonSEO.HarCapture = { FILTER, TTL_MS, MAX_ENTRIES, EVENTS: EVENTS.map((e) => e[0]), stats, init, attach, detach, isAttached, status, arm, take, clearAll, onSettingsChanged, onPermissionsAdded, onPermissionsRemoved, forgetTab, wantedBy, state: () => ({ armed: [...armed.keys()], attached: isAttached(), settingsOn }) };
+  IonSEO.HarCapture = { FILTER, TTL_MS, MAX_ENTRIES, EVENTS: EVENTS.map((e) => e[0]), stats, init, attach, detach, isAttached, status, arm, take, clearAll, onSettingsChanged, onPermissionsAdded, onPermissionsRemoved, forgetTab, wantedBy, state: () => ({ armed: [...armed.keys()], attached: isAttached(), settingsOn, persistFailed: [...armed.values()].some((c) => c.persistFailed) }) };
 })(typeof window !== 'undefined' ? window : self);

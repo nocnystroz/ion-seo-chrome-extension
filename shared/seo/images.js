@@ -26,9 +26,13 @@
 
   function issuesOf(img) {
     const out = [];
-    if (img.alt === null || img.alt === undefined) out.push('no-alt');
+    // v1.6.2 (WL-19): piksel śledzący (≤ 1×1) i obraz dekoracyjny (aria-hidden / role=presentation) nie są „brakiem alt”.
+    const decorative = !!img.ariaHidden || (img.naturalW > 0 && img.naturalW <= 1 && img.naturalH <= 1);
+    if ((img.alt === null || img.alt === undefined) && !decorative) out.push('no-alt');
     if (img.broken) out.push('broken');
-    if (img.renderedW > 0 && img.naturalW > 0 && (img.naturalW >= img.renderedW * OVERSIZE_RATIO || img.naturalH >= img.renderedH * OVERSIZE_RATIO) && img.renderedH > 0) {
+    // SVG to wektor (naturalWidth z viewBox / 300 domyślnie), a obraz dokładnie 2× to poprawna praktyka HiDPI — „za duży” dopiero powyżej 2×.
+    const vector = formatOf(img.currentSrc || img.abs || img.src || '') === 'svg';
+    if (!vector && img.renderedW > 0 && img.naturalW > 0 && (img.naturalW > img.renderedW * OVERSIZE_RATIO || img.naturalH > img.renderedH * OVERSIZE_RATIO) && img.renderedH > 0) {
       out.push('oversized');
     }
     if (img.bytes !== null && img.bytes !== undefined && img.bytes > HEAVY_BYTES) out.push('heavy');

@@ -36,7 +36,8 @@ module.exports = async function run() {
   assertDeepEqual(pl.filter((k) => !en.includes(k)), [], 'każdy klucz PL ma tłumaczenie EN');
   assertDeepEqual(en.filter((k) => !pl.includes(k)), [], 'EN nie ma kluczy spoza PL');
   assertDeepEqual(pl.filter((k) => !String(IonSEO.STR.en[k]).trim()), [], 'brak pustych napisów EN');
-  const placeholders = (s) => (String(s).match(/\$\d/g) || []).sort().join(',');
+  // v1.6.3 (WU-09): znaczniki odmiany `{$1|jeden|kilka|wiele}` nie liczą się jako osobne podstawienie.
+  const placeholders = (s) => (String(s).replace(/\{\$\d\|[^{}]*\}/g, '').match(/\$\d/g) || []).sort().join(',');
   assertDeepEqual(pl.filter((k) => placeholders(IonSEO.STR.pl[k]) !== placeholders(IonSEO.STR.en[k])), [], 'te same podstawienia $n w PL i EN');
 
   // v1.0.1: zduplikowany klucz w literale obiektu po cichu nadpisuje wcześniejszy napis.
@@ -57,7 +58,7 @@ module.exports = async function run() {
 
   suite('strings.js — t(), setLang()');
   assertEqual(IonSEO.t('menuPick'), 'Wskaż element', 'domyślnie PL');
-  assertEqual(IonSEO.t('selectionStats', 10, 2), '10 znaków · 2 słów', 'podstawienia $1/$2');
+  assertEqual(IonSEO.t('selectionStats', 10, 2), '10 znaków · 2 słowa', 'podstawienia $1/$2 (odmiana: 2 słowa — WU-09)');
   IonSEO.setLang('en');
   assertEqual(IonSEO.t('menuPick'), 'Pick element', 'po setLang("en") — EN');
   assertEqual(IonSEO.setLang('de'), 'pl', 'nieznany język → pl');
@@ -77,6 +78,11 @@ module.exports = async function run() {
     // t('klucz'), finding('id', 'sev', 'klucz') z shared/seo/*
     for (const m of src.matchAll(/\bt\('([A-Za-z0-9]+)'|\bfinding\('[^']+', '[a-z]+', '([A-Za-z0-9]+)'/g)) {
       m[1] = m[1] || m[2];
+      used.add(m[1]);
+      if (!pl.includes(m[1])) missing.push(`${file}: ${m[1]}`);
+    }
+    // v1.6.1 (WU-03): podpowiedzi P.tip(el, 'klucz', …) — wcześniej test ich nie skanował (surowy klucz w dymku).
+    for (const m of src.matchAll(/\.tip\([^,()]+,\s*'([A-Za-z0-9]+)'/g)) {
       used.add(m[1]);
       if (!pl.includes(m[1])) missing.push(`${file}: ${m[1]}`);
     }

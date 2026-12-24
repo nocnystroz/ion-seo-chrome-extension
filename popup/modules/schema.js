@@ -172,7 +172,7 @@
         els.schemaTypes.appendChild(chip);
       }
       if (!a.schema.types.length) els.schemaTypes.appendChild(P.el('span', 'ion-muted', t('findSchemaNone')));
-      P.renderFindings(els.schemaFindings, a.schema.findings, { related: (a.rich && a.rich.findings) || [], scopeKey: 'findingsNoneSchemaSyntax' });
+      P.renderFindings(els.schemaFindings, a.schema.findings, { related: (a.rich && a.rich.findings) || [], scopeKey: 'findingsNoneSchemaSyntax', elsewhere: !!(a.rich && a.rich.counts && a.rich.counts.warning + a.rich.counts.error > 0) });
       renderJsonLd(a);
       renderItems(els.schemaMicrodata, a.schema.microdata, 'Microdata', 'schemaNoneMicrodata');
       renderItems(els.schemaRdfa, a.schema.rdfa, 'RDFa', 'schemaNoneRdfa');

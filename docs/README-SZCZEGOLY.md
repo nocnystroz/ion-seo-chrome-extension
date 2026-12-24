@@ -150,7 +150,7 @@ node scripts/build-locales.js    # po zmianie nazwy/opisu w shared/strings.js (_
 
 Licencje bibliotek i słownika schema.org: [THIRD-PARTY.md](../THIRD-PARTY.md). Grafiki do Chrome Web Store generuje `scripts/make-cws-assets.js` (Chromium z załadowaną paczką, strona demo na fikcyjnej domenie; instrukcja w nagłówku skryptu).
 
-Biblioteki zewnętrzne są zwendorowane w `lib/` z plikami licencji i ładowane lokalnie, bez CDN: web-vitals 6.2.3 (build attribution IIFE, Apache-2.0, `lib/WEB-VITALS-LICENSE`; wstrzykiwany do karty tylko na żądanie), SheetJS CE 0.18.5 (Apache-2.0, `lib/XLSX-LICENSE`), @mozilla/readability 0.6.0 (Apache-2.0, `lib/READABILITY-LICENSE`), Turndown 7.2.5 i turndown-plugin-gfm 1.0.2 (MIT, `lib/TURNDOWN-LICENSE`, `lib/TURNDOWN-PLUGIN-GFM-LICENSE`).
+Biblioteki zewnętrzne są zwendorowane w `lib/` z plikami licencji i ładowane lokalnie, bez CDN: web-vitals 6.2.3 (build attribution IIFE, Apache-2.0, `lib/WEB-VITALS-LICENSE`; wstrzykiwany do karty tylko na żądanie), SheetJS CE 0.20.3 (Apache-2.0, `lib/XLSX-LICENSE`), @mozilla/readability 0.6.0 (Apache-2.0, `lib/READABILITY-LICENSE`), Turndown 7.2.5 i turndown-plugin-gfm 1.0.2 (MIT, `lib/TURNDOWN-LICENSE`, `lib/TURNDOWN-PLUGIN-GFM-LICENSE`).
 
 Czysty JavaScript bez bundlera. Moduły to klasyczne skrypty dopisujące się do `window.IonSEO` (shared, content, service worker) i `window.IonPanel` (panel). Wzorzec i część kodu pochodzą z IonScrape (ten sam autor, MIT). Architektura: [docs/03-PLAN-WDROZENIA.md](03-PLAN-WDROZENIA.md). Funkcje (ID F-…): [docs/01-PRZEGLAD-FUNKCJI.md](01-PRZEGLAD-FUNKCJI.md).
 

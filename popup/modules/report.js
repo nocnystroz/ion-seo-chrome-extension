@@ -88,13 +88,31 @@
   // ---------- zalecenia: priorytet i grupy ----------
   // Wysoki: błąd reguły o wadze ≥ 2 albo każdy błąd indeksacji (najdroższe pomyłki SEO).
   // Średni: pozostałe błędy i ostrzeżenia o wadze 3. Niski: reszta ostrzeżeń.
-  P.reportPriority = function reportPriority(r) {
+  // v1.6.1 (WU-01): reguła będąca powodem, dla którego Google nie zaindeksuje strony, zawsze trafia do „Priorytet wysoki”.
+  const BLOCK_RULE = { 'idx-status': 'http-status', 'idx-redirect': 'http-status', 'idx-noindex-header': 'noindex', 'idx-noindex-js': 'noindex', 'idx-noindex-meta': 'noindex', 'idx-noindex-raw': 'noindex', 'idx-unavailable-after': 'noindex', 'idx-robots-blocked': 'robots-allowed', 'idx-robots-unreachable': 'robots-allowed', 'idx-canonicalised': 'canonical-valid' };
+  function indexBlockers(a) {
+    const g = a && a.indexing && a.indexing.bots.find((b) => b.bot.id === 'googlebot');
+    const reasons = g && g.verdict !== 'indexable' ? g.reasons.filter((r) => r.blocking) : [];
+    return { reasons, rules: new Set(reasons.map((r) => BLOCK_RULE[r.code]).filter(Boolean)) };
+  }
+  P.reportPriority = function reportPriority(r, blockRules) {
+    if (blockRules && blockRules.has(r.id) && (r.status === 'fail' || r.status === 'warn')) return 'high';
     if (r.status === 'fail' && (r.weight >= 2 || r.cat === 'indexing')) return 'high';
     if (r.status === 'fail' || r.weight >= 3) return 'medium';
     return 'low';
   };
 
-  function recommendationItems(audit) {
+  // v1.6.3 (WU-14): „Stan: 5” bez jednostki → „5 obrazów” (jednostka z kategorii / identyfikatora reguły); inne szczegóły bez zmian.
+  const UNIT_KEYS = [[/^img-/, 'adUnitImages'], [/^links?-/, 'adUnitLinks'], [/^(h1-|headings-)/, 'adUnitHeadings']];
+  function detailOf(r) {
+    if (r.detail && r.detail[0] === 'adCount') {
+      const unit = UNIT_KEYS.find(([re]) => re.test(r.id));
+      return t(unit ? unit[1] : 'adUnitItems', r.detail[1]);
+    }
+    return P.auditRuleDetail(r);
+  }
+
+  function recommendationItems(audit, blockRules) {
     const order = { high: 0, medium: 1, low: 2 };
     return audit.results
       .filter((r) => r.status === 'fail' || r.status === 'warn')
@@ -102,7 +120,7 @@
         const adv = P.auditRuleAdvice(r);
         // v1.6.0 (D-204): oficjalna dokumentacja reguły (shared/seo/ruleDocs.js) — tylko w raporcie dla developera.
         const docs = IonSEO.RuleDocs ? IonSEO.RuleDocs.forRule(r.id).map((url) => ({ url, label: IonSEO.RuleDocs.label(url) })) : [];
-        return { id: r.id, status: r.status, statusLabel: t(P.AUDIT_STATUS_KEYS[r.status]), cat: r.cat, catLabel: t(P.AUDIT_CAT_KEYS[r.cat]), priority: P.reportPriority(r), weight: r.weight, title: P.auditRuleTitle(r), detail: P.auditRuleDetail(r), why: adv.why, fix: adv.fix, docs };
+        return { id: r.id, status: r.status, statusLabel: t(P.AUDIT_STATUS_KEYS[r.status]), cat: r.cat, catLabel: t(P.AUDIT_CAT_KEYS[r.cat]), priority: P.reportPriority(r, blockRules), weight: r.weight, title: P.auditRuleTitle(r), detail: detailOf(r), why: adv.why, fix: adv.fix, docs };
       })
       .sort((x, y) => order[x.priority] - order[y.priority] || (x.status === y.status ? 0 : x.status === 'fail' ? -1 : 1) || y.weight - x.weight);
   }
@@ -184,7 +202,8 @@
     } catch {
       /* zostaje pusty */
     }
-    const items = audit ? recommendationItems(audit) : [];
+    const blockers = indexBlockers(a);
+    const items = audit ? recommendationItems(audit, blockers.rules) : [];
     const L = labels(template, host);
     const data = {
       template,
@@ -198,11 +217,13 @@
       // („Brak danych — otwórz zakładkę…” to instrukcja dla operatora), tylko jednym
       // zdaniem z kategoriami; obok wyniku — pokrycie.
       coverage: audit ? t('auditCoverage', audit.coverage.checked, audit.coverage.total) : '',
-      rules: audit ? audit.results.filter((r) => r.status === 'fail' || r.status === 'warn').map((r) => ({ status: r.status, statusLabel: t(P.AUDIT_STATUS_KEYS[r.status]), cat: r.cat, catLabel: t(P.AUDIT_CAT_KEYS[r.cat]), title: P.auditRuleTitle(r), detail: P.auditRuleDetail(r) })) : [],
+      rules: audit ? audit.results.filter((r) => r.status === 'fail' || r.status === 'warn').map((r) => ({ status: r.status, statusLabel: t(P.AUDIT_STATUS_KEYS[r.status]), cat: r.cat, catLabel: t(P.AUDIT_CAT_KEYS[r.cat]), title: P.auditRuleTitle(r), detail: detailOf(r) })) : [],
       // v1.5.0 (F-04): zalecenia pogrupowane wg priorytetu, z „dlaczego” i „co zrobić”.
       recommendations: groupRecommendations(template === 'client' ? items.slice(0, CLIENT_MAX) : items),
       recommendationsMore: template === 'client' && items.length > CLIENT_MAX ? t('rpcMore', items.length - CLIENT_MAX) : '',
       notCheckedItems: audit ? notCheckedItems(audit) : [],
+      // v1.6.1 (WU-01): ramka pod nagłówkiem, gdy Googlebot nie zaindeksuje strony — oba szablony.
+      indexBlock: blockers.reasons.length ? t('rpIndexBlock', blockers.reasons.map((r) => t(r.msgKey, ...r.params).replace(/[.\s]+$/, '')).join('; ')) : '',
     };
     if (template === 'client') {
       for (const g of data.recommendations) for (const it of g.items) delete it.docs; // dokumentacja — tylko dla developera
@@ -214,7 +235,9 @@
     }
     data.notChecked = audit ? notChecked(audit) : '';
     if (IonSEO.RuleDocs && items.some((i) => i.docs && i.docs.length)) data.docsNote = t(IonSEO.RuleDocs.isStale() ? 'rpDocsNoteStale' : 'rpDocsNote', IonSEO.RuleDocs.REVIEWED);
-    data.summary = P.EXPORT_TABLES.summary.rows(a).map((r) => ({ field: r.field, value: r.value === null || r.value === undefined ? '' : String(r.value) }));
+    // v1.6.3 (WU-14): w raporcie „nie sprawdzono” zamiast odsyłacza do zakładki (instrukcja dla operatora, nie dla czytelnika raportu).
+    const NOT_RUN = t('sumSsrNone');
+    data.summary = P.EXPORT_TABLES.summary.rows(a).map((r) => ({ field: r.field, value: r.value === null || r.value === undefined ? '' : String(r.value) === NOT_RUN ? t('rpNotCheckedShort') : String(r.value) }));
     data.findings = P.allFindings(a).map((f) => ({ severity: f.severity, severityLabel: t(SEV_KEYS[f.severity]), module: f.module, message: t(f.msgKey, ...f.params) }));
     data.sections = sections(a);
     return data;

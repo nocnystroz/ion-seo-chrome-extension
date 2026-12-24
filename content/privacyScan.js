@@ -273,6 +273,7 @@
   // „Korzystając ze strony, zgadzasz się…” (zgoda dorozumiana), PL/EN/DE.
   const IMPLIED_RE = /(korzystaj[aą]c|kontynuuj[aą]c|pozostaj[aą]c|przegl[aą]daj[aą]c|dalsze korzystanie)[^.]{0,120}(zgadzasz|akceptujesz|wyra[żz]asz zgod|zgod[ęe] na|oznacza zgod)|by (continuing|using|browsing)[^.]{0,80}(you (agree|accept|consent)|consent)|continued use of (this|our|the) (site|website)|(durch die weitere nutzung|wenn sie (die|diese) (seite|website) weiter)/i;
   const NECESSARY_RE = /niezb[eę]dn|konieczn|wymagan|necessary|essential|strictly|notwendig|erforderlich|techniczn|technical/i;
+  const LEARN_RE = /więcej|learn more|mehr|szczeg|details|informacj|info\b|regulamin|terms/i;
   const POLICY_RE = /polityk|prywatno|privacy|cookie policy|datenschutz|ciastecz|cookies?/i;
   const REOPEN_SEL = '#CookiebotWidget, .cky-btn-revisit-wrapper, .cky-btn-revisit, #usercentrics-button, #ot-sdk-btn-floating, .ot-floating-button, #ot-sdk-btn, .ot-sdk-show-settings, #cmplz-manage-consent, .cmplz-manage-consent, .iubenda-tp-btn, #BorlabsCookieWidget, .cmpboxrecall, [data-cc="show-preferencesModal"], a[href*="Cookiebot.renew"], [onclick*="Cookiebot.renew"], [data-consent-reopen]';
   const REOPEN_TEXT = /ustawieni\w*\s+(plik[oó]w\s+)?(cookies?|ciasteczek|prywatno\w*)|zmie[nń]\w*\s+(ustawieni\w*\s+)?(zg[oó]d\w*|cookies?|ciasteczek)|zarz[aą]dzaj\w*\s+(zgod\w*|cookies?|ciasteczk\w*|plikami)|preferencj\w*\s+(cookies?|plik[oó]w|prywatno\w*)|cookie (settings|preferences)|manage (cookies|consent|preferences)|privacy (settings|preferences)|change (cookie |consent )?(settings|preferences)|cookie-?einstellungen|einwilligung (ändern|widerrufen)/i;
@@ -334,6 +335,7 @@
     const scopes = [root];
     if (root.shadowRoot) scopes.push(root.shadowRoot);
     const buttons = [];
+    const unclassified = [];
     const toggles = [];
     let close = false;
     let policyLink = false;
@@ -357,6 +359,9 @@
         else if (C.BTN.accept.test(t)) kind = 'accept';
         else if (C.BTN.settings.test(t)) kind = 'settings';
         if (kind && buttons.length < 12) buttons.push(measureButton(b, kind));
+        // WL-03: przycisk, którego etykiety nie rozpoznano (ani akceptacja, ani odmowa, ustawienia, zamknięcie, polityka) —
+        // ocena „brak odrzucenia” schodzi wtedy do wskazówki „sprawdź ręcznie”.
+        else if (!kind && t && t.length <= 60 && !POLICY_RE.test(t) && !LEARN_RE.test(t) && unclassified.length < 6) unclassified.push(t);
       }
       try {
         for (const x of [...scope.querySelectorAll('input[type="checkbox"], [role="switch"], [role="checkbox"]')].slice(0, 30)) {
@@ -426,6 +431,7 @@
       shadow: !!hit.shadow,
       id: IonSEO.PageScan ? IonSEO.PageScan.ref(root) : null,
       buttons,
+      unclassified,
       toggles,
       close,
       policyLink,
@@ -456,12 +462,17 @@
 
   // Nazwy kluczy Web Storage (bez wartości) — F-GDPR-02 „wpisy storage przed zgodą”.
   function storageNames() {
-    const out = { local: null, session: null, names: [] };
+    const out = { local: null, session: null, names: [], decisionKeys: [] };
     for (const [k, getter] of [['local', () => window.localStorage], ['session', () => window.sessionStorage]]) {
       try {
         const s = getter();
         out[k] = s.length;
-        for (let i = 0; i < s.length && out.names.length < 100; i++) out.names.push(str(s.key(i), 80));
+        for (let i = 0; i < s.length; i++) {
+          const name = str(s.key(i), 80);
+          if (out.names.length < 100) out.names.push(name);
+          // WL-04: nazwy kluczy decyzji CMP (np. uc_user_interaction) niezależnie od limitu listy; wartości nigdy.
+          if (IonSEO.Cmp && IonSEO.Cmp.DECISION_STORAGE.test(name) && out.decisionKeys.length < 10 && !out.decisionKeys.includes(name)) out.decisionKeys.push(name);
+        }
       } catch {
         /* brak dostępu (np. zablokowane) */
       }

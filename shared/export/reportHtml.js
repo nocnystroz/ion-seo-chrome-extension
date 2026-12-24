@@ -40,6 +40,7 @@
     .ion-report ul { margin: 4px 0; padding-left: 18px; }
     .ion-report li { break-inside: avoid; overflow-wrap:anywhere; }
     .ion-report .note { color:#55605d; font-size: 11.5px; }
+    .ion-report .index-block { margin: 10px 0; padding: 7px 11px; border: 2px solid #c0392b; background: #fdecea; color: #7a1f14; font-weight: 600; border-radius: 6px; break-inside: avoid; }
     .ion-report .notice { margin: 10px 0; padding: 7px 11px; border: 1px solid #b9770e; background: #fff8e6; border-radius: 6px; break-inside: avoid; }
     .ion-report .hdr { display:flex; align-items:center; gap:12px; margin: 0 0 8px; break-inside: avoid; }
     .ion-report .hdr img { max-height: 48px; max-width: 180px; width: auto; height: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -211,6 +212,7 @@
     root.appendChild(el(doc, 'p', 'meta', `${L.generated}: ${data.meta.generatedLocal} · Ion SEO v${data.meta.version}`));
     renderHeader(doc, root, data);
     // v1.3.0: zastrzeżenie (raport RODO — „nie porada prawna”) pod nagłówkiem.
+    if (data.indexBlock) root.appendChild(el(doc, 'p', 'index-block', data.indexBlock)); // v1.6.1 (WU-01)
     if (data.notice) root.appendChild(el(doc, 'p', 'notice', data.notice));
     if (data.score !== undefined) {
       const sc = el(doc, 'div', 'score');
@@ -293,6 +295,7 @@
     if (h && h.contractor) lines.push(`${L.preparedBy}: ${esc(h.contractor)}  `);
     if (h && h.client) lines.push(`${L.preparedFor}: ${esc(h.client)}  `);
     if (h && (h.contractor || h.client)) lines.push('');
+    if (data.indexBlock) lines.push(`> **${esc(data.indexBlock)}**`, '');
     if (data.notice) lines.push(`> ${esc(data.notice)}`, '');
     if (h && h.comment) lines.push(`**${L.comment}:** ${esc(h.comment).replace(/\n/g, '  \n')}`, '');
     if (data.score !== undefined) lines.push(`**${L.score}: ${data.score === null ? '—' : `${data.score}/100`}** (${L.profile}: ${data.profileLabel}${data.coverage ? ` · ${data.coverage}` : ''})`, '');

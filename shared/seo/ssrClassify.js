@@ -150,7 +150,7 @@
     return null;
   }
 
-  function classifyHeadings(raw, rendered, ctx, out) {
+  function* classifyHeadings(raw, rendered, ctx, out) {
     const S = M();
     const main = raw.headings.filter((h) => h.pool === 'main');
     const k = (h) => `${h.level}|${lower(h.text)}`;
@@ -158,12 +158,14 @@
     const usedRaw = new Set(pairs.map((p) => p[0]));
     const usedR = new Set(pairs.map((p) => p[1]));
     for (const [, j] of pairs) {
+      if (ctx.tick()) yield;
       const h = rendered.headings[j];
       out.push(item('heading', 'ssr', 'high', { id: h.id, key: `H${h.level}`, value: h.text, words: wordsOf(h.text) }));
     }
     // Luki między kotwicami LCS: ten sam poziom + podobny tekst (albo zaślepka) = zmieniony.
     const anchors = [[-1, -1], ...pairs, [main.length, rendered.headings.length]];
     for (let g = 0; g + 1 < anchors.length; g++) {
+      if (ctx.tick()) yield;
       const rawGap = [];
       for (let i = anchors[g][0] + 1; i < anchors[g + 1][0]; i++) rawGap.push(i);
       for (let j = anchors[g][1] + 1; j < anchors[g + 1][1]; j++) {
@@ -206,10 +208,11 @@
   }
 
   // ---------- bloki tekstu ----------
-  function classifyBlocks(raw, rendered, ctx, out) {
+  function* classifyBlocks(raw, rendered, ctx, out) {
     const S = M();
     const used = new Set();
     for (const b of rendered.blocks) {
+      if (ctx.tick()) yield;
       const fields = { id: b.id, key: b.tag, value: b.text, words: wordsOf(b.text), hidden: b.hidden || null };
       const pm = S.probe(ctx.main, b.text);
       if (pm.exact) {
@@ -268,7 +271,7 @@
     return ctx.dataSet.has(url) || (!!p && p !== '/' && ctx.dataSet.has(p));
   }
 
-  function classifyLinks(raw, rendered, ctx, out) {
+  function* classifyLinks(raw, rendered, ctx, out) {
     const main = raw.links.filter((l) => l.pool === 'main');
     const free = new Set(main.map((_, i) => i));
     const k = (l) => `${l.href}|${lower(l.anchor)}`;
@@ -287,6 +290,7 @@
     const relChanged = (a, b) => a.rel.join(' ') !== b.rel.join(' ');
     const rest = [];
     for (const l of rendered.links) {
+      if (ctx.tick()) yield;
       const fields = { id: l.id, key: l.href || '', value: l.anchor, href: l.href, internal: l.internal, rel: l.rel.join(' ') };
       const list = (byKey.get(k(l)) || []).filter((i) => free.has(i));
       if (list.length) {
@@ -298,11 +302,13 @@
     }
     const rest2 = [];
     for (const [l, fields] of rest) {
+      if (ctx.tick()) yield;
       const r = take((x) => x.href === l.href);
       if (r) out.push(item('link', 'ssr-modified', 'medium', Object.assign(fields, { raw: r.anchor, changed: ['anchor'].concat(relChanged(r, l) ? ['rel'] : []) })));
       else rest2.push([l, fields]);
     }
     for (const [l, fields] of rest2) {
+      if (ctx.tick()) yield;
       const a = lower(l.anchor);
       const same = a ? [...free].filter((i) => lower(main[i].anchor) === a) : [];
       if (same.length === 1) {
@@ -327,7 +333,7 @@
   }
 
   // ---------- obrazy ----------
-  function classifyImages(raw, rendered, ctx, out) {
+  function* classifyImages(raw, rendered, ctx, out) {
     const main = raw.images.filter((i) => i.pool === 'main');
     const free = new Set(main.map((_, i) => i));
     const byAlias = new Map();
@@ -339,6 +345,7 @@
     });
     const rest = [];
     for (const img of rendered.images) {
+      if (ctx.tick()) yield;
       const fields = { id: img.id, key: img.primary || '', value: img.primary || '', alt: img.alt };
       let hit = null;
       for (const a of img.aliases) {
@@ -353,6 +360,7 @@
       } else rest.push([img, fields]);
     }
     for (const [img, fields] of rest) {
+      if (ctx.tick()) yield;
       const alt = lower(img.alt || '');
       const same = alt ? [...free].filter((i) => lower(main[i].alt || '') === alt) : [];
       if (same.length === 1) {
@@ -447,7 +455,14 @@
     };
   }
 
-  function classify(raw, rendered) {
+  const TRUNC_KIND = { headings: 'heading', links: 'link', images: 'image' };
+
+  /*
+   * v1.6.3 (WU-08): klasyfikacja jako generator — w trybie asynchronicznym (classifyAsync) oddaje sterowanie co `every`
+   * elementów pętli, więc przy 5000 linków / 2000 obrazach panel nie zamarza na jednym długim zadaniu (Anuluj i licznik
+   * żyją). `classify` (synchroniczny, bez oddawania) daje ten sam wynik.
+   */
+  function* classifyGen(raw, rendered, every) {
     // Klasyfikacja nie może zmieniać wejścia (flagi „used” na kopiach).
     const rawCopy = Object.assign({}, raw, {
       headings: raw.headings.map((x) => Object.assign({}, x)),
@@ -456,19 +471,45 @@
       jsonld: raw.jsonld.map((x) => Object.assign({}, x)),
     });
     const ctx = context(rawCopy);
+    let ticks = 0;
+    ctx.tick = () => every > 0 && ++ticks % every === 0;
     const items = [];
     classifySingles(rawCopy, rendered, ctx, items);
     classifyHreflang(rawCopy, rendered, items);
-    classifyHeadings(rawCopy, rendered, ctx, items);
-    classifyLinks(rawCopy, rendered, ctx, items);
-    classifyImages(rawCopy, rendered, ctx, items);
+    yield* classifyHeadings(rawCopy, rendered, ctx, items);
+    yield* classifyLinks(rawCopy, rendered, ctx, items);
+    yield* classifyImages(rawCopy, rendered, ctx, items);
     classifyJsonld(rawCopy, rendered, ctx, items);
-    classifyBlocks(rawCopy, rendered, ctx, items);
+    yield* classifyBlocks(rawCopy, rendered, ctx, items);
+    // v1.6.2 (WL-15): skan przycięty limitem (nagłówki / obrazy / linki) — nadwyżka z surowego HTML nie ma odpowiednika w DOM-ie,
+    // więc „usunięte przez JS” byłoby fałszem. Pomijamy tylko powód „removed” (noscript / streamed zostają).
+    const cut = new Set(Object.entries((rendered && rendered.truncated) || {}).filter(([, v]) => v).map(([k]) => TRUNC_KIND[k]).filter(Boolean));
+    if (cut.size) items.splice(0, items.length, ...items.filter((it) => !(it.origin === 'ssr-removed' && it.reason === 'removed' && cut.has(it.kind))));
     items.forEach((it, i) => {
       it.n = i;
       it.baseConfidence = it.confidence;
     });
     return { items, summary: summarize(items) };
+  }
+
+  function classify(raw, rendered) {
+    const g = classifyGen(raw, rendered, 0);
+    let r = g.next();
+    while (!r.done) r = g.next();
+    return r.value;
+  }
+
+  // opts.every — co ile elementów oddać sterowanie (domyślnie 500); opts.yieldFn — oddanie (domyślnie setTimeout 0).
+  async function classifyAsync(raw, rendered, opts = {}) {
+    const every = opts.every > 0 ? opts.every : 500;
+    const yieldFn = opts.yieldFn || (() => new Promise((resolve) => setTimeout(resolve, 0)));
+    const g = classifyGen(raw, rendered, every);
+    let r = g.next();
+    while (!r.done) {
+      await yieldFn();
+      r = g.next();
+    }
+    return r.value;
   }
 
   function summarize(items, filter) {
@@ -525,6 +566,8 @@
     const type = String(h['content-type'] || '').toLowerCase();
     if (type && !/html|xml/.test(type)) add('not-html', 'error', 'ssrWarnNotHtml', [type.split(';')[0]]);
     if (info.truncated) add('truncated', 'error', 'ssrWarnTruncated', [Math.round((info.bytes || 0) / 1024)]);
+    const cutKinds = Object.entries((rendered && rendered.truncated) || {}).filter(([k, v]) => v && TRUNC_KIND[k]).map(([k]) => k);
+    if (cutKinds.length) add('list-truncated', 'warning', 'ssrWarnListTruncated', [cutKinds.join(', ')]);
     if (info.redirected) add('redirected', 'warning', 'ssrWarnRedirected', [info.finalUrl || '']);
     if (variant !== 'bot' && info.swControlled) add('sw', 'warning', 'ssrWarnSw');
     if (nav && nav.name && info.locationHref && nav.name.replace(/#.*$/, '') !== info.locationHref.replace(/#.*$/, '')) add('history', 'warning', 'ssrWarnHistory', [nav.name]);
@@ -640,5 +683,5 @@
     return (warnings || []).find((w) => w.severity === 'error' && UNRELIABLE_IDS.includes(w.id)) || null;
   }
 
-  IonSEO.SsrClassify = { ORIGINS, KINDS, UNRELIABLE_IDS, classify, summarize, divergence, applyCap, compare, botReport, forElement, unreliable };
+  IonSEO.SsrClassify = { ORIGINS, KINDS, UNRELIABLE_IDS, classify, classifyAsync, summarize, divergence, applyCap, compare, botReport, forElement, unreliable };
 })(typeof window !== 'undefined' ? window : self);

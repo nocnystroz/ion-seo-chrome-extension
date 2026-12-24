@@ -332,8 +332,8 @@
     const last = result.hops[result.hops.length - 1];
     const parts = result.hops.map((h) => (h.hidden ? '?' : h.error ? 'ERR' : h.clientKind ? `${h.status || ''}→JS/meta` : String(h.status || '?')));
     const xr = String((last.headers && last.headers['x-robots-tag']) || '');
-    if (result.loop) return { text: 'LOOP', color: '#b3261e', parts };
-    if (last.error || last.status >= 400) return { text: last.error ? 'ERR' : String(last.status), color: '#b3261e', parts };
+    if (result.loop) return { text: 'LOOP', color: '#b3261e', parts, critical: true };
+    if (last.error || last.status >= 400) return { text: last.error ? 'ERR' : String(last.status), color: '#b3261e', parts, critical: true };
     if (/(^|[\s,:])(noindex|none)\b/i.test(xr)) return { text: 'NI', color: '#b26a00', parts };
     if (result.redirects > 0) return { text: `R${Math.min(result.redirects, 99)}`, color: '#1a5fb4', parts };
     return { text: '', color: null, parts };

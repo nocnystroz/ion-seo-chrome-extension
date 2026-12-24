@@ -81,7 +81,7 @@
       robots: a.meta.robots.map((r) => `${r.name}: ${r.content}`).join(' · '),
       canonical: a.meta.canonical.href ? redact(a.meta.canonical.href) : '',
       indexable: google ? google.verdict : null,
-      httpStatus: http && http.doc && http.doc.ok ? http.doc.status : null,
+      httpStatus: http && http.doc && http.doc.ok ? http.doc.status : a.scan && a.scan.nav && a.scan.nav.responseStatus ? a.scan.nav.responseStatus : null, // v1.6.2 (WL-06): status nawigacji, gdy nie było ponownego pobrania
       xRobots: http && http.headers ? http.headers.xRobots.map((g) => (g.ua ? `${g.ua}: ` : '') + g.directives.join(', ')).join(' · ') : null,
       lang: a.meta.lang || '',
       h1: a.headings.headings.filter((h) => h.level === 1).map((h) => h.text),
@@ -119,8 +119,8 @@
     const all = await list();
     all.push(snapshot);
     const { kept, removed } = prune(all, maxCount || 50);
-    await IonSEO.Storage.set(KEY, kept);
-    return { snapshot, removed, total: kept.length, bytes: byteSize(kept) };
+    const saved = await IonSEO.Storage.set(KEY, kept); // WK-03: false = nie zapisano (limit pamięci)
+    return { snapshot, removed, total: kept.length, bytes: byteSize(kept), saved: saved !== false };
   }
 
   async function forUrl(url) {

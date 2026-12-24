@@ -21,9 +21,15 @@
 
   // „noindex, nofollow, max-snippet:50” → ['noindex','nofollow','max-snippet:50']
   function parseRobots(content) {
+    // v1.6.2 (WK-07): dyrektywa przycięta do 200 znaków, „a : b” → „a:b” przez indexOf (bez wyrażenia na białych znakach).
     return String(content || '')
+      .slice(0, 20000)
       .split(',')
-      .map((d) => d.trim().toLowerCase().replace(/\s*:\s*/, ':'))
+      .map((d) => {
+        const x = d.slice(0, 200).trim().toLowerCase();
+        const i = x.indexOf(':');
+        return i < 0 ? x : `${x.slice(0, i).trim()}:${x.slice(i + 1).trim()}`;
+      })
       .filter(Boolean);
   }
 
@@ -88,13 +94,20 @@
     else {
       const c = canonicals[0];
       canonicalStatus = sameUrl(c.abs, scan.url) ? 'self' : 'other';
+      // WL-07: adres z parametrami śledzącymi (utm_*, gclid, srsltid…) + canonical bez nich = poprawnie, nie „inny adres”.
+      const trackingOnly = canonicalStatus === 'other' && !!IonSEO.Links && IonSEO.Links.sameIgnoringTracking(c.abs, scan.url);
+      if (trackingOnly) canonicalStatus = 'self';
       if (canonicals.length > 1) {
         canonicalStatus = 'multiple';
         findings.push(finding('canonical-multiple', 'error', 'findCanonicalMultiple', [canonicals.length]));
       }
-      if (!/^https?:\/\//i.test(String(c.href || '').trim())) findings.push(finding('canonical-relative', 'warning', 'findCanonicalRelative', [c.href]));
+      // v1.6.2 (WL-20): schemat inny niż http(s) (javascript:, data:, ftp:…) to nie „adres względny”.
+      const hrefTrim = String(c.href || '').trim();
+      if (/^[a-z][a-z0-9+.-]*:/i.test(hrefTrim) && !/^https?:/i.test(hrefTrim)) findings.push(finding('canonical-scheme', 'error', 'findCanonicalScheme', [hrefTrim.slice(0, 60)]));
+      else if (!/^https?:\/\//i.test(hrefTrim)) findings.push(finding('canonical-relative', 'warning', 'findCanonicalRelative', [c.href]));
       if (canonicals.some((x) => x.inBody)) findings.push(finding('canonical-in-body', 'error', 'findCanonicalInBody'));
       if (canonicalStatus === 'other') findings.push(finding('canonical-other', 'warning', 'findCanonicalOther', [c.abs]));
+      if (trackingOnly && canonicals.length === 1) findings.push(finding('canonical-tracking', 'info', 'findCanonicalTracking', [c.abs]));
     }
 
     // ---- lang, hreflang, viewport, charset ----

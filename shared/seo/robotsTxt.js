@@ -98,15 +98,17 @@
         if (value) sitemaps.push({ url: value, line });
         return;
       }
-      agentRun = false;
       if (!current) {
+        agentRun = false;
         warnings.push({ code: 'rule-outside-group', line, text: raw.slice(0, 200) });
         return;
       }
+      // v1.6.2 (WL-14): Google ignoruje Crawl-delay — nie rozdziela on grupy User-agent (agentRun zostaje); wartość zapisujemy.
       if (key === 'crawl-delay') {
         current.crawlDelay = value;
         return;
       }
+      agentRun = false;
       if (value && !value.startsWith('/') && !value.startsWith('*')) warnings.push({ code: 'rule-no-slash', line, text: raw.slice(0, 200) });
       current.rules.push({ type: key, path: value, line });
     });
@@ -212,11 +214,14 @@
   /*
    * Stan po pobraniu (wynik HttpRead.fetchResource albo null):
    * 'ok' (2xx) | 'unavailable' (4xx → wolno wszystko) |
-   * 'unreachable' (5xx, 429, błąd sieci → zakaz wszystkiego) | 'not-fetched'.
+   * 'unreachable' (odpowiedź 5xx / 429 → zakaz wszystkiego) |
+   * 'unknown' (v1.6.1, WL-01: pobranie nie powiodło się po stronie przeglądarki — błąd sieci, CORS po
+   * przekierowaniu robots.txt na inny origin, limit czasu, anulowanie; Googlebot za przekierowaniem
+   * podąża, więc to NIE jest „zakaz wszystkiego”; werdykt częściowy) | 'not-fetched'.
    */
   function fromFetch(res) {
     if (!res) return { state: 'not-fetched', parsed: null };
-    if (!res.ok) return { state: 'unreachable', parsed: null, error: res.error || 'network', url: res.url };
+    if (!res.ok) return { state: 'unknown', parsed: null, error: res.error || 'network', url: res.url };
     const base = { status: res.status, url: res.url, finalUrl: res.finalUrl, redirected: res.redirected, truncated: !!res.truncated, contentType: (res.headers && res.headers['content-type']) || '' };
     if (res.status >= 200 && res.status < 300) return Object.assign(base, { state: 'ok', parsed: parse(res.text), text: res.text });
     if (res.status === 429 || res.status >= 500) return Object.assign(base, { state: 'unreachable', parsed: null });
@@ -228,6 +233,7 @@
   function evaluate(robots, url, tokens) {
     if (!robots || robots.state === 'not-fetched') return { allowed: null, reason: 'not-fetched', group: null, rule: null };
     if (robots.state === 'unavailable') return { allowed: true, reason: 'unavailable', group: null, rule: null };
+    if (robots.state === 'unknown') return { allowed: null, reason: 'unknown', group: null, rule: null };
     if (robots.state === 'unreachable') return { allowed: false, reason: 'unreachable', group: null, rule: null };
     return test(robots.parsed, url, tokens);
   }

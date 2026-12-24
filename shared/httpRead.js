@@ -13,6 +13,9 @@
   const IonSEO = (global.IonSEO = global.IonSEO || {});
 
   const DEFAULT_MAX = 5 * 1024 * 1024;
+  // v1.6.1 (WK-02, D-210): limity czasu w jednym miejscu. 20 s: dokument, robots.txt, llms.txt, sitemapa, strony;
+  // 10 s: statusy linków (HEAD i GET). Dłużej niż typowy TTFB wolnej strony, krócej niż cierpliwość użytkownika.
+  const TIMEOUT_MS = { default: 20000, status: 10000 };
 
   function headersToObject(headers) {
     const out = {};
@@ -114,17 +117,47 @@
    *   | { ok:false, url, error:'network', message, ms }
    * GET (domyślnie) albo HEAD (v0.4.0: statusy linków F-LNK-02 — bez ciała),
    * cache:'no-store', redirect:'follow' (pośrednich hopów fetch nie pokazuje
-   * — 01 §6.11).
+   * — 01 §6.11). v1.6.1: opts.timeoutMs (domyślnie TIMEOUT_MS.default) i opts.signal;
+   * błąd = { ok:false, error:'timeout' | 'aborted' | 'network' }.
    */
   async function fetchResource(fetchImpl, url, opts = {}) {
     const started = Date.now();
     const method = opts.method === 'HEAD' ? 'HEAD' : 'GET';
+    const timeoutMs = opts.timeoutMs > 0 ? opts.timeoutMs : TIMEOUT_MS.default;
+    // Jeden sygnał na całe żądanie (nagłówki + odczyt ciała): limit czasu albo anulowanie z zewnątrz.
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    let reason = null;
+    let wake;
+    const aborted = new Promise((resolve) => {
+      wake = resolve;
+    });
+    const stop = (why) => {
+      if (reason) return;
+      reason = why;
+      if (ctl) ctl.abort();
+      wake();
+    };
+    const timer = setTimeout(() => stop('timeout'), timeoutMs);
+    const onExternal = () => stop('aborted');
+    if (opts.signal) {
+      if (opts.signal.aborted) onExternal();
+      else opts.signal.addEventListener('abort', onExternal, { once: true });
+    }
+    // fetchImpl, który nie zna `signal`, też nie może zawiesić wywołującego — wyścig z sygnałem.
+    const guard = (p) => Promise.race([p, aborted.then(() => { throw new Error(reason); })]);
+    const fail = (err) => ({ ok: false, url, error: reason || 'network', message: reason === 'timeout' ? `timeout ${Math.round(timeoutMs / 1000)} s` : reason === 'aborted' ? 'aborted' : String((err && err.message) || err).slice(0, 200), ms: Date.now() - started });
+    const cleanup = () => {
+      clearTimeout(timer);
+      if (opts.signal) opts.signal.removeEventListener('abort', onExternal);
+    };
     const init = { method, credentials: opts.credentials || 'omit', cache: 'no-store', redirect: 'follow' };
+    if (ctl) init.signal = ctl.signal;
     let res;
     try {
-      res = await fetchImpl(url, init);
+      res = await guard(fetchImpl(url, init));
     } catch (err) {
-      return { ok: false, url, error: 'network', message: String((err && err.message) || err).slice(0, 200), ms: Date.now() - started };
+      cleanup();
+      return fail(err);
     }
     const headers = headersToObject(res.headers);
     const maxBytes = opts.maxBytes || DEFAULT_MAX;
@@ -132,11 +165,16 @@
     let body = { bytes: new Uint8Array(0), truncated: false };
     if (method === 'GET') {
       try {
-        body = await readBytes(res, maxBytes);
-      } catch {
+        body = await guard(readBytes(res, maxBytes));
+      } catch (err) {
+        if (reason) {
+          cleanup();
+          return fail(err);
+        }
         warnings.push('body-read-failed');
       }
     }
+    cleanup();
     let bytes = body.bytes;
     let gz = false;
     if (opts.gunzip && isGzip(bytes)) {
@@ -169,5 +207,19 @@
     };
   }
 
-  IonSEO.HttpRead = { DEFAULT_MAX, fetchResource, headersToObject, readBytes, isGzip, charsetOf, decode };
+  /*
+   * v1.6.1 (WL-02): jedno miejsce na regułę „status nawigacji dotyczy bieżącego adresu”. Po zmianie adresu przez
+   * history API (SPA) PerformanceNavigationTiming opisuje PIERWSZY dokument, więc jego status nie może rozstrzygać
+   * o bieżącej trasie — wtedy responseStatus = null i spaRoute = true (decyduje ponowne pobranie albo „nieznany”).
+   * Używają: content/pageScan.js (navInfo) i content/rawFetch.js (navigationInfo).
+   */
+  function navigationStatus(nav, href) {
+    if (!nav) return { responseStatus: null, spaRoute: false };
+    const strip = (u) => String(u || '').split('#')[0];
+    const spaRoute = !!nav.name && strip(nav.name) !== strip(href);
+    const st = typeof nav.responseStatus === 'number' && nav.responseStatus > 0 ? nav.responseStatus : null;
+    return { responseStatus: spaRoute ? null : st, spaRoute };
+  }
+
+  IonSEO.HttpRead = { DEFAULT_MAX, navigationStatus, TIMEOUT_MS, fetchResource, headersToObject, readBytes, isGzip, charsetOf, decode };
 })(typeof window !== 'undefined' ? window : self);

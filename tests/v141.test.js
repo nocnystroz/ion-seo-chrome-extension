@@ -170,7 +170,7 @@ module.exports = async function run() {
     P.switchView('schema');
     assertTrue(P.state.analysis.rich.counts.error > 0, 'strona ma błędy wyników rozszerzonych');
     const sf = doc.getElementById('schema-findings').textContent;
-    assertTrue(!sf.includes('Brak wykrytych problemów') && sf.includes('Wyniki rozszerzone'), 'U-23: Schema przy błędach — zdanie o zakresie karty zamiast „✅ Brak wykrytych problemów”', sf);
+    assertTrue(!sf.includes('Brak wykrytych problemów') && sf.includes('uwagi do pól'), 'U-23: Schema przy błędach — zdanie o zakresie karty zamiast „✅ Brak wykrytych problemów”', sf);
     P.switchView('indexing');
     const cf = doc.getElementById('idx-canonical-findings').textContent;
     assertTrue(!cf.includes('Brak wykrytych problemów') && cf.includes('Canonical wskazuje inny adres'), 'U-23: karta Canonical — „wskazuje inny adres” jako ostrzeżenie tej karty', cf);
@@ -227,7 +227,7 @@ module.exports = async function run() {
     assertEqual(new Set(B.BOTS.map((b) => b.id)).size, B.BOTS.length, 'id botów unikalne');
     assertTrue(!B.isStale(Date.parse('2027-08-01')) && B.isStale(Date.parse('2027-09-22')), 'ostrzeżenie „lista może być nieaktualna” po 9 miesiącach');
     const R = S.RichResults;
-    assertTrue(R.RULES_DATE === '2026-12' && R.RULES_REVIEWED === '2026-12-22' && R.RULES_VERSION >= 3, 'reguły wyników rozszerzonych: przegląd 2026-12-22, wersja ≥ 3 (v1.6.0: 4)');
+    assertTrue(R.RULES_DATE === '2026-12' && R.RULES_REVIEWED === '2026-12-24' && R.RULES_VERSION >= 3, 'reguły wyników rozszerzonych: przegląd 2026-12-24 (v1.6.2; od v1.4.1 co najmniej 2026-12-22), wersja ≥ 3 (v1.6.2: 5)');
     assertTrue(R.TYPES.FAQPage.deprecated === 'richDeprecatedFaq' && R.TYPES.FAQPage.date === '2026-05', 'FAQPage wycofany (Google: od 7 maja 2026)');
     assertTrue(!R.isStale(Date.parse('2027-01-15')) && R.isStale(Date.parse('2027-10-01')), 'reguły: ostrzeżenie po 9 miesiącach');
     assertTrue(!/FAQ/.test(S.STR.pl.richHint.split(';')[0]), 'opis walidacji nie wymienia FAQ jako wspieranego typu');

@@ -78,21 +78,11 @@
     ]);
   }
 
+  // Od v1.7.0 tylko propozycja „nojs” u jedynego właściciela plakietki (background/badge.js, D-252):
+  // sam „NOJS” ma najwyższy priorytet, a po cofnięciu plakietka wraca do tego, co wynika z kolejki.
   async function setBadge(tabId, on) {
-    if (!chrome.action || typeof tabId !== 'number') return;
-    try {
-      if (on) {
-        await chrome.action.setBadgeText({ tabId, text: BADGE.text });
-        await chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE.color });
-        await chrome.action.setTitle({ tabId, title: IonSEO.t('jsOffBadgeTitle') });
-      } else {
-        await chrome.action.setBadgeText({ tabId, text: '' });
-        await chrome.action.setTitle({ tabId, title: IonSEO.t('extActionTitle') });
-        if (IonSEO.Advanced) await IonSEO.Advanced.applyBadge(tabId);
-      }
-    } catch {
-      /* karta zamknięta */
-    }
+    if (typeof tabId !== 'number' || !IonSEO.Badge) return;
+    await IonSEO.Badge.offer(tabId, 'nojs', on ? { text: BADGE.text, color: BADGE.color, title: IonSEO.t('jsOffBadgeTitle') } : null);
   }
 
   async function set(tabId, on) {

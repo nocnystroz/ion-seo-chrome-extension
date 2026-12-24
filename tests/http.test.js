@@ -97,7 +97,7 @@ module.exports = async function run() {
   assertEqual(R.evaluate(R.fromFetch({ ok: true, status: 404, headers: {}, text: '' }), 'https://a.pl/x', G).allowed, true, '4xx → niedostępny → wolno wszystko');
   assertEqual(R.evaluate(R.fromFetch({ ok: true, status: 503, headers: {}, text: '' }), 'https://a.pl/x', G).allowed, false, '5xx → nieosiągalny → zakaz wszystkiego');
   assertEqual(R.fromFetch({ ok: true, status: 429, headers: {}, text: '' }).state, 'unreachable', '429 jak 5xx');
-  assertEqual(R.fromFetch({ ok: false, error: 'network' }).state, 'unreachable', 'błąd sieci → nieosiągalny');
+  assertEqual(R.fromFetch({ ok: false, error: 'network' }).state, 'unknown', 'błąd sieci → „nieznany” (v1.6.1, WL-01: brak danych ≠ „zablokowana”; 5xx / 429 nadal nieosiągalny)');
   assertEqual(R.evaluate(null, 'https://a.pl/', G).allowed, null, 'bez pobrania → brak wyniku');
 
   suite('bots.js');

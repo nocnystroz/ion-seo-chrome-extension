@@ -15,7 +15,13 @@
   let running = null;
 
   function setStatus(text) {
-    for (const el of [els.httpStatus, els.idxStatus]) if (el) el.textContent = text || '';
+    for (const el of [els.httpStatus, els.idxStatus, els.ovHttpStatus]) if (el) el.textContent = text || '';
+  }
+
+  // WK-02: pasek z licznikiem i „Anuluj” stoi przy statusie WIDOCZNEGO widoku (Przegląd / Indeksacja / HTTP).
+  function visibleStatusEl() {
+    const byView = { overview: els.ovHttpStatus, indexing: els.idxStatus, http: els.httpStatus };
+    return byView[state.view] || els.httpStatus;
   }
 
   // /llms.txt: plik tekstowy (Markdown). Strona HTML z kodem 200 to zwykle
@@ -57,11 +63,13 @@
     // pobierze dane HTTP — wtedy nie powtarzamy żądań.
     const fresh = !state.analysis;
     if (fresh) await P.analyze();
-    if ((auto || fresh) && state.scan && P.httpFor(state.scan)) return state.http;
+    // WU-02: nieudane pobranie dokumentu nie jest „danymi HTTP już są” — „Pełny audyt” ponawia ten krok.
+    const have = state.scan && P.httpFor(state.scan);
+    if ((auto || fresh) && have && have.doc && have.doc.ok) return state.http;
     if (running) return running;
     const tabId = state.tab.id;
     // v1.5.0 (U-22): żywy licznik i „Anuluj” po 3 s; w „Pełnym audycie” — wspólny pasek.
-    const op = opts.op || P.longOp(els.httpStatus, { name: 'http' });
+    const op = opts.op || P.longOp(visibleStatusEl(), { name: 'http' });
     const ownOp = !opts.op;
     const cancelled = () => {
       if (!op.cancelled) return false;
@@ -72,7 +80,7 @@
       state.httpRunning = true;
       setStatus(t('httpRunning'));
       if (!state.contentReady) state.contentReady = await P.injectContent(tabId, 0);
-      const doc = state.contentReady ? await P.sendToTab({ type: MSG.RAW_FETCH }, 0) : null;
+      const doc = state.contentReady ? await P.opSend(op, { type: MSG.RAW_FETCH }, 0) : null;
       if (cancelled() || !state.tab || state.tab.id !== tabId) return null;
       if (!doc || !doc.url) {
         setStatus(t('httpFailed'));
@@ -84,9 +92,11 @@
       const raw = doc.ok ? IonSEO.RawDoc.parse(doc.text, finalUrl) : null;
       P.storeRaw('user', doc); // ten sam surowy HTML posłuży SSR vs CSR (bez drugiego żądania)
       const headers = doc.ok ? IonSEO.HttpHeaders.analyze(doc.headers, finalUrl) : null;
-      const robotsRes = await P.sendToTab({ type: MSG.FETCH_SAME_ORIGIN, url: `${origin}/robots.txt`, kind: 'robots' }, 0);
-      if (cancelled()) return null;
-      const llmsRes = await P.sendToTab({ type: MSG.FETCH_SAME_ORIGIN, url: `${origin}/llms.txt`, kind: 'llms' }, 0);
+      // robots.txt i llms.txt równolegle: najgorszy przypadek = jeden limit czasu (20 s), nie dwa.
+      const [robotsRes, llmsRes] = await Promise.all([
+        P.opSend(op, { type: MSG.FETCH_SAME_ORIGIN, url: `${origin}/robots.txt`, kind: 'robots' }, 0),
+        P.opSend(op, { type: MSG.FETCH_SAME_ORIGIN, url: `${origin}/llms.txt`, kind: 'llms' }, 0),
+      ]);
       if (cancelled() || !state.tab || state.tab.id !== tabId) return null;
       const docInfo = Object.assign({}, doc);
       delete docInfo.text;
@@ -102,10 +112,19 @@
         canonicalTarget: null,
         at: Date.now(),
       };
-      if (state.scan) http.canonicalTarget = await checkCanonicalTarget(http, state.scan, auto);
+      if (state.scan && !state.nonHtml) http.canonicalTarget = await checkCanonicalTarget(http, state.scan, auto);
       state.http = http;
+      if (state.nonHtml) {
+        // WU-04: dokument inny niż HTML — tylko status i X-Robots-Tag, bez analizy on-page.
+        const xr = headers && headers.xRobots && headers.xRobots.length ? headers.xRobots.map((g) => (g.ua ? `${g.ua}: ` : '') + g.directives.join(', ')).join(' · ') : '—';
+        setStatus(doc.ok ? t('httpNonHtmlDone', doc.status, xr) : t('httpFailedNetwork', doc.message || doc.error || ''));
+        return http;
+      }
       P.rebuildAnalysis();
-      setStatus(doc.ok ? t('httpDone', doc.status, doc.ms) : t('httpFailedNetwork', doc.message || doc.error || ''));
+      const secs = Math.round(IonSEO.HttpRead.TIMEOUT_MS.default / 1000);
+      const robotsNote = http.robots.state === 'unknown' ? ' ' + (http.robots.error === 'timeout' ? t('httpRobotsTimeout', secs) : t('httpRobotsUnknown')) : '';
+      const failText = doc.error === 'timeout' ? t('httpTimeout', secs) : /failed to fetch|networkerror|load failed|network request failed/i.test(String(doc.message || '')) || doc.error === 'network' ? t('httpNetworkDown') : doc.message || doc.error || '';
+      setStatus((doc.ok ? t('httpDone', doc.status, doc.ms) : t('httpFailedNetwork', failText)) + robotsNote);
       return http;
     })();
     try {

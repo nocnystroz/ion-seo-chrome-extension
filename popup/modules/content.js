@@ -153,9 +153,15 @@
       ui.minCount = Number(min.value);
       render();
     });
+    // v1.6.3 (WU-08): filtr przelicza listę po 150 ms ciszy (każdy znak to nie pełne przebudowanie tabeli).
+    let filterTimer = null;
     filter.addEventListener('input', () => {
-      ui.filter = filter.value;
-      render();
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => {
+        filterTimer = null;
+        ui.filter = filter.value;
+        render();
+      }, 150);
     });
 
     return {

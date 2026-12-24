@@ -89,8 +89,9 @@
     const pageUrl = scan.url || '';
     const pageHost = hostOf(pageUrl);
     const entries = (scan.resources || []).filter((e) => e && typeof e.name === 'string' && /^https?:/i.test(e.name));
-    const byType = new Map(TYPES.map((t) => [t, { type: t, count: 0, transfer: 0, encoded: 0, decoded: 0, unknown: 0, cached: 0 }]));
-    const totals = { requests: 0, transfer: 0, encoded: 0, decoded: 0, unknown: 0, cached: 0, domains: 0, thirdDomains: 0 };
+    const byType = new Map(TYPES.map((t) => [t, { type: t, count: 0, transfer: 0, weight: 0, encoded: 0, decoded: 0, unknown: 0, cached: 0 }]));
+    // v1.6.2 (WL-13): weight = waga do budżetów — transfer z sieci + rozmiar zakodowany zasobów z cache (ta sama strona = ta sama waga na zimno i na ciepło).
+    const totals = { requests: 0, transfer: 0, weight: 0, encoded: 0, decoded: 0, unknown: 0, cached: 0, domains: 0, thirdDomains: 0 };
     const party = { first: { count: 0, transfer: 0 }, third: { count: 0, transfer: 0, unknown: 0 } };
     const domains = new Map();
     const elementsByUrl = new Map();
@@ -105,9 +106,12 @@
       const transfer = kind === 'network' ? num(e.transferSize) : 0;
       const encoded = kind !== 'unknown' ? num(e.encodedBodySize) : 0;
       const decoded = kind !== 'unknown' ? num(e.decodedBodySize) : 0;
+      const weight = kind === 'network' ? transfer : kind === 'cache' ? encoded : 0;
       const row = byType.get(type);
       row.count++;
       row.transfer += transfer;
+      row.weight += weight;
+      totals.weight += weight;
       row.encoded += encoded;
       row.decoded += decoded;
       totals.requests++;
@@ -172,7 +176,9 @@
         issues.blocking.push({ url: e.name, type: typeOf(e), elementId: null, reason: 'browser' });
       }
     }
-    for (const [k, n] of seen) if (n > 1) issues.duplicates.push({ url: k, count: n, type: sizes.get(k).type, reason: 'loaded' });
+    // v1.6.2 (WL-26): duplikat dotyczy zasobów stron (script, css, img, font) — powtarzane fetch / XHR (odpytywanie API) to nie duplikat.
+    const DUP_TYPES = new Set(['script', 'css', 'img', 'font']);
+    for (const [k, n] of seen) if (n > 1 && DUP_TYPES.has(sizes.get(k).type)) issues.duplicates.push({ url: k, count: n, type: sizes.get(k).type, reason: 'loaded' });
     // Ten sam plik wskazany przez kilka elementów (np. dwa <script src>), pobrany raz z cache.
     const dupDom = new Map();
     for (const el of scan.elements || []) if (el.tag === 'script' || el.tag === 'link') dupDom.set(dupKey(el.url), (dupDom.get(dupKey(el.url)) || []).concat(el.id));
@@ -196,13 +202,15 @@
 
     // ── F-RES-03 ──
     const b = budgetsFrom(thresholds);
-    const jsKb = byType.get('script').transfer / 1024;
-    const imgKb = byType.get('img').transfer / 1024;
+    const jsKb = byType.get('script').weight / 1024;
+    const imgKb = byType.get('img').weight / 1024;
+    // Budżety wagi liczone z weight; przy zasobach o nieznanym rozmiarze wartość to „co najmniej” (atLeast) + liczba nieznanych.
+    const sizeBudget = (x, unknown) => Object.assign(x, unknown ? { atLeast: true, unknown } : {});
     const budgets = [
       { key: 'resMaxRequests', limit: b.resMaxRequests, value: totals.requests },
-      { key: 'resMaxKb', limit: b.resMaxKb, value: Math.round(totals.transfer / 1024) },
-      { key: 'resMaxJsKb', limit: b.resMaxJsKb, value: Math.round(jsKb) },
-      { key: 'resMaxImgKb', limit: b.resMaxImgKb, value: Math.round(imgKb) },
+      sizeBudget({ key: 'resMaxKb', limit: b.resMaxKb, value: Math.round(totals.weight / 1024) }, totals.unknown),
+      sizeBudget({ key: 'resMaxJsKb', limit: b.resMaxJsKb, value: Math.round(jsKb) }, byType.get('script').unknown),
+      sizeBudget({ key: 'resMaxImgKb', limit: b.resMaxImgKb, value: Math.round(imgKb) }, byType.get('img').unknown),
       { key: 'resMaxThirdDomains', limit: b.resMaxThirdDomains, value: totals.thirdDomains },
     ].map((x) => Object.assign(x, { over: x.value > x.limit }));
 

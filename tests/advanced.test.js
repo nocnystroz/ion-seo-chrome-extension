@@ -181,6 +181,7 @@ module.exports = async function run() {
     assertDeepEqual(ch.hops.slice(0, -1).map((h) => h.location), C.chain.urls.slice(1), 'Location każdego hopu = adres następnego');
     assertTrue(ch.hops.every((h) => typeof h.ms === 'number' && h.headers && Object.keys(h.headers).length > 0) && ch.hops[0].headers.location === '/chain/b', 'każdy hop: czas i nagłówki odpowiedzi (Location surowy)');
     assertTrue(!Object.keys(browser.local.data).some((k) => /hops/.test(k)), 'nic w storage.local');
+    assertTrue(await waitFor(() => browser.badges.get(tab) && browser.badges.get(tab).title), 'badge narysowany (v1.7.0: jeden właściciel, rysowanie odszumiane)');
     assertDeepEqual(browser.badges.get(tab), { text: 'R4', color: '#1a5fb4', title: 'Ion SEO — łańcuch: 301 → 302 → 307 → 308 → 200 (kliknij, aby otworzyć panel)' }, 'badge przy nawigacji (F-HTTP-06): „R4” + podpowiedź z kodami');
 
     // Chrome kasuje badge karty przy commit nawigacji (po onCompleted) —
@@ -199,7 +200,7 @@ module.exports = async function run() {
 
     await browser.navigate(tab, C.loop.start, { clientHops: 0 });
     assertTrue(await waitFor(() => lastNav(tab).error === 'net::ERR_TOO_MANY_REDIRECTS'), 'pętla: onErrorOccurred net::ERR_TOO_MANY_REDIRECTS zapisany');
-    assertEqual(browser.badges.get(tab).text, 'LOOP', 'badge „LOOP”');
+    assertTrue(await waitFor(() => browser.badges.get(tab).text === 'LOOP'), 'badge „LOOP”');
     assertTrue(session(tab).length <= 6, `najwyżej 6 łańcuchów na kartę (${session(tab).length})`);
 
     await browser.navigate(tab, C.long.start);
@@ -231,7 +232,7 @@ module.exports = async function run() {
       browser.grant('https://127.0.0.1/*');
       await sw.IonSEO.Advanced.onPermissionsAdded({ origins: ['https://127.0.0.1/*'], permissions: [] });
     } else {
-      assertTrue(true, 'POMINIĘTO: brak openssl — test mieszanych http/https bez HTTPS');
+      console.log('  ⏭️  POMINIĘTO: brak openssl — test mieszanych http/https bez HTTPS (nie liczy się jako zaliczony)'); // v1.6.2 (WK-11)
     }
   }
 

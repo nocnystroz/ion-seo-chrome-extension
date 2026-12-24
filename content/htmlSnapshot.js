@@ -4,7 +4,9 @@
  * czyszczenia popupów (PageCleaner) — treść główną wybiera Readability w
  * panelu (D-33). Konwersja HTML → Markdown: shared/htmlToMarkdown.js (panel).
  *
- * Wszystko na KLONIE — oryginalnej strony nie zmieniamy:
+ * Wszystko na KLONIE w dokumencie BEZWŁADNYM (v1.6.1, WK-04): klon z żywego dokumentu, któremu ustawiono `src`, pobiera
+ * obrazy (z Refererem strony) — to były nieopisane żądania sieciowe. `createHTMLDocument('')` + `importNode` daje
+ * drzewo bez kontekstu przeglądania: żadnych żądań. Oryginalnej strony nie zmieniamy:
  *  1. adresy href/src/srcset/poster/action → absolutne (w panelu dokument
  *     ma inny adres bazowy),
  *  2. wycinamy script/style/noscript/template/link[rel=stylesheet] oraz
@@ -60,7 +62,10 @@
     }
   }
 
-  function finish(clone, mode) {
+  function finish(source, mode) {
+    // WK-04: absolutyzacja adresów (w tym data-src → src) wyłącznie w dokumencie bezwładnym.
+    const inert = document.implementation.createHTMLDocument('');
+    const clone = inert.importNode(source, true);
     absolutizeTree(clone, document.baseURI || location.href);
     for (const el of [...clone.querySelectorAll(STRIP_SELECTOR)]) el.remove();
     const html = clone.outerHTML;
@@ -69,7 +74,7 @@
   }
 
   function snapshotDocument() {
-    return finish(document.documentElement.cloneNode(true), 'page');
+    return finish(document.documentElement, 'page');
   }
 
   // Element wskazany selektorem (także „host >>> element” w otwartym Shadow DOM).
@@ -81,7 +86,7 @@
       el = null;
     }
     if (!el) return { ok: false, error: 'not-found' };
-    return finish(el.cloneNode(true), 'element');
+    return finish(el, 'element');
   }
 
   IonSEO.HtmlSnapshot = { MAX_HTML_CHARS, snapshotDocument, snapshotElement, absolutizeTree };

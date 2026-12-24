@@ -109,14 +109,24 @@
     prev.type = next.type = 'button';
     pager.append(prev, info, next);
     const empty = P.el('p', 'ion-muted ion-hidden', t('tableEmpty'));
-    container.append(empty, wrap, pager);
+    // v1.6.3 (WU-16, WU-08): w trybie listy (panel < 560 px) strona tabeli startuje od 30 wierszy i „Pokaż więcej” dokłada kolejne
+    // 30 — długie zadania renderowania nie zamrażają panelu, a przewijanie jest krótsze (Linki: 10 870 px przy 400 px).
+    const more = P.el('button', 'ion-btn secondary ion-show-more ion-hidden');
+    more.type = 'button';
+    P.tip(more, 'tipTableShowMore');
+    container.append(empty, wrap, more, pager);
+    const LIST_STEP = 30;
+    let shown = LIST_STEP;
+    const listMode = () => listy && typeof window !== 'undefined' && window.innerWidth < 560;
 
     function render() {
       const pages = Math.max(1, Math.ceil(rows.length / pageSize));
       page = Math.min(page, pages - 1);
       tbody.textContent = '';
       const start = page * pageSize;
-      for (const row of rows.slice(start, start + pageSize)) {
+      const pageRows = rows.slice(start, start + pageSize);
+      const limit = listMode() ? Math.min(Math.max(shown, LIST_STEP), pageRows.length) : pageRows.length;
+      for (const row of pageRows.slice(0, limit)) {
         const tr = P.el('tr');
         const id = rowId ? rowId(row) : null;
         if (id) tr.dataset.elId = id;
@@ -154,17 +164,25 @@
       P.show(empty, !rows.length);
       P.show(wrap, !!rows.length);
       P.show(pager, rows.length > pageSize);
-      info.textContent = t('pagerInfo', rows.length ? start + 1 : 0, Math.min(start + pageSize, rows.length), rows.length);
+      P.show(more, limit < pageRows.length);
+      if (limit < pageRows.length) more.textContent = t('tableShowMore', pageRows.length - limit);
+      info.textContent = t('pagerInfo', rows.length ? start + 1 : 0, Math.min(start + limit, rows.length), rows.length);
       prev.disabled = page === 0;
       next.disabled = page >= pages - 1;
     }
 
     prev.addEventListener('click', () => {
       page--;
+      shown = LIST_STEP;
       render();
     });
     next.addEventListener('click', () => {
       page++;
+      shown = LIST_STEP;
+      render();
+    });
+    more.addEventListener('click', () => {
+      shown += LIST_STEP;
       render();
     });
 
@@ -172,6 +190,7 @@
       setRows(list) {
         rows = list || [];
         page = 0;
+        shown = LIST_STEP;
         render();
       },
       // Przejście na stronę z wierszem o danym id (klik w etykietę na stronie).
@@ -179,6 +198,7 @@
         const i = rows.findIndex((r) => rowId && rowId(r) === id);
         if (i < 0) return false;
         page = Math.floor(i / pageSize);
+        shown = Math.max(LIST_STEP, Math.ceil(((i % pageSize) + 1) / LIST_STEP) * LIST_STEP);
         render();
         return true;
       },

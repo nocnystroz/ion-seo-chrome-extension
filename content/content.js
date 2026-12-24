@@ -230,11 +230,15 @@
         return false;
       // Żądania same-origin (F-HTTP-01/04, F-IDX-04) — tylko na polecenie panelu.
       case MSG.RAW_FETCH:
-        IonSEO.RawFetch.fetchDocument().then(sendResponse, (err) => sendResponse({ ok: false, error: 'exception', message: String((err && err.message) || err).slice(0, 200) }));
+        IonSEO.RawFetch.fetchDocument(message.reqId).then(sendResponse, (err) => sendResponse({ ok: false, error: 'exception', message: String((err && err.message) || err).slice(0, 200) }));
         return true;
       case MSG.FETCH_SAME_ORIGIN:
-        IonSEO.RawFetch.fetchSameOrigin(message.url, message.kind, message.method).then(sendResponse, (err) => sendResponse({ ok: false, error: 'exception', message: String((err && err.message) || err).slice(0, 200) }));
+        IonSEO.RawFetch.fetchSameOrigin(message.url, message.kind, message.method, message.reqId).then(sendResponse, (err) => sendResponse({ ok: false, error: 'exception', message: String((err && err.message) || err).slice(0, 200) }));
         return true;
+      // v1.6.1 (WK-02): „Anuluj” w panelu przerywa żądanie w toku (bez nowych żądań, tylko abort).
+      case MSG.FETCH_ABORT:
+        sendResponse({ ok: true, aborted: IonSEO.RawFetch.abort(message.reqId) });
+        return false;
       // v0.5.0 — narzędzia (content/devTools.js) i fakty audytu (content/auditScan.js); tylko odczyt/zmiana DOM, bez sieci.
       case MSG.DEV_TOGGLE_CSS:
         sendResponse(message.off ? IonSEO.DevTools.cssOff() : IonSEO.DevTools.cssOn());

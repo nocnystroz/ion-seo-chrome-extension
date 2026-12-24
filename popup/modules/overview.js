@@ -311,7 +311,7 @@
    * canonical / H1 / JSON-LD po skanie. Pasek z listą pól i „Analizuj
    * ponownie”; bez automatycznego ponawiania.
    */
-  const FIELD_KEYS = { title: 'chgTitle', description: 'chgDescription', canonical: 'chgCanonical', robots: 'chgRobots', h1: 'chgH1', jsonld: 'chgJsonld', hreflang: 'chgHreflang' };
+  const FIELD_KEYS = { title: 'chgTitle', description: 'chgDescription', canonical: 'chgCanonical', robots: 'chgRobots', h1: 'chgH1', jsonld: 'chgJsonld', hreflang: 'chgHreflang', headings: 'chgHeadings', links: 'chgLinks' };
   P.onPageChanged = function onPageChanged(msg) {
     const st = P.state;
     if (!st.scan || !msg || msg.scannedAt !== st.scan.scannedAt) return false;

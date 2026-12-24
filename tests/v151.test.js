@@ -201,7 +201,12 @@ module.exports = async function run() {
 
   suite('v1.5.1 — panel: najechanie, dotyk, fokus, Esc, aria-describedby');
   const tip = () => doc.getElementById('ion-tip');
+  let moveX = 0;
   const over = (el, pointerType = 'mouse') => {
+    // v1.6.1 (WU-07): prawdziwe najechanie myszą poprzedza pointermove — po kliknięciu dymek czeka na ruch ≥ 4 px.
+    const mv = new w.MouseEvent('pointermove', { bubbles: true, clientX: (moveX += 10), clientY: 5 });
+    Object.defineProperty(mv, 'pointerType', { value: pointerType });
+    el.dispatchEvent(mv);
     const e = new w.MouseEvent('pointerover', { bubbles: true, cancelable: true });
     Object.defineProperty(e, 'pointerType', { value: pointerType });
     el.dispatchEvent(e);
@@ -312,7 +317,7 @@ module.exports = async function run() {
     await sleep(D.hover + 50);
     assertEqual(tip().textContent, 'Przechodzi do widoku „Linki”: Linki, anchory', 'element dodany po starcie: podpowiedź z podstawieniami (data-tip-args)');
     extra.remove();
-    await sleep(450);
+    await waitFor(() => tip().hidden && !Tooltip.state(doc).target);
     assertTrue(tip().hidden && !Tooltip.state(doc).target, 'usunięty element: dymek znika, brak referencji (bez wycieku)');
 
     // Język

@@ -185,7 +185,7 @@ module.exports = async function run() {
     assertTrue(json.format === 'ion-seo-resources' && json.requests.length === 6 && json.comment.includes('HAR-lite'), 'JSON HAR-lite z uczciwym komentarzem o ograniczeniach');
 
     P.switchView('cache');
-    assertTrue(await waitFor(() => P.cacheFor()), 'zakładka Cache: odczyt z Resource Timing');
+    assertTrue(await waitFor(() => (!P.state.scan ? (P.analyze(), null) : P.cacheFor() || (P.cacheRead(), null))), 'zakładka Cache: odczyt z Resource Timing');
     assertTrue(doc.getElementById('cache-chips').textContent.includes('z cache: 1'), 'F-CCH-02: zasób z cache', doc.getElementById('cache-chips').textContent);
     const f0 = browser.fetchLog.length;
     await P.cacheCheckHeaders();

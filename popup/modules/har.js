@@ -116,7 +116,7 @@
       }
       const records = ((snap && snap.ok && snap.records) || []).map((r) => (bodies ? r : Object.assign({}, r, { body: undefined })));
       const har = H().build({ url: scan.url, title: scan.title, res: scan, records, wr: taken && taken.entries && taken.entries.length ? taken.entries : null, version: chrome.runtime.getManifest().version, comment: t('harCommentFull'), limitedComment: t('harCommentLimited') });
-      const item = addItem({ source: 'record', name: t('harItemRecord', IonSEO.NetRecords.redactUrl(scan.url).replace(/^https?:\/\//, '').slice(0, 80), new Date().toLocaleTimeString()), har, limited: har.log._ionSeo.limited, warnings: taken && taken.dropped ? [{ key: 'harWarnDropped', params: [taken.dropped] }] : [], at: Date.now() });
+      const item = addItem({ source: 'record', name: t('harItemRecord', IonSEO.NetRecords.redactUrl(scan.url).replace(/^https?:\/\//, '').slice(0, 80), new Date().toLocaleTimeString()), har, limited: har.log._ionSeo.limited, warnings: (taken && taken.dropped ? [{ key: 'harWarnDropped', params: [taken.dropped] }] : []).concat(taken && taken.incomplete ? [{ key: 'harWarnIncomplete', params: [] }] : []), at: Date.now() });
       els.harStatus.textContent = t(item.limited ? 'harRecordedLimited' : 'harRecordedFull', har.log.entries.length);
       return item;
     } finally {

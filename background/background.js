@@ -25,7 +25,7 @@
  * Bez stanu w zmiennych (SW usypia): stan w chrome.storage. Listenery
  * rejestrowane synchronicznie na górze skryptu. Nigdy nie łączy się z serwerem.
  */
-importScripts('../shared/messaging.js', '../shared/strings.js', '../shared/permissions.js', '../shared/storage.js', '../shared/modules.js', '../shared/seo/redirectChain.js', 'contextMenu.js', 'recorder.js', 'advanced.js', 'harCapture.js', 'jsOff.js');
+importScripts('../shared/messaging.js', '../shared/strings.js', '../shared/permissions.js', '../shared/badge.js', '../shared/storage.js', '../shared/modules.js', '../shared/seo/redirectChain.js', '../shared/seo/netRecords.js', 'contextMenu.js', 'recorder.js', 'badge.js', 'advanced.js', 'harCapture.js', 'jsOff.js');
 
 const MSG = IonSEO.MSG;
 
@@ -101,10 +101,15 @@ chrome.tabs.onActivated.addListener(({ tabId }) => notifyPanelAboutTab(tabId));
 // karcie i na domenie bez zgody (wtedy tab.url jest ukryty, a grant activeTab
 // wygasł), więc powiadamiamy zawsze, a nie tylko dla aktywnej karty.
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  // v1.7.0: dane „po analizie” i z panelu dotyczą starego dokumentu (ładowanie / zmiana adresu).
+  if (changeInfo.status === 'loading' || changeInfo.url) IonSEO.Badge.onNavigation(tabId, changeInfo);
   if (changeInfo.status !== 'complete' || !tab) return;
   // v0.6.0 (ADV): badge po zatwierdzeniu nawigacji (Chrome kasuje go przy commit).
   // v1.1.0: wskaźnik „JS wyłączony” ma pierwszeństwo przed badge ADV.
-  IonSEO.Advanced.applyBadge(tabId).then(() => IonSEO.JsOff.applyBadge(tabId));
+  // v1.7.0: wszystko przez jednego właściciela plakietki (background/badge.js) — Chrome kasuje ją przy commit, więc odtwarzamy.
+  IonSEO.Advanced.applyBadge(tabId)
+    .then(() => IonSEO.JsOff.applyBadge(tabId))
+    .then(() => IonSEO.Badge.reapply(tabId));
   await IonSEO.Recorder.forgetOnNavigation(tabId, tab.url);
   if (tab.url) await injectIfApproved(tabId, tab.url);
   chrome.runtime.sendMessage({ type: MSG.TAB_UPDATED, tabId, active: !!tab.active }, () => void chrome.runtime.lastError);
@@ -116,6 +121,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   IonSEO.Advanced.forgetTab(tabId);
   IonSEO.HarCapture.forgetTab(tabId); // v1.2.0: nagłówki HAR / cache tej karty
   IonSEO.JsOff.forgetTab(tabId); // automatyczne cofnięcie „bez JS” po zamknięciu karty
+  IonSEO.Badge.forget(tabId); // v1.7.0: stan plakietki karty (storage.session) i odszumianie
 });
 
 // ---------------- Tryb zaawansowany: webRequest (v0.6.0) ----------------
@@ -151,6 +157,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   else if (message.type === MSG.JSOFF_RESET && fromExtensionPage) job = IonSEO.JsOff.reset();
   // v1.4.0 (F-HTTP-06, D-145): badge po analizie bez trybu zaawansowanego — tylko z panelu.
   else if (message.type === MSG.BADGE_ANALYSIS && fromExtensionPage) job = analysisBadge(message);
+  // v1.7.0: wartości plakietki skonfigurowanej w Ustawieniach — tylko z panelu.
+  else if (message.type === MSG.BADGE_VALUES && fromExtensionPage) job = IonSEO.Badge.panelValues(message);
   if (!job) return false;
   job.then(sendResponse, (err) => sendResponse({ ok: false, error: 'exception', message: String((err && err.message) || err).slice(0, 200) }));
   return true;
@@ -159,7 +167,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 /*
  * v1.4.0 (F-HTTP-06, D-145): badge „po analizie” (bez webRequest). Ustawia go
  * panel po analizie / SSR vs CSR, jeśli w Ustawieniach włączono badgeAnalysis.
- * Pierwszeństwo: „NOJS” > badge ADV (przekierowania z nawigacji) > NI > CSR.
+ * Od v1.7.0 nie ustawia plakietki sam — zgłasza propozycję „analysis” jednemu
+ * właścicielowi (background/badge.js); kolejka priorytetów: NOJS > błąd łańcucha
+ * (ADV) > plakietka z Ustawień > R<n> / NI (ADV) > NI / CSR po analizie (D-252).
  * Chrome sam kasuje badge karty przy kolejnej nawigacji (commit), więc nie
  * przetrwa przejścia na inny adres; dodatkowo sprawdzamy, czy karta nadal
  * jest pod analizowanym adresem (wyścig z nawigacją).
@@ -177,22 +187,15 @@ async function analysisBadge({ tabId, url, code }) {
   }
   const noHash = (u) => String(u || '').replace(/#.*$/, '');
   if (!tab || (tab.url && url && noHash(tab.url) !== noHash(url))) return { ok: false, error: 'navigated' };
-  if (settings.adv && (await IonSEO.Advanced.applyBadge(tabId))) return { ok: false, error: 'adv' };
   const text = Object.prototype.hasOwnProperty.call(ANALYSIS_BADGE, code) ? code : '';
-  try {
-    await chrome.action.setBadgeText({ tabId, text });
-    if (text) await chrome.action.setBadgeBackgroundColor({ tabId, color: ANALYSIS_BADGE[text] });
-    await chrome.action.setTitle({ tabId, title: text ? IonSEO.t(text === 'NI' ? 'badgeTitleNi' : 'badgeTitleCsr') : IonSEO.t('extActionTitle') });
-  } catch {
-    return { ok: false, error: 'no-tab' };
-  }
-  await IonSEO.JsOff.applyBadge(tabId);
+  await IonSEO.Badge.offer(tabId, 'analysis', text ? { text, color: ANALYSIS_BADGE[text], title: IonSEO.t(text === 'NI' ? 'badgeTitleNi' : 'badgeTitleCsr'), url } : null);
   return { ok: true, text };
 }
 
 // Start workera (instalacja, przeglądarka, wybudzenie): osierocone rejestracje.
 IonSEO.Recorder.cleanupOrphans();
 IonSEO.JsOff.reconcile();
+IonSEO.Badge.init(); // v1.7.0: plakietki kart odtworzone ze storage.session po restarcie workera
 
 // ---------------- Menu kontekstowe ----------------
 
@@ -226,6 +229,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     IonSEO.Advanced.onSettingsChanged(oldS, newS);
     IonSEO.HarCapture.onSettingsChanged(oldS, newS);
   }
+  IonSEO.Badge.onSettingsChanged(oldS, newS); // v1.7.0: włączenie / wyłączenie / zmiana wartości plakietki
 });
 
 // ---------------- Synchronizacja whitelisty ----------------

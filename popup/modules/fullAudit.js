@@ -40,7 +40,8 @@
   function steps() {
     const on = (view) => (P.viewEnabled ? P.viewEnabled(view) : true);
     return [
-      { id: 'http', labelKey: 'faStepHttp', enabled: on('http') || on('indexing'), done: () => !!(state.scan && P.httpFor(state.scan)), run: (op) => P.runHttpCheck({ auto: true, op }) },
+      { id: 'http', labelKey: 'faStepHttp', enabled: on('http') || on('indexing'), // WU-02: krok HTTP jest wykonany tylko przy rekordzie BEZ błędu pobrania dokumentu.
+        done: () => { const h = state.scan && P.httpFor(state.scan); return !!(h && h.doc && h.doc.ok); }, run: (op) => P.runHttpCheck({ auto: true, op }) },
       { id: 'ssr', labelKey: 'faStepSsr', enabled: on('render'), done: () => !!(P.ssrFor && P.ssrFor()), run: (op) => P.runSsr({ variant: 'user', op }) },
       { id: 'perf', labelKey: 'faStepPerf', enabled: on('perf'), done: () => !!(P.perfFor && P.perfFor()), run: () => P.perfMeasure() },
       { id: 'resources', labelKey: 'faStepResources', enabled: on('resources'), done: () => !!(P.resFor && P.resFor()), run: () => P.resRead() },
@@ -102,6 +103,7 @@
     state.fullAuditOp = op;
     const tabId = state.tab.id;
     const doneSteps = [];
+    const failedSteps = [];
     running = (async () => {
       els.btnFullAudit.disabled = true;
       if (!state.analysis) await P.analyze();
@@ -123,13 +125,16 @@
         }
         if (!state.tab || state.tab.id !== tabId) return null;
         if (s.done()) doneSteps.push(s.id);
+        else if (!op.cancelled) failedSteps.push(t(s.labelKey));
       }
       const audit = P.auditFor();
       const cov = audit ? t('auditCoverage', audit.coverage.checked, audit.coverage.total) : '';
-      els.fullAuditStatus.textContent = op.cancelled ? t('faCancelled', doneSteps.length, cov) : t('faDone', audit && audit.score !== null ? audit.score : '—', cov, secs1(op));
+      const score = audit && audit.score !== null ? audit.score : '—';
+      // WU-02: „gotowy” tylko po pełnym sukcesie; inaczej „częściowy” z nazwami kroków, które się nie udały.
+      els.fullAuditStatus.textContent = op.cancelled ? t('faCancelled', doneSteps.length, cov) : failedSteps.length ? t('faPartial', failedSteps.join(', '), score, cov) : t('faDone', score, cov, secs1(op));
       // Przerysowanie widoków z nowymi danymi (audyt, Przegląd, odznaki menu).
       if (state.analysis && P.rebuildAnalysis) P.rebuildAnalysis();
-      return { steps: doneSteps, cancelled: op.cancelled, audit };
+      return { steps: doneSteps, failed: failedSteps, cancelled: op.cancelled, audit };
     })();
     try {
       return await running;

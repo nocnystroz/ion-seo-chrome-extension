@@ -53,10 +53,15 @@
     mainSlot.querySelector('#btn-privacy-accept').addEventListener('click', async () => {
       await Storage.setPrivacyAccepted();
       state.showIntro = true; // ON-05: karta „Jak zacząć” raz, zaraz po bramce
+      // v1.6.3 (WU-13): bramka zaakceptowana bez dostępu do karty albo panel zamknięty zaraz po niej — karta „Jak zacząć”
+      // wraca przy kolejnych otwarciach (do „Nie pokazuj więcej” albo pierwszej analizy z widoczną kartą).
+      await Storage.updateNav((n) => Object.assign({}, n, { introPending: true }));
       await onAccept();
-      // Przycisk zniknął razem z bramką — fokus na ☰ Narzędzia, nie na <body>.
+      // Przycisk zniknął razem z bramką — fokus na nagłówek ekranu braku dostępu (jeśli jest), inaczej na ☰ Narzędzia; nigdy <body>.
+      const gateTitle = document.body.classList.contains('ion-no-access') ? document.querySelector('.ion-gate-title') : null;
       const nav = document.getElementById('btn-launcher');
-      if (nav) nav.focus();
+      if (gateTitle) gateTitle.focus();
+      else if (nav) nav.focus();
     });
     const title = mainSlot.querySelector('.ion-privacy-gate h2');
     if (title) title.focus();
@@ -168,6 +173,7 @@
       idxDirectives: P.qs('#idx-directives'),
       idxCanonical: P.qs('#idx-canonical'),
       idxCanonicalFindings: P.qs('#idx-canonical-findings'),
+      ovHttpStatus: P.qs('#ov-http-status'),
       idxRobots: P.qs('#idx-robots'),
       idxRobotsTester: P.qs('#idx-robots-tester'),
       robotsTestPath: P.qs('#robots-test-path'),
@@ -498,15 +504,34 @@
     }
   }
 
+  // v1.6.3 (WU-13): pierwsza analiza przy widocznej karcie „Jak zacząć” kończy „oczekiwanie” (karta zostaje do zamknięcia w tej sesji).
+  P.introSeen = function introSeen() {
+    if (!els.introCard || els.introCard.classList.contains('ion-hidden') || P.introSeen.done) return;
+    P.introSeen.done = true;
+    Storage.updateNav((n) => (n.introPending ? Object.assign({}, n, { introPending: false }) : n));
+  };
+
   async function mountIntro() {
     const nav = await Storage.getNav();
-    P.show(els.introCard, !!state.showIntro && !nav.intro);
+    P.show(els.introCard, (!!state.showIntro || nav.introPending === true) && !nav.intro);
     mountIntroPreset();
     els.btnIntroClose.addEventListener('click', async () => {
       P.show(els.introCard, false);
-      await Storage.updateNav((n) => Object.assign({}, n, { intro: true }));
+      await Storage.updateNav((n) => Object.assign({}, n, { intro: true, introPending: false }));
       if (els.btnLauncher) els.btnLauncher.focus();
     });
+  }
+
+  // Skrót akcji „otwórz panel” przypisany w Chrome (chrome://extensions/shortcuts); '' gdy brak przypisania albo API.
+  async function actionShortcut() {
+    try {
+      if (!chrome.commands || typeof chrome.commands.getAll !== 'function') return '';
+      const list = await new Promise((resolve) => chrome.commands.getAll((r) => resolve(r || [])));
+      const c = list.find((x) => x.name === '_execute_action');
+      return c && c.shortcut ? String(c.shortcut) : '';
+    } catch {
+      return '';
+    }
   }
 
   async function startApp(mainSlot) {
@@ -514,6 +539,7 @@
     mainSlot.appendChild(document.getElementById('app-template').content.cloneNode(true));
     IonSEO.applyStrings(mainSlot);
     cacheElements();
+    state.actionShortcut = await actionShortcut();
     mountEmptyStates();
     P.bindPickEvents();
     await P.bindOverviewEvents(); // v1.4.3: układ Przeglądu z storage.local przed pierwszym renderem
@@ -715,22 +741,26 @@
   }
 
   // Zaślepka: tytuł, opis, (przycisk), podpowiedź, „Dlaczego?”.
-  function gate(title, text, hint, button) {
+  function gate(title, text, hint, button, withShortcut) {
     const box = document.createElement('div');
     box.className = 'ion-banner warn ion-gate';
     if (IonSEO.Icons) box.appendChild(IonSEO.Icons.svg('indexing', 32));
     const head = document.createElement('strong');
     head.className = 'ion-gate-title';
+    head.tabIndex = -1; // v1.6.3 (WU-13): można na niego przenieść fokus po bramce
     head.textContent = title;
     const p = document.createElement('p');
     p.className = 'ion-gate-text';
     p.textContent = text;
     box.append(head, p);
     if (button) box.appendChild(allowButton(button, 'ion-btn'));
-    if (hint) {
+    // v1.6.3 (WU-13): skrót przypisany do ikony w Chrome (chrome.commands) — tylko gdy faktycznie przypisany.
+    const shortcut = state.actionShortcut || '';
+    const hintText = hint && shortcut && withShortcut ? `${hint} ${t('gateShortcut', shortcut)}` : hint;
+    if (hintText) {
       const h = document.createElement('p');
       h.className = 'ion-muted';
-      h.textContent = hint;
+      h.textContent = hintText;
       box.appendChild(h);
     }
     const why = document.createElement('details');
@@ -757,10 +787,10 @@
         node = banner('info', t('bannerTemporary', host), t('bannerTemporaryHint'), t('btnAllowAlways'));
         break;
       case 'none':
-        node = gate(t('gateTitle'), t('bannerNoAccess', host), t('gateNoAccessHint'), t('btnAllow'));
+        node = gate(t('gateTitle'), t('bannerNoAccess', host), t('gateNoAccessHint'), t('btnAllow'), true);
         break;
       case 'hidden':
-        node = gate(t('gateTitle'), t('bannerClickIcon'), t('bannerClickIconHint'));
+        node = gate(t('gateTitle'), t('bannerClickIcon'), t('bannerClickIconHint'), undefined, true);
         break;
       case 'closed':
         node = gate(t('bannerTabClosed'), t('gateClosedText'));

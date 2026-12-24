@@ -33,7 +33,7 @@
   const THRESHOLD_LIMITS = { titleMin: [1, 200], titleMax: [10, 300], titleMaxPx: [200, 1200], descMin: [1, 400], descMax: [20, 600], descMaxPx: [300, 2000], minWords: [0, 5000], maxImageKb: [10, 5000], resMaxRequests: [5, 2000], resMaxKb: [100, 100000], resMaxJsKb: [10, 50000], resMaxImgKb: [10, 100000], resMaxThirdDomains: [0, 500] };
   const AUDIT_PROFILES = ['general', 'ecommerce', 'blog', 'local'];
   const RAW_VARIANTS = ['user', 'bot'];
-  const DEFAULT_SETTINGS = { lang: 'pl', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false };
+  const DEFAULT_SETTINGS = { lang: 'pl', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false, badgeOn: false, badgeMain: 'chain', badgeSecond: 'index', badgePair: false };
   const LANGS = ['pl', 'en'];
   const CSV_DELIMITERS = [';', ','];
   const THEMES = ['auto', 'light', 'dark'];
@@ -50,11 +50,34 @@
     });
   }
 
+  // v1.6.1 (WK-03, D-213): set() zwraca true / false wg chrome.runtime.lastError (limit pamięci, zapis odrzucony) —
+  // zgodne wstecz (wywołujący, którzy ignorują wartość, działają jak dotąd). Operacji nieodwracalnych nie wolno
+  // zaczynać, gdy kopia do cofnięcia się nie zapisała.
   function set(key, value, areaName = 'local') {
     const a = area(areaName);
-    if (!a) return Promise.resolve();
+    if (!a) return Promise.resolve(false);
     return new Promise((resolve) => {
-      a.set({ [key]: value }, () => resolve());
+      try {
+        a.set({ [key]: value }, () => {
+          const err = global.chrome && chrome.runtime && chrome.runtime.lastError;
+          resolve(!err);
+        });
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
+  // Bajty w użyciu (cały obszar albo jeden klucz); null = nieznane (stara przeglądarka / brak API).
+  function bytesInUse(key, areaName = 'local') {
+    const a = area(areaName);
+    if (!a || typeof a.getBytesInUse !== 'function') return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        a.getBytesInUse(key === undefined ? null : key, (n) => resolve(global.chrome && chrome.runtime && chrome.runtime.lastError ? null : n));
+      } catch {
+        resolve(null);
+      }
     });
   }
 
@@ -112,6 +135,12 @@
     // v1.4.0: eksperyment T3 w mapie AJAX (D-144) i badge po analizie bez ADV (F-HTTP-06, D-145) — domyślnie wyłączone.
     s.netT3 = s.netT3 === true;
     s.badgeAnalysis = s.badgeAnalysis === true;
+    // v1.7.0 (D-251, D-253): plakietka z dwiema wartościami wybieranymi w Ustawieniach — domyślnie wyłączona.
+    const bc = IonSEO.BadgeLib ? IonSEO.BadgeLib.config(s) : { on: s.badgeOn === true, main: DEFAULT_SETTINGS.badgeMain, second: DEFAULT_SETTINGS.badgeSecond, pair: s.badgePair === true };
+    s.badgeOn = bc.on;
+    s.badgeMain = bc.main;
+    s.badgeSecond = bc.second;
+    s.badgePair = bc.pair;
     s.queueConcurrency = clampInt(s.queueConcurrency, 1, 4, DEFAULT_SETTINGS.queueConcurrency);
     s.queueDelayMs = clampInt(s.queueDelayMs, 0, 60000, DEFAULT_SETTINGS.queueDelayMs);
     const th = Object.assign({}, DEFAULT_THRESHOLDS, (raw && raw.thresholds) || {});
@@ -128,7 +157,7 @@
     // Tylko jawne „false” dla prostych id (pełna walidacja id: IonSEO.Modules.normalize).
     const mods = {};
     if (raw && raw.modules && typeof raw.modules === 'object') for (const [k, v] of Object.entries(raw.modules)) if (/^[a-z]{2,20}$/.test(k) && v === false) mods[k] = false;
-    s.modules = global.IonSEO.Modules ? global.IonSEO.Modules.normalize(mods) : mods;
+    s.modules = IonSEO.Modules ? IonSEO.Modules.normalize(mods) : mods;
     return s;
   }
 
@@ -162,7 +191,7 @@
     const raw = await get(KEYS.NAV, null);
     const r = raw && typeof raw === 'object' ? raw : {};
     const uniq = (a, n) => [...new Set((Array.isArray(a) ? a : []).filter(viewId))].slice(0, n);
-    return { recent: uniq(r.recent, NAV_RECENT), pinned: uniq(r.pinned, NAV_PINNED), intro: r.intro === true };
+    return { recent: uniq(r.recent, NAV_RECENT), pinned: uniq(r.pinned, NAV_PINNED), intro: r.intro === true, introPending: r.introPending === true };
   }
   let navChain = Promise.resolve();
   function updateNav(fn) {
@@ -190,6 +219,7 @@
     CSV_DELIMITERS,
     get,
     set,
+    bytesInUse,
     removeKeys,
     isPrivacyAccepted,
     setPrivacyAccepted,

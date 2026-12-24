@@ -39,12 +39,12 @@
     // Ponowne pobranie dokumentu i pliki z tej samej domeny (content/rawFetch.js)
     RAW_FETCH: 'ionseo/raw-fetch',
     FETCH_SAME_ORIGIN: 'ionseo/fetch-same-origin',
+    FETCH_ABORT: 'ionseo/fetch-abort',
     // v0.3.0 — mapa AJAX (content/mutationLog.js, background/recorder.js)
     NET_HOOK_START: 'ionseo/net-hook-start', // panel → content: obserwacja „na żywo”
     NET_HOOK_STOP: 'ionseo/net-hook-stop', // zatrzymaj hooki MAIN i MutationObserver
     NET_EVENTS: 'ionseo/net-events', // pobierz zapis żądań (+ Resource Timing)
     NET_ELEMENTS: 'ionseo/net-elements', // czas pojawienia się i T2 dla id elementów
-    NET_RESOURCES: 'ionseo/net-resources', // same wpisy Resource Timing (analiza po fakcie)
     NET_DISCARD: 'ionseo/net-discard', // usuń zapis z pamięci strony
     REC_START: 'ionseo/rec-start', // panel → SW: zarejestruj skrypty + tabs.reload
     REC_STOP: 'ionseo/rec-stop', // panel → SW: wyrejestruj (sprzątanie)
@@ -82,6 +82,8 @@
     // v1.4.0 — SERP (content/serpScan.js, na żądanie) i badge po analizie bez ADV (F-HTTP-06, background.js)
     SERP_SCAN: 'ionseo/serp-scan', // wyniki organiczne, PAA, podobne wyszukiwania, przegląd od AI (tylko widoczne)
     BADGE_ANALYSIS: 'ionseo/badge-analysis', // panel → SW: {tabId, url, code:'NI'|'CSR'|''} badge karty do następnej nawigacji
+    // v1.7.0 — plakietka z dwiema wartościami z Ustawień (background/badge.js, shared/badge.js)
+    BADGE_VALUES: 'ionseo/badge-values', // panel → SW: {tabId, url, values:{id:{t,l,d?}}} wartości po analizie (≤ 4 znaki, poziom ok/warn/err)
   };
 
   // Klucze chrome.storage.session.

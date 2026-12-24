@@ -65,14 +65,14 @@
 
   /*
    * analyze({ pageUrl, html:[{lang, href, abs}], header:[{hreflang, abs, href}], canonical })
-   * → { entries, findings, selfRef, selfCode, xDefault, sources }
+   * → { entries, findings, selfRef, selfCode, selfCodes (v1.6.1: wszystkie kody wskazujące tę stronę), xDefault, sources }
    */
   function analyze({ pageUrl, html, header, canonical }) {
     const entries = [];
     for (const h of html || []) entries.push({ code: h.lang, href: h.href, abs: h.abs, source: 'html' });
     for (const h of header || []) entries.push({ code: h.hreflang, href: h.href, abs: h.abs, source: 'header' });
     const findings = [];
-    if (!entries.length) return { entries, findings, selfRef: false, selfCode: null, xDefault: false, sources: [] };
+    if (!entries.length) return { entries, findings, selfRef: false, selfCode: null, selfCodes: [], xDefault: false, sources: [] };
     for (const e of entries) {
       e.parsed = parseCode(e.code);
       e.relative = !/^https?:\/\//i.test(String(e.href || '').trim());
@@ -110,7 +110,7 @@
       if (key(entries.filter((e) => e.source === 'html')) !== key(entries.filter((e) => e.source === 'header'))) findings.push(finding('hreflang-sources-differ', 'warning', 'findHreflangSourcesDiffer'));
     }
     if (canonical && !same(canonical, pageUrl)) findings.push(finding('hreflang-on-canonicalised', 'warning', 'findHreflangOnCanonicalised'));
-    return { entries, findings, selfRef: !!selfEntry, selfCode: selfEntry ? selfEntry.code : null, xDefault, sources };
+    return { entries, findings, selfRef: !!selfEntry, selfCode: selfEntry ? selfEntry.code : null, selfCodes: [...new Set(scoped.filter((e) => e.self && !e.parsed.xDefault).map((e) => e.code))], xDefault, sources };
   }
 
   // Unikalne adresy wersji językowych (bez strony bieżącej) do sprawdzenia.
@@ -132,7 +132,7 @@
    * verdict: ok | no-return | code-mismatch | status | redirect | noindex |
    *          canonical-other | blocked | error
    */
-  function checkReturn({ pageUrl, canonical, selfCode, target, res, DOMParserCtor }) {
+  function checkReturn({ pageUrl, canonical, selfCode, selfCodes, target, res, DOMParserCtor }) {
     const out = { url: target.url, code: target.code, status: res && typeof res.status === 'number' ? res.status : null, verdict: 'error', theirCode: null, finalUrl: res && res.finalUrl ? res.finalUrl : null };
     if (!res || res.ok === false) {
       out.verdict = res && res.error === 'needs-permission' ? 'blocked' : 'error';
@@ -152,10 +152,15 @@
     if (raw.robots.some((r) => (r.name === 'robots' || r.name === 'googlebot') && NOINDEX(r.directives)) || (IonSEO.UrlStatus && IonSEO.UrlStatus.headerNoindex(headers.xRobots))) return Object.assign(out, { verdict: 'noindex' });
     const c = raw.canonical[0] || headers.canonical[0];
     if (c && !same(c.abs, base)) return Object.assign(out, { verdict: 'canonical-other', canonical: c.abs });
-    const back = theirs.find((h) => same(h.abs, pageUrl) || (canonical && same(h.abs, canonical)));
-    if (!back) return Object.assign(out, { verdict: 'no-return', theirCount: theirs.length });
-    out.theirCode = back.code;
-    if (selfCode && String(back.code).toLowerCase() !== String(selfCode).toLowerCase()) return Object.assign(out, { verdict: 'code-mismatch' });
+    // v1.6.1 (WL-08): WSZYSTKIE wpisy zwrotne (bez x-default) i WSZYSTKIE własne kody strony (pl + pl-PL); „ok”, gdy
+    // zbiory mają część wspólną (bez rozróżniania wielkości liter). Sam x-default wskazujący na nas też jest „ok”.
+    const backs = theirs.filter((h) => same(h.abs, pageUrl) || (canonical && same(h.abs, canonical)));
+    if (!backs.length) return Object.assign(out, { verdict: 'no-return', theirCount: theirs.length });
+    const lc = (c) => String(c || '').toLowerCase();
+    const backCodes = backs.map((h) => lc(h.code)).filter((c) => c && c !== 'x-default');
+    out.theirCode = (backs.find((h) => lc(h.code) !== 'x-default') || backs[0]).code;
+    const own = (selfCodes && selfCodes.length ? selfCodes : selfCode ? [selfCode] : []).map(lc).filter((c) => c && c !== 'x-default');
+    if (backCodes.length && own.length && !backCodes.some((c) => own.includes(c))) return Object.assign(out, { verdict: 'code-mismatch' });
     return Object.assign(out, { verdict: 'ok' });
   }
 

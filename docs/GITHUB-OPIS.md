@@ -14,6 +14,6 @@ Website (pole „Website”, opcjonalnie): `https://ion301.com/?utm_source=githu
 
 ## Release (pierwsza publikacja)
 
-- Tag: `v1.6.0`, tytuł: `Ion SEO 1.6.0 — AEO and hreflang` (tag i wydanie tworzy właściciel)
-- Załącznik: `dist/ion-seo-v1.6.0.zip` (z `./scripts/build-zip.sh`; `dist/` jest w `.gitignore`)
-- Opis: sekcja v1.6.0 (oraz 1.5.1 i 1.5.0, jeśli to pierwsze wydanie na GitHubie) z [ROADMAP.md](../ROADMAP.md) + link do [PRIVACY.md](PRIVACY.md)
+- Tag: `v1.6.3`, tytuł: `Ion SEO 1.6.3 — Panel: accessibility, performance, housekeeping` (tag i wydanie tworzy właściciel)
+- Załącznik: `dist/ion-seo-v1.6.3.zip` (z `./scripts/build-zip.sh`; `dist/` jest w `.gitignore`)
+- Opis: sekcja v1.6.3 (oraz 1.6.2, 1.6.1, 1.6.0, 1.5.1 i 1.5.0, jeśli to pierwsze wydanie na GitHubie) z [ROADMAP.md](../ROADMAP.md) + link do [PRIVACY.md](PRIVACY.md)

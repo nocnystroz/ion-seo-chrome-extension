@@ -30,6 +30,7 @@
 
   function statusText(r) {
     if (r.category === 'blocked') return t('lstNeedsPermission');
+    if (r.error === 'timeout') return t('lstTimeout');
     if (r.error) return t('lstError', r.error);
     return String(r.status);
   }
@@ -60,11 +61,13 @@
     if (s.summary && s.summary.blockedOrigins.length) els.lstPermissionText.textContent = t('lstPermNeeded', s.summary.blockedOrigins.length, s.summary.blockedOrigins.map((o) => IonSEO.Permissions.hostnameFromOrigin(o)).slice(0, 8).join(', '));
     if (!s.rows.length) return;
     els.lstChips.textContent = '';
+    // WU-06: w trakcie sprawdzania `summary` jest jeszcze null — częściowe wyniki liczymy na bieżąco.
+    const sum = s.summary || U().summarize(s.rows);
     for (const c of U().CATEGORIES) {
-      const n = s.summary.counts[c];
+      const n = sum.counts[c];
       els.lstChips.appendChild(P.el('span', `ion-chip${n ? '' : ' zero'}`, `${t(CAT_KEYS[c])}: ${n}`));
     }
-    P.renderFindings(els.lstFindings, s.summary.findings);
+    P.renderFindings(els.lstFindings, sum.findings);
     if (!table) table = P.createTable({ container: els.lstTable, columns: COLUMNS, rowId: (x) => x.target.ids[0] || null, onRowClick: (x) => x.target.ids[0] && P.scrollToElement(x.target.ids[0]), rowClass: (x) => (CAT_CLS[x.result.category] === 'err' ? 'ion-row-warn' : '') });
     const f = FILTERS[els.lstFilter.value] || FILTERS.all;
     table.setRows(s.rows.filter(f));

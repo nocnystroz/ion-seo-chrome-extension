@@ -227,7 +227,7 @@ module.exports = async function run() {
     const ev = rows.find((r) => r.source.startsWith('RDFa') && r.code === 'required');
     assertTrue(!!ev, 'eksport: problem z RDFa');
     const js = P.richJson(P.state.analysis);
-    assertTrue(js.rulesVersion === 4 && js.visibleChecked && js.nodes.every((n) => n.data && n.issues), 'JSON: pełny wynik (wersja reguł, dane, problemy)');
+    assertTrue(js.rulesVersion === 5 && js.visibleChecked && js.nodes.every((n) => n.data && n.issues), 'JSON: pełny wynik (wersja reguł, dane, problemy)');
     await sleep(5);
   }
 };

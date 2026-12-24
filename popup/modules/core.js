@@ -56,6 +56,7 @@
       pendingAction: null, // akcja PPM czekająca na dostęp
       scan: null, // PageScan z content/pageScan.js (tylko w pamięci panelu)
       analysis: null, // wynik P.buildAnalysis(scan)
+      nonHtml: null, // v1.6.2 (WU-04): typ MIME dokumentu innego niż HTML (PDF, obraz…) — wtedy brak analizy on-page
       analyzing: false,
       highlighted: null, // nazwa grupy podświetlonej na stronie
       ignoreTracking: true, // F-LNK-07: grupuj duplikaty bez utm_*, gclid…
@@ -235,6 +236,7 @@
     }
     if (P.refreshNav) P.refreshNav();
     if (P.renderTodo) P.renderTodo(a);
+    if (P.introSeen) P.introSeen(); // v1.6.3 (WU-13)
     if (pending.size && !idleHandle) idleHandle = idle(flushOne);
   };
 
@@ -365,6 +367,7 @@
     const { tabId, at } = st.analysis;
     st.analysis = Object.assign(P.buildAnalysis(st.scan), { tabId, at });
     P.renderViews(st.analysis);
+    if (P.sendBadgeValues) P.sendBadgeValues(); // v1.7.0: po HTTP, zmianie progów / ustawień (audyt i długości przeliczone)
     return st.analysis;
   };
 
@@ -403,6 +406,16 @@
         return null;
       }
       st.scan = res.scan;
+      // v1.6.2 (WU-04): PDF, obraz, JSON itp. — analiza on-page nie ma zastosowania; zostaje „Sprawdź HTTP” (status, X-Robots-Tag).
+      const ct = String(res.scan.contentType || '').toLowerCase().split(';')[0].trim();
+      st.nonHtml = ct && ct !== 'text/html' && ct !== 'application/xhtml+xml' ? ct : null;
+      if (st.nonHtml) {
+        st.analysis = null;
+        st.text = null;
+        if (P.showChangedBar) P.showChangedBar(null);
+        P.setAnalyzeStatus(P.t('analyzeNonHtml', st.nonHtml));
+        return null;
+      }
       if (P.showChangedBar) P.showChangedBar(null);
       st.text = null; // id bloków tekstu należały do poprzedniego skanu
       // v0.5.0: lokalne odczyty DOM po skanie (dostępność, reguły użytkownika) —
@@ -420,6 +433,7 @@
       const settled = res.scan.settle;
       P.setAnalyzeStatus(P.t('analyzeDone', res.scan.domNodes, res.scan.durationMs) + (settled && settled.changed && settled.changed.length ? ` ${P.t('analyzeSettled', settled.waitedMs)}` : ''));
       P.sendAnalysisBadge();
+      if (P.sendBadgeValues) P.sendBadgeValues(); // v1.7.0: plakietka z dwiema wartościami z Ustawień
       return st.analysis;
     })();
     let analysis = null;
@@ -460,6 +474,7 @@
   };
 
   P.resetAnalysis = function resetAnalysis() {
+    P.state.nonHtml = null;
     P.state.scan = null;
     P.state.analysis = null;
     P.state.http = null;
@@ -569,14 +584,31 @@
    * zamiast „✅ Brak wykrytych problemów” pokazujemy zdanie o zakresie karty
    * (opts.scopeKey) — bez sprzecznego „wszystko OK”.
    */
+  /*
+   * v1.6.1 (WU-05): „✅ Brak wykrytych problemów” wolno pokazać tylko wtedy, gdy CAŁA karta nie ma błędów ani ostrzeżeń.
+   * Każde wywołanie renderFindings sprawdza kartę i podmienia takie wspólne zdanie na zakresowe („Brak uwag w tej sekcji.”).
+   */
+  const BAD_SEL = '.ion-finding.error, .ion-finding.warning, .ion-badge.err, .ion-badge.warn, .ion-row-warn';
+  P.reconcileNone = function reconcileNone(from) {
+    const card = from && from.closest && from.closest('.ion-card');
+    if (!card) return;
+    const bad = !!card.querySelector(BAD_SEL);
+    for (const p of card.querySelectorAll('p[data-none="1"]')) {
+      if (bad) p.textContent = P.t('findingsNoneSection');
+      else p.textContent = P.t('findingsNone');
+    }
+  };
+
   P.renderFindings = function renderFindings(container, findings, opts = {}) {
     container.textContent = '';
     if (!findings.length) {
       const ok = document.createElement('p');
       ok.className = 'ion-muted';
-      const elsewhere = (opts.related || []).some((f) => f && (f.severity === 'error' || f.severity === 'warning'));
-      ok.textContent = elsewhere && opts.scopeKey ? P.t(opts.scopeKey) : P.t('findingsNone');
+      const elsewhere = opts.elsewhere || (opts.related || []).some((f) => f && (f.severity === 'error' || f.severity === 'warning'));
+      ok.textContent = opts.noneKey ? P.t(opts.noneKey) : elsewhere && opts.scopeKey ? P.t(opts.scopeKey) : P.t('findingsNone');
+      if (!opts.noneKey && !(elsewhere && opts.scopeKey)) ok.dataset.none = '1';
       container.appendChild(ok);
+      P.reconcileNone(container);
       return;
     }
     const ul = document.createElement('ul');
@@ -595,6 +627,7 @@
       ul.appendChild(li);
     }
     container.appendChild(ul);
+    P.reconcileNone(container);
   };
 
   // Schowek (przyciski „Kopiuj”); status w elemencie `statusEl`.
@@ -615,6 +648,11 @@
   P.el = function el(tag, className, text) {
     const n = document.createElement(tag);
     if (className) n.className = className;
+    // v1.6.3 (WU-12): tytuł karty to nagłówek w drzewie dostępności (nawigacja po nagłówkach w czytniku ekranu).
+    if (className && /(?:^|\s)ion-card-title(?:\s|$)/.test(className)) {
+      n.setAttribute('role', 'heading');
+      n.setAttribute('aria-level', '2');
+    }
     if (text !== undefined && text !== null) n.textContent = String(text);
     return n;
   };

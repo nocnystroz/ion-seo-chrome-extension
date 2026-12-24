@@ -520,9 +520,6 @@
       case M.NET_ELEMENTS:
         sendResponse({ ok: true, items: elementInfo(message.ids), heads: headInfo() });
         return false;
-      case M.NET_RESOURCES:
-        sendResponse({ ok: true, resources: resources() });
-        return false;
       case M.NET_DISCARD:
         discard();
         sendResponse({ ok: true });

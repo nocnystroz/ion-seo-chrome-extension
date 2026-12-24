@@ -36,11 +36,26 @@
   }
 
   // Zdania: koniec po . ! ? … przed wielką literą/cyfrą/cudzysłowem albo nowa linia.
+  // v1.6.3 (WL-27): skróty PL / EN, po których kropka nie kończy zdania („ul. Długa”, „tel. 58…”, „art. 5”, „dr Nowak”).
+  const ABBREVIATIONS = new Set(('ul al os tel godz np tzn tzw tj itd itp wg ww zob por poz pkt rys tab str nr art ust par rozdz lit ' +
+    'dr prof mgr inż hab płk gen ppłk kpt św im ks bp woj pow gm tys mln mld ' +
+    'mr mrs ms sr jr vs etc fig approx ltd dept vol').split(' '));
   function sentences(s) {
-    return String(s == null ? '' : s)
-      .split(/(?<=[.!?…])\s+(?=[\p{Lu}\p{N}"„«(])|\n+/u)
-      .map((x) => normalizeSpace(x))
-      .filter((x) => countWords(x) > 0);
+    const parts = String(s == null ? '' : s).split(/(?<=[.!?…])\s+(?=[\p{Lu}\p{N}"„«(])|\n+/u);
+    const merged = [];
+    for (const part of parts) {
+      const prev = merged.length ? merged[merged.length - 1] : null;
+      // Poprzedni kawałek kończy się skrótem z kropką (a nie końcem zdania) — sklejamy z bieżącym.
+      if (prev !== null && /\.$/.test(prev) && !/\n/.test(prev)) {
+        const last = (/(?:^|[\s(„"«])([\p{L}]+(?:\.[\p{L}]+)*)\.$/u.exec(prev) || [])[1];
+        if (last && (ABBREVIATIONS.has(last.toLowerCase()) || /^\p{L}(\.\p{L})+$/u.test(last))) {
+          merged[merged.length - 1] = `${prev} ${part}`;
+          continue;
+        }
+      }
+      merged.push(part);
+    }
+    return merged.map((x) => normalizeSpace(x)).filter((x) => countWords(x) > 0);
   }
 
   // Sylaby (przybliżenie): PL — grupy samogłosek („nie” = 1, „dziecko” = 2);
@@ -52,7 +67,17 @@
       if (n > 1 && /[^aeiouy]e$/.test(w)) n--;
       return Math.max(1, n);
     }
-    return Math.max(1, (w.match(/[aąeęioóuy]+/g) || []).length);
+    // v1.6.3 (WL-27): „i” + samogłoska to jedna sylaba („nie”, „dziecko”, „historia”), „au” / „eu” na początku wyrazu też
+    // („auto”, „europa”); pozostałe sąsiednie samogłoski to osobne sylaby („na-u-ka”, „i-de-a”).
+    let n = 0;
+    const V = 'aąeęioóuy';
+    for (let i = 0; i < w.length; i++) {
+      if (!V.includes(w[i])) continue;
+      const prev = i > 0 ? w[i - 1] : '';
+      const joined = V.includes(prev) && (prev === 'i' || (i === 1 && ((prev === 'a' && w[i] === 'u') || (prev === 'e' && w[i] === 'u'))));
+      if (!joined) n++;
+    }
+    return Math.max(1, n);
   }
 
   // Długie słowo: ≥ 4 sylaby (PL, jak w FOG-PL) albo ≥ 3 (EN, jak w FOG).

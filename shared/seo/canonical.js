@@ -59,7 +59,8 @@
     // Wyrenderowany DOM pierwszy (to widzi Google po renderowaniu), potem
     // nagłówek, potem surowy HTML.
     const effective = dom[0] || (header && header[0]) || (rawList && rawList[0]) || null;
-    const status = !effective ? 'none' : same(effective, pageUrl) ? 'self' : 'other';
+    const trackingOnly = !!effective && !same(effective, pageUrl) && !!IonSEO.Links && IonSEO.Links.sameIgnoringTracking(effective, pageUrl); // WL-07
+    const status = !effective ? 'none' : same(effective, pageUrl) || trackingOnly ? 'self' : 'other';
 
     const hreflang = scan.hreflang || [];
     if (hreflang.length && !hreflang.some((h) => same(h.abs, pageUrl) || (effective && same(h.abs, effective)))) {

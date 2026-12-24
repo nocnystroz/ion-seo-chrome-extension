@@ -12,7 +12,7 @@ Ion SEO (MIT, see [LICENSE](LICENSE)) bundles the third-party components below. 
 
 | Komponent | Wersja | Plik w paczce | Licencja | Tekst licencji | Prawa autorskie | Źródło | Użycie w Ion SEO |
 |---|---|---|---|---|---|---|---|
-| SheetJS Community Edition | 0.18.5 | `lib/xlsx.full.min.js` | Apache-2.0 | `lib/XLSX-LICENSE` | (C) 2013-present SheetJS LLC | https://sheetjs.com, https://git.sheetjs.com/sheetjs/sheetjs | eksport XLSX (panel) |
+| SheetJS Community Edition | 0.20.3 | `lib/xlsx.full.min.js` | Apache-2.0 | `lib/XLSX-LICENSE` | (C) 2013-present SheetJS LLC | https://sheetjs.com, https://git.sheetjs.com/sheetjs/sheetjs | eksport XLSX (panel) |
 | @mozilla/readability | 0.6.0 | `lib/readability.min.js` | Apache-2.0 | `lib/READABILITY-LICENSE` | Copyright (c) 2010 Arc90 Inc, Mozilla | https://github.com/mozilla/readability | „Kopiuj jako Markdown”: wybór treści głównej |
 | Turndown | 7.2.5 | `lib/turndown.min.js` | MIT | `lib/TURNDOWN-LICENSE` | Copyright (c) 2017 Dom Christie | https://github.com/mixmark-io/turndown | HTML → Markdown |
 | turndown-plugin-gfm | 1.0.2 | `lib/turndown-plugin-gfm.min.js` | MIT | `lib/TURNDOWN-PLUGIN-GFM-LICENSE` | Copyright (c) 2017 Dom Christie | https://github.com/mixmark-io/turndown-plugin-gfm | tabele GFM w Markdown |
@@ -24,7 +24,7 @@ Ion SEO (MIT, see [LICENSE](LICENSE)) bundles the third-party components below. 
 - Każdy plik w `lib/` ma na początku dodany jednowierszowy baner (`/*! nazwa wersja | licencja | … */`) ze wskazaniem pliku licencji. Kod bibliotek nie był zmieniany.
 - `readability.min.js`, `turndown*.min.js` — zminifikowane buildy przeniesione z IonScrape (`IonScrape/lib`) bez zmiany wersji (DECYZJE D-33).
 - `web-vitals.attribution.iife.js` — oficjalny build z pakietu npm, usunięty wyłącznie komentarz `sourceMappingURL` (D-64).
-- `xlsx.full.min.js` — oficjalny build, skopiowany z IonScrape; skrót SHA-256 przed dodaniem banera zapisany w banerze.
+- `xlsx.full.min.js` — oficjalny build 0.20.3 z cdn.sheetjs.com (v1.6.2, WK-14; wcześniej 0.18.5 z IonScrape — wersje przed 0.19.3 / 0.20.2 mają publiczne CVE-2023-30533 i CVE-2024-22363, dotyczące parsowania plików; Ion SEO plików XLSX nie odczytuje, wyłącznie zapisuje, a test statyczny pilnuje braku `XLSX.read` / `readFile`). Pełny skrót SHA-256 pliku przed dodaniem banera: `cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41`.
 - `shared/seo/schemaorgVocab.js` — **utwór zależny** od słownika schema.org: wyciąg typów, nadtypów, `domainIncludes`, `rangeIncludes` i enumeracji, wygenerowany skryptem `scripts/build-schemaorg-vocab.js` z oficjalnego pliku JSON-LD. Zgodnie z CC BY-SA 3.0 ten plik (dane) jest udostępniany na tej samej licencji; reszta Ion SEO pozostaje na MIT.
 
 ## Czego nie ma w paczce

@@ -81,7 +81,7 @@
     const api = source === 'api';
     const domain = api ? String(raw.domain || '') : pageHost;
     const expires = api && !raw.session && typeof raw.expirationDate === 'number' ? raw.expirationDate : null;
-    const cls = IonSEO.CookiePatterns ? IonSEO.CookiePatterns.classify(raw.name, domain) : { category: 'unknown', vendor: '' };
+    const cls = IonSEO.CookiePatterns ? IonSEO.CookiePatterns.classify(raw.name, domain, pageHost) : { category: 'unknown', vendor: '' };
     const value = String(raw.value || '');
     const row = {
       name: String(raw.name || ''),

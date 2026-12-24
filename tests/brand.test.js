@@ -6,7 +6,7 @@
  *  - logo w nagłówku, stopce, Ustawieniach („Polecane”) i raporcie; h1 i linki stopki bez zmian;
  *  - kontrast WCAG AA tokenów marki w jasnym i ciemnym motywie (liczony z plików CSS, nie z kopii);
  *  - kolory stanów OK / ostrzeżenie / błąd i klas SSR bez zmian, brak resztek indygo;
- *  - ikona na pasku bez zmian (D-100: odróżnialna od IonScrape);
+ *  - ikona na pasku: do 1.6.3 bez zmian (D-100), od 1.6.4 „o” z logo (D-244) — sumy MD5 pilnuje ten plik, kształt i kontrast v164.test.js;
  *  - licencja: logo i znaki ion301 poza MIT (LICENSE, THIRD-PARTY.md, README EN+PL).
  */
 const fs = require('fs');
@@ -204,9 +204,9 @@ module.exports = async function run() {
   const INDIGO = /#4338ca|#3730a3|#312e81|#a5b4fc|#818cf8|#eef0fe|#26244f|#c7d2fe|rgba\(\s*67,\s*56,\s*202|rgba\(\s*165,\s*180,\s*252/i;
   const runtimeAll = [...runtime, 'popup/report.html', 'scripts/make-cws-assets.js'];
   assertDeepEqual(runtimeAll.filter((f) => INDIGO.test(read(f))), [], 'brak resztek indygo D-100 w panelu, nakładce, raporcie i kafelkach CWS');
-  const ICON_MD5 = { 'icons/icon16.png': 'ef00befcd0b57079927ce6fa87a14783', 'icons/icon32.png': '18e6a9602b09cbd01b7c2895b6d432f6', 'icons/icon48.png': 'c832571c7710e13d96f9304c6058ff21', 'icons/icon128.png': 'aea37fcf4974b12dad2af12f054dfbb4' };
+  const ICON_MD5 = { 'icons/icon16.png': '5fdee35d60ebbdd038d8f89463db2643', 'icons/icon32.png': 'd2b9713c9ad9abe1b2bce123800ca0c0', 'icons/icon48.png': '39d989ee67249d2ddb08f316335b362a', 'icons/icon128.png': '569d9688c963de9362724c1113deb00a' };
   const md5 = (f) => crypto.createHash('md5').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
-  assertDeepEqual(Object.keys(ICON_MD5).filter((f) => md5(f) !== ICON_MD5[f]), [], 'ikona na pasku Chrome bez zmian (D-100: koło indygo/fiolet z pomarańczowym słupkiem — odróżnialna od zielonego kwadratu IonScrape)');
+  assertDeepEqual(Object.keys(ICON_MD5).filter((f) => md5(f) !== ICON_MD5[f]), [], 'ikona na pasku Chrome = „o” z logo ion301 na kołowej tarczy (D-244, od 1.6.4; w 1.4.2–1.6.3 koło indygo/fiolet z D-100); szczegóły i kontrast: v164.test.js');
 
   suite('v1.4.2 — licencja: logo i znaki ion301 poza MIT');
   const lic = read('LICENSE');
@@ -218,5 +218,5 @@ module.exports = async function run() {
   assertTrue(/<img src="assets\/brand\/ion301-logo-plate\.svg" alt="ion301"/.test(readme), 'README: logo z repozytorium (plik lokalny, nie hotlink)');
   const pkg = JSON.parse(read('package.json'));
   const man = JSON.parse(read('manifest.json'));
-  assertTrue(man.version === '1.6.0' && pkg.version === man.version, 'wersja 1.6.0 w manifest.json i package.json (branding z v1.4.2 bez zmian, O-8 → D-184)');
+  assertTrue(man.version === '1.7.0' && pkg.version === man.version, 'wersja 1.7.0 w manifest.json i package.json (branding z v1.4.2; ikona od 1.6.4 — D-244)');
 };

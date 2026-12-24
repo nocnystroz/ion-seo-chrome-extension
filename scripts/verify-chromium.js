@@ -16,7 +16,14 @@
  *  K — v1.5.0 raport dla klienta / developera, pełny audyt, porównanie przed / po i dwóch adresów, alt na obrazach;
  *  L — v1.5.1 podpowiedzi: najechanie, fokus, Esc, krawędzie 280 / 400 / 480 px, jasny / ciemny, Ustawienia, raport;
  *  M — v1.6.0 AEO i hreflang: sygnały cytowalności, jedna tabela botów, „jak GPTBot” z karty GEO, macierz zwrotności,
- *      hreflang w mapie witryny, rozbicie LCP, układ 280–480 px, dokumentacja reguł w raporcie dla developera):
+ *      hreflang w mapie witryny, rozbicie LCP, układ 280–480 px, dokumentacja reguł w raporcie dla developera;
+ *  N — v1.6.1 wiarygodny werdykt i prywatność: robots.txt „nieznany”, limit czasu i „Anuluj”, trasa SPA ze statusem 404,
+ *      brak żądań z „Kopiuj jako Markdown” i podglądu „bez JS”, karty bez sprzecznych ✅, storage.session pełny; w L: WU-07, WU-18;
+ *  O — v1.6.2 trafność reguł: wyniki wstępne poza migawką, dokument inny niż HTML (obraz), fałszywe alarmy w prawdziwym DOM
+ *      (kotwice, SVG, obraz 2×, piksel, meta w shadow root), deklaratywny shadow DOM; w E: nagłówki cache bez pamięci podręcznej):
+ *  P — v1.6.3 panel: porcjowanie na dużej stronie (WU-08 / 16), kontrast i rozmiar tekstu, nagłówki, treść dociągana (WL-21);
+ *  Q — v1.7.0 plakietka na ikonie: Ustawienia (podgląd, wybór wartości), wartości z analizy w panelu, opt-in webRequest (status
+ *      i przekierowania każdej strony), kolejka priorytetów, restart service workera, zamknięcie karty (Q_SHOT=plik.png zapisuje zrzut karty);
  *  A) rozpakowany ZIP bez zmian — uprawnienia, menu, panel, opcje, baner „Kliknij ikonę”;
  *  B) KOPIA ZIP-a z jedną zmianą w manifest.json: host_permissions ["http://127.0.0.1/*"].
  *     Headless nie umie dać grantu activeTab (klik ikony) ani zatwierdzić okna zgody, a bez
@@ -36,6 +43,19 @@ const exe = process.env.CHROMIUM_PATH || (() => { const base = path.join(process
 const VERSION = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).version;
 const results = [];
 const ok = (cond, label, extra) => { results.push([!!cond, label]); console.log(`${cond ? '✅' : '❌'} ${label}${extra ? ' — ' + extra : ''}`); };
+// v1.6.3 (WK-15 c): `.catch(soft())` po oczekiwaniach połykał informację, które oczekiwanie wygasło — teraz trafia do logu (z numerem linii).
+const soft = () => {
+  const where = (new Error().stack || '').split('\n')[2] || '';
+  const m = /verify-chromium\.js:(\d+)/.exec(where);
+  const line = m ? m[1] : '?';
+  return (e) => { console.log(`   ⚠ oczekiwanie wygasło (linia ${line}): ${String((e && e.message) || e).split('\n')[0].slice(0, 120)}`); return null; };
+};
+// Katalogi tymczasowe (profile Chromium, pobrane pliki) są sprzątane na końcu — nie zostają setki katalogów `profile-*` / `dl-*`.
+const TMP = [];
+const tmpDir = (base, prefix) => { const d = fs.mkdtempSync(path.join(base, prefix)); TMP.push(d); return d; };
+const cleanTmp = () => { for (const d of TMP.splice(0)) fs.rmSync(d, { recursive: true, force: true }); };
+// Podpowiedź widoczna (zamiast sztywnego czekania 650 ms przy opóźnieniu 450 ms).
+const tipShown = (page) => page.waitForFunction(() => { const t = document.getElementById('ion-tip'); return !!t && !t.hidden && t.textContent.length > 0; }, null, { timeout: 6000 }).catch(soft());
 
 const PICKER_PAGE = `<!doctype html><html lang="pl"><head><title>Picker</title></head><body>
 <main><h1 id="h1" style="margin:40px">Buty do biegania</h1><p class="lead" style="margin:40px">Najlepsze <b id="b">buty</b> na asfalt.</p>
@@ -174,7 +194,8 @@ function startServer() {
     if (req.url === '/v143/noindex') return res.end(V143_NOINDEX);
     if (req.url.startsWith('/v150/page')) return res.end(V150_PAGE(req.url.includes('zmiana') ? 'Buty Turbo 2 — sklep Biegacz' : 'Buty Turbo — sklep'));
     if (req.url === '/v150/other') return res.end(V150_OTHER);
-    if (req.url.startsWith('/v150/img.png')) { res.setHeader('content-type', 'image/png'); return res.end(PNG_1); }
+    // v1.6.2 (WL-19): obraz 1×1 to piksel śledzący (nie „brak alt”) — fixture ma obraz 2×1, żeby rule „img-alt” nadal miała się czego czepiać.
+    if (req.url.startsWith('/v150/img.png')) { res.setHeader('content-type', 'image/png'); return res.end(OG_PNG); }
     if (req.url === '/stary') { res.statusCode = 301; res.setHeader('location', '/buty/asfalt/'); return res.end(); }
     if (req.url === '/tymczasowy') { res.statusCode = 302; res.setHeader('location', '/nowy-cel'); return res.end(); }
     if (req.url.startsWith('/nowy-cel')) {
@@ -203,13 +224,15 @@ function startServer() {
 }
 
 async function launch(extDir) {
-  const userDataDir = fs.mkdtempSync(path.join(path.dirname(extDir), 'profile-'));
+  const userDataDir = tmpDir(path.dirname(extDir), 'profile-');
   const ctx = await chromium.launchPersistentContext(userDataDir, {
     executablePath: exe,
     headless: true,
     acceptDownloads: true,
     args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
   });
+  const closeCtx = ctx.close.bind(ctx);
+  ctx.close = async (...a) => { try { return await closeCtx(...a); } finally { fs.rmSync(userDataDir, { recursive: true, force: true }); } };
   let sw = ctx.serviceWorkers()[0];
   if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 15000 });
   return { ctx, sw, extId: new URL(sw.url()).host };
@@ -237,6 +260,19 @@ async function openView(panel, view) {
 
 async function activeTab(sw) {
   return sw.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true })).map((t) => ({ id: t.id, url: t.url || null, windowId: t.windowId }))[0]);
+}
+
+// v1.7.0: plakietkę rysuje jeden właściciel (background/badge.js) z odszumianiem — czytamy ją z krótkim oczekiwaniem na oczekiwany tekst
+// (zamiast sztywnego sleep); zwraca ostatnio odczytany tekst, więc przy błędzie komunikat pokazuje, co było na ikonie.
+async function badgeText(sw, tabId, expected, ms = 4000) {
+  const t0 = Date.now();
+  let text = null;
+  do {
+    text = await sw.evaluate((t) => chrome.action.getBadgeText({ tabId: t }), tabId);
+    if (expected === undefined || text === expected) return text;
+    await new Promise((r) => setTimeout(r, 60));
+  } while (Date.now() - t0 < ms);
+  return text;
 }
 
 // ---------------- A: paczka bez zmian ----------------
@@ -311,7 +347,7 @@ async function partA(port) {
     await side.waitForFunction(() => window.IonPanel && window.IonPanel.ready);
     await side.evaluate(() => window.IonPanel.ready);
     await sw.evaluate(async (t) => { await self.IonSEO.ContextMenu.handleClick({ menuItemId: 'ion-seo-ngrams-selection', frameId: 0, pageUrl: `http://127.0.0.1:${t.port}/`, selectionText: 'Buty do biegania są lekkie. Buty do biegania Nike.' }, { id: t.id, windowId: t.windowId }); }, { id: tabInfo.id, windowId: tabInfo.windowId, port });
-    await side.waitForFunction(() => document.querySelector('#selection-ngrams tbody tr'), null, { timeout: 8000 }).catch(() => null);
+    await side.waitForFunction(() => document.querySelector('#selection-ngrams tbody tr'), null, { timeout: 8000 }).catch(soft());
     const ng = await side.evaluate(() => ({ access: window.IonPanel.state.access, fromMenu: window.IonPanel.state.selection && window.IonPanel.state.selection.fromMenu, rows: [...document.querySelectorAll('#selection-ngrams tbody tr')].map((r) => r.firstChild.textContent) }));
     ok(ng.access !== 'granted' && ng.access !== 'temporary' && ng.fromMenu && ng.rows.includes('buty') && ng.rows.includes('biegania'), 'A: PPM „N-gramy z zaznaczenia” bez dostępu do strony (info.selectionText) → n-gramy w panelu', JSON.stringify(ng));
     await side.close();
@@ -433,14 +469,14 @@ async function partB(port) {
     const clicksBefore = await target.evaluate(() => window.__clicks || 0);
     await target.evaluate(() => document.addEventListener('click', () => { window.__clicks = (window.__clicks || 0) + 1; }));
     await target.mouse.click(b.x + 6, b.y - 8);
-    await panel.waitForFunction(() => document.querySelector('#headings-tree .ion-hrow.ion-flash'), null, { timeout: 4000 }).catch(() => null);
+    await panel.waitForFunction(() => document.querySelector('#headings-tree .ion-hrow.ion-flash'), null, { timeout: 4000 }).catch(soft());
     const flashed = await panel.evaluate(() => { const r = document.querySelector('#headings-tree .ion-hrow.ion-flash'); return r && r.querySelector('.ion-htext').textContent; });
     ok(flashed === 'Jak wybrać buty?', 'Blink: klik w etykietę H2 na stronie → mignięcie wiersza w panelu', String(flashed));
     ok((await target.evaluate(() => window.__clicks || 0)) === clicksBefore, 'Blink: klik w etykietę nie dociera do listenerów strony');
     // Klik w wiersz panelu → przewinięcie strony (przewiń najpierw na dół).
     await target.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await panel.click('#headings-tree .ion-hrow.lvl1 > .ion-hline');
-    await target.waitForFunction(() => { const r = document.querySelector('h1').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 3000 }).catch(() => null);
+    await target.waitForFunction(() => { const r = document.querySelector('h1').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 3000 }).catch(soft());
     ok(await target.evaluate(() => { const r = document.querySelector('h1').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'Blink: klik w wiersz H1 → strona przewinięta do nagłówka');
     await panel.click('#btn-headings-highlight');
     await panel.waitForFunction(() => document.getElementById('btn-headings-highlight').getAttribute('aria-pressed') === 'false');
@@ -457,7 +493,7 @@ async function partB(port) {
     const h1 = await (await target.$('#h1')).boundingBox();
     await target.mouse.move(h1.x + 20, h1.y + 10);
     await target.mouse.click(h1.x + 20, h1.y + 10);
-    await panel.waitForFunction(() => document.getElementById('el-selector').textContent === '#h1', null, { timeout: 4000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('el-selector').textContent === '#h1', null, { timeout: 4000 }).catch(soft());
     ok((await panel.textContent('#el-selector')) === '#h1' && (await panel.textContent('#el-xpath')) === '//*[@id="h1"]', 'Blink: picker przez rozszerzenie → selektor CSS i XPath w panelu');
     ok((await target.evaluate(() => window.__pageClicks || 0)) === 0, 'Blink: klik pickera nie dotarł do listenera strony (capture)');
     const seoRow = await panel.$$eval('#el-seo dd', (dd) => dd.map((d) => d.textContent));
@@ -467,12 +503,12 @@ async function partB(port) {
     const inner = await (await target.evaluateHandle(() => document.getElementById('sh').shadowRoot.querySelector('.inner'))).asElement().boundingBox();
     await target.mouse.move(inner.x + 15, inner.y + 8);
     await target.mouse.click(inner.x + 15, inner.y + 8);
-    await panel.waitForFunction(() => document.getElementById('el-selector').textContent.includes(' >>> '), null, { timeout: 4000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('el-selector').textContent.includes(' >>> '), null, { timeout: 4000 }).catch(soft());
     ok((await panel.textContent('#el-selector')).includes(' >>> '), 'Blink: element w otwartym Shadow DOM → „host >>> element”');
     await panel.click('#btn-pick');
     await target.bringToFront();
     await target.keyboard.press('Escape');
-    await panel.waitForFunction(() => document.getElementById('pick-status').textContent.includes('Anulowano'), null, { timeout: 4000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('pick-status').textContent.includes('Anulowano'), null, { timeout: 4000 }).catch(soft());
     ok((await panel.textContent('#pick-status')).includes('Anulowano'), 'Blink: Esc anuluje picker');
 
     // PPM „Analizuj stronę”: routing w SW (handleClick) → panel bez ?tabId= wykonuje akcję.
@@ -483,7 +519,7 @@ async function partB(port) {
     await side.waitForFunction(() => window.IonPanel && window.IonPanel.ready);
     await side.evaluate(() => window.IonPanel.ready);
     await sw.evaluate(async (t) => { await self.IonSEO.ContextMenu.handleClick({ menuItemId: 'ion-seo-analyze-page', frameId: 0, pageUrl: t.url }, { id: t.id, windowId: t.windowId, url: t.url }); }, { id: tab.id, windowId: tab.windowId, url: `http://127.0.0.1:${port}/problemy` });
-    await side.waitForFunction(() => window.IonPanel.state.analysis && window.IonPanel.state.analysis.meta.title.text === 'Za krótki', null, { timeout: 8000 }).catch(() => null);
+    await side.waitForFunction(() => window.IonPanel.state.analysis && window.IonPanel.state.analysis.meta.title.text === 'Za krótki', null, { timeout: 8000 }).catch(soft());
     const menuRun = await side.evaluate(() => ({ log: window.IonPanel.menuLog.length, view: window.IonPanel.state.view, h1: window.IonPanel.allFindings(window.IonPanel.state.analysis).some((f) => window.IonSEO.t(f.msgKey, ...f.params).includes('Brak nagłówka H1')) }));
     ok(menuRun.log === 1 && menuRun.view === 'overview' && menuRun.h1, 'B: akcja PPM „Analizuj stronę” (SW → storage.session + broadcast) wykonana raz, problemy na liście', JSON.stringify(menuRun));
     const pending = await sw.evaluate(async () => (await chrome.storage.session.get('ionseo_menu_pending')).ionseo_menu_pending || null);
@@ -669,7 +705,7 @@ async function verifyS4(sw, panel, target, tab, port, extId, ctx) {
   await target.waitForTimeout(200); // hover liczony przy mousemove
   await target.keyboard.press('ArrowUp');
   await target.keyboard.press('Enter');
-  await panel.waitForFunction(() => document.getElementById('el-selector').textContent === '#artykul', null, { timeout: 4000 }).catch(() => null);
+  await panel.waitForFunction(() => document.getElementById('el-selector').textContent === '#artykul', null, { timeout: 4000 }).catch(soft());
   const pickedSel = await panel.textContent('#el-selector');
   ok(pickedSel === '#artykul', 'picker: ↑ do rodzica → #artykul', pickedSel);
   await panel.click('#btn-el-scope');
@@ -686,7 +722,7 @@ async function verifyS4(sw, panel, target, tab, port, extId, ctx) {
   await side.waitForFunction(() => window.IonPanel && window.IonPanel.ready);
   await side.evaluate(() => window.IonPanel.ready);
   await sw.evaluate(async (t) => { await self.IonSEO.ContextMenu.handleClick({ menuItemId: 'ion-seo-ngrams-selection', frameId: 0, pageUrl: t.url, selectionText: t.sel.replace(/\s+/g, ' ') }, { id: t.id, windowId: t.windowId, url: t.url }); }, { id: tab.id, windowId: tab.windowId, url: `http://127.0.0.1:${port}/poradnik`, sel: selText });
-  await side.waitForFunction(() => window.IonPanel.state.selection && !window.IonPanel.state.selection.fromMenu && document.querySelector('#selection-ngrams tbody tr'), null, { timeout: 8000 }).catch(() => null);
+  await side.waitForFunction(() => window.IonPanel.state.selection && !window.IonPanel.state.selection.fromMenu && document.querySelector('#selection-ngrams tbody tr'), null, { timeout: 8000 }).catch(soft());
   const sel = await side.evaluate(() => ({ s: window.IonPanel.state.selection, view: window.IonPanel.state.view, rows: document.querySelectorAll('#selection-ngrams tbody tr').length }));
   ok(sel.s && !sel.s.fromMenu && sel.s.text.includes('\n') && sel.view === 'element' && sel.rows > 0, 'PPM „N-gramy z zaznaczenia”: getSelection() z Blinka (z podziałem linii), n-gramy w karcie', JSON.stringify({ fromMenu: sel.s && sel.s.fromMenu, nl: sel.s && sel.s.text.includes('\n'), rows: sel.rows }));
   await side.close();
@@ -696,7 +732,7 @@ async function verifyS4(sw, panel, target, tab, port, extId, ctx) {
 // ---------------- v0.2.0: SSR vs CSR ----------------
 async function openSsr(panel, target, port, name) {
   await target.goto(`http://127.0.0.1:${port}/ssr/${name}`);
-  await target.waitForFunction(() => window.__ionFixtureDone === true, null, { timeout: 8000 }).catch(() => null);
+  await target.waitForFunction(() => window.__ionFixtureDone === true, null, { timeout: 8000 }).catch(soft());
   await panel.waitForFunction((n) => { const a = window.IonPanel.state.analysis; return a && a.scan.url.endsWith(`/ssr/${n}`); }, name, { timeout: 8000 });
   // DOM po JS: ponowna analiza po zakończeniu renderu po stronie klienta.
   await openView(panel, 'overview');
@@ -743,24 +779,24 @@ async function verifyS56(sw, panel, target, tab, port, extId, ctx, requestLog) {
   ok(docReqs.length === 1 && docReqs[0].cookie.includes('ionssr=1') && requestLog.slice(before).length === 1, 'Blink: „Analizuj SSR vs CSR” = 1 żądanie (dokument, z cookie strony)', JSON.stringify(requestLog.slice(before)));
   const warn = await panel.textContent('#ssr-warnings');
   ok(warn.includes('Ponowne pobranie ≠ oryginał') && (await panel.textContent('#ssr-source')).includes('jak użytkownik'), 'Blink: etykieta źródła i ostrzeżenie re-fetch ≠ oryginał');
-  await panel.waitForFunction(() => window.IonPanel.state.ssr.diff && window.IonPanel.state.ssr.diff.result, null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.state.ssr.diff && window.IonPanel.state.ssr.diff.result, null, { timeout: 8000 }).catch(soft());
   const diff = await panel.evaluate(() => ({ engine: window.IonPanel.diffEngine, pct: window.IonPanel.state.ssr.diff && window.IonPanel.state.ssr.diff.result && window.IonPanel.state.ssr.diff.result.pctAfterJs, ins: document.querySelectorAll('#ssr-diff ins').length }));
   ok(diff.engine === 'worker' && diff.pct === 100 && diff.ins > 0, 'Blink: diff treści w Web Workerze (CSP script-src self), 100% słów po JS', JSON.stringify(diff));
   await panel.click('#btn-ssr-highlight');
-  await panel.waitForFunction(() => document.getElementById('btn-ssr-highlight').getAttribute('aria-pressed') === 'true', null, { timeout: 4000 }).catch(() => null);
+  await panel.waitForFunction(() => document.getElementById('btn-ssr-highlight').getAttribute('aria-pressed') === 'true', null, { timeout: 4000 }).catch(soft());
   const st = await overlayState(sw, tab.id);
   ok(st && st.counts.ssr >= 8 && st.legend.ssr && st.legend.ssr[0].startsWith('CSR'), 'Blink: nakładka klas + legenda na stronie', JSON.stringify(st && { counts: st.counts, legend: st.legend }));
   await panel.click('#btn-ssr-highlight');
   const botBefore = requestLog.length;
   await panel.selectOption('#ssr-variant', 'bot');
-  await panel.waitForFunction(() => window.IonPanel.ssrFor() && window.IonPanel.ssrFor().variant === 'bot', null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.ssrFor() && window.IonPanel.ssrFor().variant === 'bot', null, { timeout: 8000 }).catch(soft());
   const botReq = requestLog.slice(botBefore).filter((r) => r.url === '/ssr/pure-csr');
   ok(botReq.length === 1 && !botReq[0].cookie, 'Blink: „jak bot” z panelu — bez cookies', JSON.stringify(botReq));
   ok((await panel.textContent('#ssr-warnings')).includes('dają te same klasy'), 'Blink: porównanie użytkownik vs bot');
   await panel.selectOption('#ssr-variant', 'user');
-  await panel.waitForFunction(() => window.IonPanel.ssrFor() && window.IonPanel.ssrFor().variant === 'user', null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.ssrFor() && window.IonPanel.ssrFor().variant === 'user', null, { timeout: 8000 }).catch(soft());
   await panel.click('#btn-ssr-source');
-  await panel.waitForFunction(() => document.querySelectorAll('#ssr-source-view .ion-src-line').length > 0, null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => document.querySelectorAll('#ssr-source-view .ion-src-line').length > 0, null, { timeout: 8000 }).catch(soft());
   const src = await panel.evaluate(() => ({ lines: document.querySelectorAll('#ssr-source-view .ion-src-line').length, ins: document.querySelectorAll('#ssr-source-view .ion-src-i').length }));
   ok(src.lines > 10 && src.ins > 5, 'Blink: źródło vs DOM (diff linii w Workerze)', JSON.stringify(src));
   const md = await panel.evaluate(() => window.IonPanel.botReportMarkdown());
@@ -770,15 +806,15 @@ async function verifyS56(sw, panel, target, tab, port, extId, ctx, requestLog) {
   await openSsr(panel, target, port, 'noscript');
   await runSsr(panel);
   await panel.click('#btn-ssr-sandbox');
-  await panel.waitForFunction(() => document.querySelectorAll('#ssr-sandbox iframe').length === 2, null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => document.querySelectorAll('#ssr-sandbox iframe').length === 2, null, { timeout: 8000 }).catch(soft());
   await panel.waitForTimeout(500);
   const frames = panel.frames().filter((f) => f !== panel.mainFrame());
   const sbox = [];
   for (const f of frames) {
     sbox.push(await f.evaluate(() => ({ text: document.body ? document.body.innerText.slice(0, 200) : '', done: window.__ionFixtureDone === true, img: document.querySelector('img') ? document.querySelector('img').naturalWidth : -1 })).catch((e) => ({ error: e.message.slice(0, 80) })));
   }
-  const rawFrame = sbox.find((x) => x.text && x.text.includes('Włącz JavaScript'));
-  ok(frames.length === 2 && rawFrame && !rawFrame.done, 'Blink: sandbox bez allow-scripts — <noscript> widoczny, JS strony nie wykonał się', JSON.stringify(sbox));
+  // v1.6.1 (WK-05): <noscript> jest usuwany z podglądu (piksele GTM / Meta) — treść „Włącz JavaScript” nie może się pojawić, a JS strony nie wykonuje się w żadnej ramce.
+  ok(frames.length === 2 && sbox.every((x) => !x.done && !(x.text || '').includes('Włącz JavaScript')), 'Blink: sandbox bez allow-scripts — <noscript> usunięty (WK-05), JS strony nie wykonał się', JSON.stringify(sbox));
   ok(sbox.some((x) => x.img > 0), 'Blink: sandbox — obrazy z serwera strony przez <base href>', JSON.stringify(sbox.map((x) => x.img)));
 
   // 4. Hydratacja + PPM „SSR vs CSR dla tego elementu” (SW → panel bez ?tabId=).
@@ -790,7 +826,7 @@ async function verifyS56(sw, panel, target, tab, port, extId, ctx, requestLog) {
   await side.waitForFunction(() => window.IonPanel && window.IonPanel.ready);
   await side.evaluate(() => window.IonPanel.ready);
   await sw.evaluate(async (t) => { await self.IonSEO.ContextMenu.handleClick({ menuItemId: 'ion-seo-ssr-element', frameId: 0, pageUrl: t.url }, { id: t.id, windowId: t.windowId, url: t.url }); }, { id: tab.id, windowId: tab.windowId, url: `http://127.0.0.1:${port}/ssr/hydrate-replace` });
-  await side.waitForFunction(() => document.getElementById('el-ssr').textContent.includes('SSR zmieniony'), null, { timeout: 10000 }).catch(() => null);
+  await side.waitForFunction(() => document.getElementById('el-ssr').textContent.includes('SSR zmieniony'), null, { timeout: 10000 }).catch(soft());
   const elSsr = await side.textContent('#el-ssr');
   ok(elSsr.includes('SSR zmieniony przez JS') && elSsr.includes('Cena: 199 zł'), 'Blink: PPM „SSR vs CSR dla tego elementu” na cenie → zmieniony przez JS (w HTML: 199 zł)', elSsr.slice(0, 120));
   await side.close();
@@ -798,13 +834,13 @@ async function verifyS56(sw, panel, target, tab, port, extId, ctx, requestLog) {
   // 5. A/B: serwer na przemian zwraca warianty.
   await openSsr(panel, target, port, 'ab-random');
   await panel.click('#btn-ssr-second');
-  await panel.waitForFunction(() => window.IonPanel.ssrFor() && window.IonPanel.ssrFor().compare.ab, null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.ssrFor() && window.IonPanel.ssrFor().compare.ab, null, { timeout: 8000 }).catch(soft());
   const ab = await panel.evaluate(() => window.IonPanel.state.ssr && window.IonPanel.state.ssr.result.items.filter((x) => x.unstable).map((x) => x.value));
   ok(ab && ab.length === 1 && /Wariant/.test(ab[0]) && (await panel.textContent('#ssr-warnings')).includes('Dwa pobrania różnią się'), 'Blink: drugie pobranie → baner A/B niestabilny', JSON.stringify(ab));
 
   // 6. Prawdziwy Service Worker strony i strona-wyzwanie WAF.
   await target.goto(`http://127.0.0.1:${port}/ssr/sw-page`);
-  await target.waitForFunction(() => navigator.serviceWorker.controller !== null || window.__ionFixtureDone === false, null, { timeout: 8000 }).catch(() => null);
+  await target.waitForFunction(() => navigator.serviceWorker.controller !== null || window.__ionFixtureDone === false, null, { timeout: 8000 }).catch(soft());
   if (!(await target.evaluate(() => !!navigator.serviceWorker.controller))) await target.reload();
   await openSsr(panel, target, port, 'sw-page');
   await runSsr(panel);
@@ -827,21 +863,21 @@ async function recordFixture(sw, panel, target, base, name, opts = {}) {
   await panel.waitForTimeout(200);
   await openView(panel, 'network');
   await panel.click('#btn-net-record');
-  await target.waitForFunction(() => window.__ionFixtureDone === true || window.__ionFixtureReady === true, null, { timeout: 10000 }).catch(() => null);
+  await target.waitForFunction(() => window.__ionFixtureDone === true || window.__ionFixtureReady === true, null, { timeout: 10000 }).catch(soft());
   if (opts.scroll) {
     await target.evaluate(() => window.dispatchEvent(new Event('scroll')));
-    await target.waitForFunction(() => window.__ionFixtureDone === true, null, { timeout: 8000 }).catch(() => null);
+    await target.waitForFunction(() => window.__ionFixtureDone === true, null, { timeout: 8000 }).catch(soft());
   }
-  await panel.waitForFunction(() => window.IonPanel.state.net && (window.IonPanel.state.net.mode === 'record' || window.IonPanel.netFor()), null, { timeout: 10000 }).catch(() => null);
-  if (opts.autoFinish) await panel.waitForFunction(() => window.IonPanel.netFor(), null, { timeout: 15000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.state.net && (window.IonPanel.state.net.mode === 'record' || window.IonPanel.netFor()), null, { timeout: 10000 }).catch(soft());
+  if (opts.autoFinish) await panel.waitForFunction(() => window.IonPanel.netFor(), null, { timeout: 15000 }).catch(soft());
   else {
     await panel.waitForTimeout(150);
-    if (!(await panel.evaluate(() => !!window.IonPanel.netFor()))) await panel.click('#btn-net-stop').catch(() => null);
+    if (!(await panel.evaluate(() => !!window.IonPanel.netFor()))) await panel.click('#btn-net-stop').catch(soft());
   }
-  await panel.waitForFunction(() => window.IonPanel.netFor() && !window.IonPanel.state.analyzing && /^Gotowe/.test(document.getElementById('net-status').textContent), null, { timeout: 15000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.netFor() && !window.IonPanel.state.analyzing && /^Gotowe/.test(document.getElementById('net-status').textContent), null, { timeout: 15000 }).catch(soft());
   if (opts.reconstruct && (await panel.evaluate(() => window.IonPanel.netFor() && window.IonPanel.netFor().candidates.length))) {
     await panel.click('#btn-net-reconstruct');
-    await panel.waitForFunction(() => /Odtworzono ciała/.test(document.getElementById('net-status').textContent), null, { timeout: 15000 }).catch(() => null);
+    await panel.waitForFunction(() => /Odtworzono ciała/.test(document.getElementById('net-status').textContent), null, { timeout: 15000 }).catch(soft());
   }
   return panel.evaluate(() => {
     const n = window.IonPanel.netFor();
@@ -913,12 +949,12 @@ async function verifyS78(sw, panel, target, tab, extId, ctx, pageErrors) {
     await panel.waitForFunction(() => { const a = window.IonPanel.state.analysis; return a && a.scan.url.endsWith('/ajax/fetch-messagechannel'); }, null, { timeout: 8000 });
     await openView(panel, 'network');
     await panel.click('#btn-net-record');
-    await target.waitForFunction(() => window.__ionFixtureDone === true, null, { timeout: 8000 }).catch(() => null);
+    await target.waitForFunction(() => window.__ionFixtureDone === true, null, { timeout: 8000 }).catch(soft());
     const nativeDuring = await target.evaluate(() => /\[native code\]/.test(Function.prototype.toString.call(window.fetch)));
     const regIds = await sw.evaluate(async () => (await chrome.storage.session.get(null)));
-    await panel.waitForFunction(() => window.IonPanel.state.net && window.IonPanel.state.net.mode === 'record', null, { timeout: 8000 }).catch(() => null);
-    await panel.click('#btn-net-stop').catch(() => null);
-    await panel.waitForFunction(() => window.IonPanel.netFor(), null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.state.net && window.IonPanel.state.net.mode === 'record', null, { timeout: 8000 }).catch(soft());
+    await panel.click('#btn-net-stop').catch(soft());
+    await panel.waitForFunction(() => window.IonPanel.netFor(), null, { timeout: 10000 }).catch(soft());
     const nh = await panel.evaluate(() => window.IonPanel.netFor() && { hooks: window.IonPanel.netFor().hooks, hook: window.IonPanel.netFor().records.filter((r) => r.source === 'hook').length, timed: window.IonPanel.netFor().result.items.filter((x) => typeof x.first === 'number').length });
     ok(nativeDuring && nh && !nh.hooks && nh.hook === 0 && nh.timed > 0, '„bez hooków sieci”: fetch strony natywny w trakcie nagrania, brak żądań z hooka, czas z MutationObserver zostaje', JSON.stringify({ nativeDuring, nh, state: Object.keys(regIds) }));
     await panel.uncheck('#net-no-hooks');
@@ -927,12 +963,12 @@ async function verifyS78(sw, panel, target, tab, extId, ctx, pageErrors) {
     const timeTo = async (rec) => {
       if (rec) await panel.evaluate(() => window.IonPanel.netRecord());
       else await target.reload();
-      await target.waitForFunction(() => window.__ionFixtureDone === true, null, { timeout: 15000 }).catch(() => null);
+      await target.waitForFunction(() => window.__ionFixtureDone === true, null, { timeout: 15000 }).catch(soft());
       const v = await target.evaluate(() => window.__ionDoneAt || null);
       if (rec) {
-        await panel.waitForFunction(() => window.IonPanel.state.net && window.IonPanel.state.net.mode === 'record', null, { timeout: 8000 }).catch(() => null);
+        await panel.waitForFunction(() => window.IonPanel.state.net && window.IonPanel.state.net.mode === 'record', null, { timeout: 8000 }).catch(soft());
         await panel.evaluate(() => window.IonPanel.netFinish());
-        await panel.waitForFunction(() => window.IonPanel.netFor() && !window.IonPanel.state.analyzing, null, { timeout: 15000 }).catch(() => null);
+        await panel.waitForFunction(() => window.IonPanel.netFor() && !window.IonPanel.state.analyzing, null, { timeout: 15000 }).catch(soft());
       }
       return v;
     };
@@ -943,7 +979,7 @@ async function verifyS78(sw, panel, target, tab, extId, ctx, pageErrors) {
     const rec = [];
     for (let i = 0; i < 5; i++) {
       plain.push(await timeTo(false));
-      await panel.waitForFunction(() => { const a = window.IonPanel.state.analysis; return a && a.scan.url.endsWith('/ajax-perf'); }, null, { timeout: 15000 }).catch(() => null);
+      await panel.waitForFunction(() => { const a = window.IonPanel.state.analysis; return a && a.scan.url.endsWith('/ajax-perf'); }, null, { timeout: 15000 }).catch(soft());
       rec.push(await timeTo(true));
     }
     const med = (a) => a.filter((x) => typeof x === 'number').sort((x, y) => x - y)[2];
@@ -960,7 +996,7 @@ async function verifyS78(sw, panel, target, tab, extId, ctx, pageErrors) {
     await side.evaluate(() => window.IonPanel.ready);
     const turl = `${base}/ajax/prefetch-unused`;
     await sw.evaluate(async (t) => { await self.IonSEO.ContextMenu.handleClick({ menuItemId: 'ion-seo-element-source', frameId: 0, pageUrl: t.url }, { id: t.id, windowId: t.windowId, url: t.url }); }, { id: tab.id, windowId: tab.windowId, url: turl });
-    await side.waitForFunction(() => document.getElementById('el-source').textContent.includes('/api/uzywane'), null, { timeout: 15000 }).catch(() => null);
+    await side.waitForFunction(() => document.getElementById('el-source').textContent.includes('/api/uzywane'), null, { timeout: 15000 }).catch(soft());
     const src = await side.textContent('#el-source');
     ok(src.includes('/api/uzywane') && !src.includes('prefetch'), 'Blink: PPM „Skąd pochodzi ten element” → GET /api/uzywane (nieużyty prefetch pominięty)', src.slice(0, 160));
     await side.close();
@@ -979,12 +1015,12 @@ async function verifyS9(sw, panel, target, tab, port, extId, ctx) {
   const base = `http://127.0.0.1:${port}`;
   await target.goto(`${base}/s9/perf`);
   await target.bringToFront();
-  await target.waitForFunction(() => window.__shifted === true, null, { timeout: 5000 }).catch(() => null);
+  await target.waitForFunction(() => window.__shifted === true, null, { timeout: 5000 }).catch(soft());
   await target.waitForTimeout(300);
   await panel.waitForFunction(() => { const a = window.IonPanel.state.analysis; return a && a.scan.url.endsWith('/s9/perf'); }, null, { timeout: 8000 });
   const reqBefore = requestLog.length;
   await openView(panel, 'perf');
-  await panel.waitForFunction(() => window.IonPanel.perfFor() && window.IonPanel.perfFor().analysis.metrics.LCP, null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.perfFor() && window.IonPanel.perfFor().analysis.metrics.LCP, null, { timeout: 8000 }).catch(soft());
   const pf = await panel.evaluate(() => { const p = window.IonPanel.perfFor(); return p && { m: p.analysis.metrics, r: p.analysis.resources, hidden: p.result.hidden, lcpId: p.result.lcpId, cls: p.result.clsIds.length }; });
   const ref = await target.evaluate(() => ({ lcp: window.__lcp, cls: window.__cls }));
   ok(pf && pf.m.LCP && pf.m.FCP && pf.m.TTFB, 'Blink: web-vitals po wstrzyknięciu daje LCP, FCP i TTFB (wpisy buforowane)', JSON.stringify(pf && { hidden: pf.hidden, m: Object.keys(pf.m).filter((k) => pf.m[k]) }));
@@ -996,11 +1032,11 @@ async function verifyS9(sw, panel, target, tab, port, extId, ctx) {
   ok(pf && pf.r.thirdParty.some((h) => h.host === 'localhost') && pf.r.unknownSize >= 1, 'Blink: zasób z innego hosta bez TAO = domena zewnętrzna, rozmiar „nieznany”');
   ok(requestLog.slice(reqBefore).length === 0, 'Blink: pomiar wydajności bez żadnego żądania do serwera');
   await panel.click('#btn-perf-lcp');
-  await panel.waitForFunction(() => window.IonPanel.state.highlighted === 'perf-lcp', null, { timeout: 4000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.state.highlighted === 'perf-lcp', null, { timeout: 4000 }).catch(soft());
   const st = await overlayState(sw, tab.id);
   ok(st && st.counts['perf-lcp'] === 1, 'Blink: „Pokaż element LCP” → boks na stronie', JSON.stringify(st && st.counts));
   await panel.click('#btn-perf-cls');
-  await panel.waitForFunction(() => window.IonPanel.state.highlighted === 'perf-cls', null, { timeout: 4000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.state.highlighted === 'perf-cls', null, { timeout: 4000 }).catch(soft());
   const st2 = await overlayState(sw, tab.id);
   ok(st2 && st2.counts['perf-cls'] >= 1 && !st2.counts['perf-lcp'], 'Blink: „Pokaż źródła CLS” → boksy źródeł przesunięcia', JSON.stringify(st2 && st2.counts));
   await panel.click('#btn-perf-cls');
@@ -1013,7 +1049,7 @@ async function verifyS9(sw, panel, target, tab, port, extId, ctx) {
   await panel.selectOption('#lst-scope', 'all');
   const r0 = requestLog.length;
   await panel.click('#btn-lst-run');
-  await panel.waitForFunction(() => window.IonPanel.linkStatusFor() && window.IonPanel.linkStatusFor().summary, null, { timeout: 10000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.linkStatusFor() && window.IonPanel.linkStatusFor().summary, null, { timeout: 10000 }).catch(soft());
   const ls = await panel.evaluate(() => Object.fromEntries(window.IonPanel.linkStatusFor().rows.map((r) => [r.target.url.replace(/^https?:\/\/[^/]+/, (m) => (m.includes('localhost') ? 'localhost' : '')), r.result.category])));
   ok(ls['/s9/ok'] === 'ok' && ls['/s9/brak'] === 'client-error' && ls['/s9/head405'] === 'ok' && ls['/s9/stary'] === 'redirect' && ls['localhost/s9/ok'] === 'blocked', 'Blink: statusy — 200, 404, HEAD 405 → GET 200, 301 → przekierowanie, inny host bez zgody = „bez zgody”', JSON.stringify(ls));
   const lsReq = requestLog.slice(r0);
@@ -1026,9 +1062,9 @@ async function verifyS9(sw, panel, target, tab, port, extId, ctx) {
   await side.goto(`chrome-extension://${extId}/popup/popup.html`);
   await side.waitForFunction(() => window.IonPanel && window.IonPanel.ready);
   await side.evaluate(() => window.IonPanel.ready);
-  await side.waitForFunction(() => window.IonPanel.state.analysis, null, { timeout: 8000 }).catch(() => null);
+  await side.waitForFunction(() => window.IonPanel.state.analysis, null, { timeout: 8000 }).catch(soft());
   await sw.evaluate(async (t) => { await self.IonSEO.ContextMenu.handleClick({ menuItemId: 'ion-seo-check-image', frameId: 0, pageUrl: t.url, srcUrl: t.src }, { id: t.id, windowId: t.windowId, url: t.url }); }, { id: tab.id, windowId: tab.windowId, url: `${base}/s9/links`, src: `${base}/s9/img.png` });
-  await side.waitForFunction(() => window.IonPanel.state.urlCheck && window.IonPanel.state.urlCheck.result, null, { timeout: 8000 }).catch(() => null);
+  await side.waitForFunction(() => window.IonPanel.state.urlCheck && window.IonPanel.state.urlCheck.result, null, { timeout: 8000 }).catch(soft());
   const uc = await side.evaluate(() => ({ res: document.getElementById('urlcheck-result').textContent, onpage: document.getElementById('urlcheck-onpage').textContent }));
   ok(uc.res.includes('200') && uc.res.includes('image/png') && uc.onpage.includes('Obraz'), 'Blink: PPM „Sprawdź ten obraz” → status, typ, alt z analizy', JSON.stringify(uc));
   await side.close();
@@ -1037,15 +1073,15 @@ async function verifyS9(sw, panel, target, tab, port, extId, ctx) {
   await openView(panel, 'batch');
   await panel.fill('#batch-input', [`${base}/s9/ok`, `${base}/s9/stary`, `${base}/s9/brak`, `${base}/s9/noindex`, `${base}/nowy-cel`, `http://localhost:${port}/s9/ok`].join('\n'));
   await panel.click('#btn-batch-parse');
-  await panel.waitForFunction(() => document.getElementById('batch-parse-info').textContent.includes('6'), null, { timeout: 4000 }).catch(() => null);
+  await panel.waitForFunction(() => document.getElementById('batch-parse-info').textContent.includes('6'), null, { timeout: 4000 }).catch(soft());
   await panel.selectOption('#batch-delay', '0');
   const r1 = requestLog.length;
   await panel.click('#btn-batch-start');
-  await panel.waitForFunction(() => window.IonPanel.batch.rows.length === 6 && !window.IonPanel.batch.running, null, { timeout: 15000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.batch.rows.length === 6 && !window.IonPanel.batch.running, null, { timeout: 15000 }).catch(soft());
   const br = await panel.evaluate(() => Object.fromEntries(window.IonPanel.batch.rows.map((r) => [r.url.replace(/^https?:\/\/[^/]+/, (m) => (m.includes('localhost') ? 'localhost' : '')), [r.verdict, r.xRobots || '', r.finalUrl || '']])));
   ok(br['/s9/ok'][0] === 'indexable' && br['/s9/stary'][0] === 'redirect' && br['/s9/stary'][2].endsWith('/s9/ok') && br['/s9/brak'][0] === 'not-found' && br['/s9/noindex'][0] === 'noindex' && br['/nowy-cel'][1].includes('noindex') && br['localhost/s9/ok'][0] === 'blocked', 'Blink: lista URL — indeksowalny, 301 + adres końcowy, 404, X-Robots-Tag noindex, bez zgody (bez żądania)', JSON.stringify(br));
   ok(!requestLog.slice(r1).some((r) => r.host.startsWith('localhost') || r.cookie), 'Blink: lista URL bez żądań do hosta bez zgody i bez cookies');
-  await panel.screenshot({ path: path.join(os.tmpdir(), 'ion-seo-panel-batch.png'), fullPage: true }).catch(() => null);
+  await panel.screenshot({ path: path.join(os.tmpdir(), 'ion-seo-panel-batch.png'), fullPage: true }).catch(soft());
 }
 
 // ---------------- v0.5.0: audyt, raport (druk A4), narzędzia, hreflang, schema ----------------
@@ -1070,7 +1106,7 @@ async function verifyS10(sw, panel, target, tab, port, extId, ctx) {
   await panel.click('#btn-report-open');
   const rp = await pagePromise;
   await rp.waitForLoadState();
-  await rp.waitForFunction(() => window.IonReport && window.IonReport.data && document.querySelector('.ion-report h1'), null, { timeout: 8000 }).catch(() => null);
+  await rp.waitForFunction(() => window.IonReport && window.IonReport.data && document.querySelector('.ion-report h1'), null, { timeout: 8000 }).catch(soft());
   ok(rp.url().endsWith('/popup/report.html') && (await rp.textContent('.ion-report h1')) === 'Raport SEO strony — Ion SEO', 'Blink: „Otwórz raport do druku” → popup/report.html z danymi');
   await rp.emulateMedia({ media: 'print' });
   await rp.setViewportSize({ width: 718, height: 1000 }); // A4 minus marginesy 12 mm przy 96 dpi
@@ -1084,7 +1120,7 @@ async function verifyS10(sw, panel, target, tab, port, extId, ctx) {
 
   // Migawka → storage.local.
   await panel.click('#btn-snap-save');
-  await panel.waitForFunction(() => document.querySelectorAll('#snap-list .ion-snap').length >= 1, null, { timeout: 4000 }).catch(() => null);
+  await panel.waitForFunction(() => document.querySelectorAll('#snap-list .ion-snap').length >= 1, null, { timeout: 4000 }).catch(soft());
   const snaps = await sw.evaluate(async () => ((await chrome.storage.local.get('ionseo_snapshots')).ionseo_snapshots || []).length);
   ok(snaps >= 1, 'Blink: migawka zapisana w storage.local');
 
@@ -1092,15 +1128,15 @@ async function verifyS10(sw, panel, target, tab, port, extId, ctx) {
   await openView(panel, 'tools');
   const colorBefore = await target.evaluate(() => getComputedStyle(document.querySelector('h1')).color);
   await panel.click('#btn-tools-css');
-  await panel.waitForFunction(() => document.getElementById('btn-tools-css').getAttribute('aria-pressed') === 'true', null, { timeout: 4000 }).catch(() => null);
+  await panel.waitForFunction(() => document.getElementById('btn-tools-css').getAttribute('aria-pressed') === 'true', null, { timeout: 4000 }).catch(soft());
   const off = await target.evaluate(() => ({ color: getComputedStyle(document.querySelector('h1')).color, size: getComputedStyle(document.querySelector('h1')).fontSize }));
   await panel.click('#btn-tools-css');
-  await panel.waitForFunction(() => document.getElementById('btn-tools-css').getAttribute('aria-pressed') === 'false', null, { timeout: 4000 }).catch(() => null);
+  await panel.waitForFunction(() => document.getElementById('btn-tools-css').getAttribute('aria-pressed') === 'false', null, { timeout: 4000 }).catch(soft());
   const on = await target.evaluate(() => ({ color: getComputedStyle(document.querySelector('h1')).color, size: getComputedStyle(document.querySelector('h1')).fontSize }));
   ok(colorBefore === 'rgb(200, 0, 0)' && off.color !== colorBefore && off.size !== '30px' && on.color === colorBefore && on.size === '30px', 'Blink: „Wyłącz CSS” wyłącza arkusz i style inline, „Przywróć” bez przeładowania', JSON.stringify({ colorBefore, off, on }));
   await panel.selectOption('#tools-outline-kind', 'deprecated');
   await panel.click('#btn-tools-outline');
-  await panel.waitForFunction(() => window.IonPanel.state.highlighted === 'dev-outline', null, { timeout: 4000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.state.highlighted === 'dev-outline', null, { timeout: 4000 }).catch(soft());
   const st = await overlayState(sw, tab.id);
   ok(st && st.counts['dev-outline'] === 1, 'Blink: obrys przestarzałych znaczników (<font>)', JSON.stringify(st && st.counts));
   await panel.click('#btn-tools-outline');
@@ -1113,17 +1149,17 @@ async function verifyS10(sw, panel, target, tab, port, extId, ctx) {
   await openView(panel, 'indexing');
   const r1 = requestLog.length;
   await panel.click('#btn-hreflang-check');
-  await panel.waitForFunction(() => window.IonPanel.state.hreflangReturn, null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.state.hreflangReturn, null, { timeout: 8000 }).catch(soft());
   const hr = await panel.evaluate(() => Object.fromEntries(window.IonPanel.state.hreflangReturn.rows.map((r) => [r.url.includes('localhost') ? 'en' : 'de', r.verdict])));
   ok(hr.de === 'ok' && hr.en === 'blocked' && !requestLog.slice(r1).some((r) => r.host.startsWith('localhost')), 'Blink: hreflang — link zwrotny z /s10/de OK, domena bez zgody bez żądania', JSON.stringify(hr));
 
   // Słownik schema.org: leniwe <script> pod CSP script-src 'self'.
   await openView(panel, 'schema');
   await panel.click('#btn-rich-vocab');
-  await panel.waitForFunction(() => window.IonPanel.state.analysis.rich.vocabVersion, null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.state.analysis.rich.vocabVersion, null, { timeout: 8000 }).catch(soft());
   const rich = await panel.evaluate(() => ({ v: window.IonPanel.state.analysis.rich.vocabVersion, txt: document.getElementById('schema-rich').textContent.includes('kolorek') }));
   ok(rich.v === '30.1' && rich.txt, 'Blink: słownik schema.org wczytany leniwie z paczki (CSP), nieznana właściwość „kolorek”', JSON.stringify(rich));
-  await panel.screenshot({ path: path.join(os.tmpdir(), 'ion-seo-panel-audit.png'), fullPage: true }).catch(() => null);
+  await panel.screenshot({ path: path.join(os.tmpdir(), 'ion-seo-panel-audit.png'), fullPage: true }).catch(soft());
 }
 
 // ---------------- S12: walidacja danych strukturalnych (F-SCH-02) ----------------
@@ -1167,7 +1203,7 @@ async function verifyS12(sw, panel, target, tab, port, extId, ctx) {
   ok(v1.productErrors && v1.productErrors.length === 0 && v1.enumWarn && v1.merchant.includes('MerchantListing'), 'Blink: Product z @graph — offers {"@id":"#o"} rozwiązane (bez błędów), availability spoza enumeracji, profil Merchant listing', JSON.stringify(v1));
   ok(v1.rdfaEvent && v1.micro && v1.howto && !v1.visible, 'Blink: RDFa prefix s: → Event (brak startDate), Microdata z elementem, HowTo wycofany; zgodność jeszcze niesprawdzona', JSON.stringify(v1));
   await panel.click('#btn-rich-visible');
-  await panel.waitForFunction(() => window.IonPanel.state.analysis.rich.visibleChecked, null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.state.analysis.rich.visibleChecked, null, { timeout: 8000 }).catch(soft());
   const v2 = await panel.evaluate(() => {
     const r = window.IonPanel.state.analysis.rich;
     const p = r.nodes.find((n) => n.family === 'Product' && n.source === 'JSON-LD');
@@ -1187,7 +1223,7 @@ async function verifyS12(sw, panel, target, tab, port, extId, ctx) {
   ok(hl && st1 && st1.counts.rich >= 2 && st2 && st2.counts.rich === 1, 'Blink: „Pokaż na stronie” — JSON-LD → bloki z nazwą i ceną, RDFa → jeden element', JSON.stringify({ a: st1 && st1.counts, b: st2 && st2.counts }));
   // Słownik z zakresami (leniwie, CSP self): ponowna walidacja z rangeIncludes.
   if (await panel.isVisible('#btn-rich-vocab')) await panel.click('#btn-rich-vocab');
-  await panel.waitForFunction(() => window.IonPanel.state.analysis.rich.vocabVersion, null, { timeout: 8000 }).catch(() => null);
+  await panel.waitForFunction(() => window.IonPanel.state.analysis.rich.vocabVersion, null, { timeout: 8000 }).catch(soft());
   const v3 = await panel.evaluate(() => ({ v: window.IonPanel.state.analysis.rich.vocabVersion, ranges: !!(window.IonSEO.SchemaVocab && window.IonSEO.SchemaVocab.ranges && window.IonSEO.SchemaVocab.enums.ItemAvailability), rows: window.IonPanel.richRows().filter((x) => x.code === 'enum' && x.value === 'Dostępna').length }));
   ok(v3.v === '30.1' && v3.ranges && v3.rows >= 1, 'Blink: słownik 30.1 z zakresami i enumeracjami wczytany leniwie; eksport z kodem i wartością', JSON.stringify(v3));
 }
@@ -1212,7 +1248,7 @@ async function partC() {
   const srv = await startRedirectServer();
   const C = srv.chains;
   const dir = makeAdvCopy();
-  const userDataDir = fs.mkdtempSync(path.join(path.dirname(dir), 'profile-'));
+  const userDataDir = tmpDir(path.dirname(dir), 'profile-');
   const launchC = () => chromium.launchPersistentContext(userDataDir, { executablePath: exe, headless: true, ignoreHTTPSErrors: true, args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--ignore-certificate-errors'] });
   let ctx = await launchC();
   const errors = [];
@@ -1243,7 +1279,7 @@ async function partC() {
     ok(st1.attached && st1.adv === true, 'C: SW dodał listenery webRequest (permissions.onAdded), adv:true', JSON.stringify(st1));
     // D-93: Chromium dostarcza zdarzenia z uprawnienia przyznanego w trakcie
     // działania dopiero po przeładowaniu wtyczki / restarcie przeglądarki.
-    await opts.waitForFunction(() => document.getElementById('adv-state').textContent.startsWith('⏳'), null, { timeout: 4000 }).catch(() => null);
+    await opts.waitForFunction(() => document.getElementById('adv-state').textContent.startsWith('⏳'), null, { timeout: 4000 }).catch(soft());
     ok((await opts.textContent('#adv-state')).startsWith('⏳') && (await opts.isVisible('#btn-adv-restart')), 'C: Ustawienia — „przyznane, uruchom ponownie wtyczkę” + przycisk', (await opts.textContent('#adv-state')).slice(0, 60));
     const pre = await ctx.newPage();
     await pre.goto(C.chain.start);
@@ -1260,7 +1296,7 @@ async function partC() {
     const opts2 = await ctx.newPage();
     trackErrors(errors, opts2, 'options-C2');
     await opts2.goto(`chrome-extension://${extId}/options/options.html`);
-    await opts2.waitForFunction(() => document.getElementById('adv-state').textContent.length > 0, null, { timeout: 4000 }).catch(() => null);
+    await opts2.waitForFunction(() => document.getElementById('adv-state').textContent.length > 0, null, { timeout: 4000 }).catch(soft());
     ok((await opts2.textContent('#adv-state')).startsWith('✅') && !(await opts2.isVisible('#btn-adv-restart')), 'C: Ustawienia pokazują stan „włączony”');
 
     const target = await ctx.newPage();
@@ -1277,37 +1313,37 @@ async function partC() {
       }
       return c;
     };
-    const badge = () => sw.evaluate((t) => chrome.action.getBadgeText({ tabId: t }), tabId);
+    const badge = (expected) => badgeText(sw, tabId, expected);
 
     await target.goto(C.chain.start);
     let ch = await waitNav((c) => c.complete && c.hops.length >= 5);
     ok(ch && JSON.stringify(ch.hops.map((h) => h.status)) === JSON.stringify(C.chain.codes) && JSON.stringify(ch.hops.map((h) => h.url)) === JSON.stringify(C.chain.urls), 'C/Blink: kryterium v0.6.0 — nawigacja 301 → 302 → 307 → 308 → 200 odtworzona w 100% (adresy i kody)', ch && ch.hops.map((h) => h.status).join(','));
     ok(ch && ch.hops[0].headers.location === '/chain/b' && ch.hops.every((h) => typeof h.ms === 'number') && !ch.hops.some((h) => 'set-cookie' in h.headers), 'C/Blink: hopy z nagłówkami (Location) i czasem, bez Set-Cookie');
-    ok((await badge()) === 'R4', 'C/Blink: badge „R4” przy nawigacji (F-HTTP-06)', await badge());
+    ok((await badge('R4')) === 'R4', 'C/Blink: badge „R4” przy nawigacji (F-HTTP-06)', await badge());
     await target.goto(C.noindex.start);
     await waitNav((c) => c.hops.length === 2 && c.hops[1].url.endsWith('/noindex/final'));
-    ok((await badge()) === 'NI', 'C/Blink: badge „NI” (X-Robots-Tag noindex po 301)', await badge());
+    ok((await badge('NI')) === 'NI', 'C/Blink: badge „NI” (X-Robots-Tag noindex po 301)', await badge());
     await target.goto(C.seeOther.start);
     ch = await waitNav((c) => c.hops[0] && c.hops[0].status === 303);
     ok(ch && JSON.stringify(ch.hops.map((h) => h.status)) === '[303,200]', 'C/Blink: 303 See Other → 200');
-    await target.goto(C.loop.start).catch(() => null);
+    await target.goto(C.loop.start).catch(soft());
     ch = await waitNav((c) => c.error);
-    ok(ch && ch.hops.length >= 20 && ch.error && (await badge()) === 'LOOP', 'C/Blink: pętla — Chrome przerywa po 20 przekierowaniach (onErrorOccurred), hopy powtarzają adres → badge „LOOP”', ch && `${ch.hops.length} hopów, ${ch.error}, badge ${await badge()}`);
+    ok(ch && ch.hops.length >= 20 && ch.error && (await badge('LOOP')) === 'LOOP', 'C/Blink: pętla — Chrome przerywa po 20 przekierowaniach (onErrorOccurred), hopy powtarzają adres → badge „LOOP”', ch && `${ch.hops.length} hopów, ${ch.error}, badge ${await badge()}`);
     if (C.mixed) {
-      await target.goto(C.mixed.start).catch(() => null);
+      await target.goto(C.mixed.start).catch(soft());
       ch = await waitNav((c) => c.hops.length === 3 && c.hops[2].url === C.mixed.urls[2]);
       ok(ch && JSON.stringify(ch.hops.map((h) => h.url)) === JSON.stringify(C.mixed.urls) && JSON.stringify(ch.hops.map((h) => h.status)) === JSON.stringify(C.mixed.codes), 'C/Blink: mieszany http → https → http (certyfikat lokalny) — wszystkie hopy', ch && ch.hops.map((h) => h.url).join(' '));
     }
-    await target.goto(C.cross.start).catch(() => null);
+    await target.goto(C.cross.start).catch(soft());
     ch = await waitNav((c) => c.hops[0] && c.hops[0].url === C.cross.start && c.complete);
     ok(ch && ch.hops.length === 2 && ch.hops[1].hidden && ch.hops[1].status === null && !Object.keys(ch.hops[1].headers).length, 'C/Blink: hop na localhost (bez zgody) — tylko adres z Location, zero danych hosta', ch && JSON.stringify(ch.hops.map((h) => [h.url, h.status, !!h.hidden])));
     await target.goto(C.meta.start);
-    await target.waitForURL(C.meta.final, { timeout: 5000 }).catch(() => null);
+    await target.waitForURL(C.meta.final, { timeout: 5000 }).catch(soft());
     await waitNav((c) => c.hops.at(-1).url === C.meta.final);
     const link = await sw.evaluate(async (t) => { const s = (await chrome.storage.session.get(`ionseo_hops_${t.id}`))[`ionseo_hops_${t.id}`]; const n = self.IonSEO.RedirectChain.navigationFor(s.chains, t.url); return n && n.links; }, { id: tabId, url: C.meta.final });
     ok(link && link.join(',') === 'client', 'C/Blink: meta refresh połączony jako przekierowanie klienta (initiator + ≤ 5 s)', JSON.stringify(link));
     await target.goto(C.js.start);
-    await target.waitForURL(C.js.final, { timeout: 5000 }).catch(() => null);
+    await target.waitForURL(C.js.final, { timeout: 5000 }).catch(soft());
     await waitNav((c) => c.hops.at(-1).url === C.js.final);
     const linkJs = await sw.evaluate(async (t) => { const s = (await chrome.storage.session.get(`ionseo_hops_${t.id}`))[`ionseo_hops_${t.id}`]; const n = self.IonSEO.RedirectChain.navigationFor(s.chains, t.url); return n && n.links; }, { id: tabId, url: C.js.final });
     ok(linkJs && linkJs.join(',') === 'client', 'C/Blink: przekierowanie JS (location.replace) połączone', JSON.stringify(linkJs));
@@ -1318,7 +1354,7 @@ async function partC() {
     const panel = await ctx.newPage();
     trackErrors(errors, panel, 'panel-C');
     await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tabId}`);
-    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis && window.IonPanel.state.analysis.hops && window.IonPanel.state.analysis.hops.hops, null, { timeout: 8000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis && window.IonPanel.state.analysis.hops && window.IonPanel.state.analysis.hops.hops, null, { timeout: 8000 }).catch(soft());
     await openView(panel, 'http');
     const card = await panel.evaluate(() => ({ rows: document.querySelectorAll('#adv-hops tr[data-hop]').length, sum: document.getElementById('adv-summary').textContent }));
     ok(card.rows === 5 && card.sum.includes('301 → 302 → 307 → 308 → 200'), 'C/Blink: panel → HTTP → karta „Łańcuch przekierowań” (5 hopów)', JSON.stringify(card));
@@ -1329,7 +1365,7 @@ async function partC() {
     await side.waitForFunction(() => window.IonPanel && window.IonPanel.ready);
     await side.evaluate(() => window.IonPanel.ready);
     await sw.evaluate(async (t) => { await self.IonSEO.ContextMenu.handleClick({ menuItemId: 'ion-seo-trace-link', frameId: 0, pageUrl: t.page, linkUrl: t.url }, { id: t.id, windowId: (await chrome.tabs.get(t.id)).windowId }); }, { id: tabId, url: C.chain.start, page: C.chain.urls[4] });
-    await side.waitForFunction(() => window.IonPanel.state.urlCheck && (window.IonPanel.state.urlCheck.trace || (window.IonPanel.state.urlCheck.result && document.getElementById('urlcheck-status').textContent)), null, { timeout: 10000 }).catch(() => null);
+    await side.waitForFunction(() => window.IonPanel.state.urlCheck && (window.IonPanel.state.urlCheck.trace || (window.IonPanel.state.urlCheck.result && document.getElementById('urlcheck-status').textContent)), null, { timeout: 10000 }).catch(soft());
     if (process.env.DEBUG_ADV) {
       const dbg = await side.evaluate(async (u) => JSON.stringify(await window.IonPanel.traceRedirects(u)).slice(0, 1500), C.chain.start);
       console.log('DEBUG trace', dbg, JSON.stringify(await sw.evaluate(() => ({ stats: self.IonSEO.Advanced.stats, st: self.IonSEO.Advanced.state() }))));
@@ -1337,7 +1373,7 @@ async function partC() {
     const tr = await side.evaluate(() => { const u = window.IonPanel.state.urlCheck; return { trace: u && u.trace ? u.trace.hops.map((h) => h.status) : null, status: document.getElementById('urlcheck-status').textContent }; });
     ok(tr.trace && JSON.stringify(tr.trace) === JSON.stringify(C.chain.codes), 'C/Blink: PPM „Śledź przekierowania linku” — webRequest widzi żądanie panelu, hopy 301 → … → 200', JSON.stringify(tr));
     await sw.evaluate(async (t) => { await self.IonSEO.ContextMenu.handleClick({ menuItemId: 'ion-seo-trace-link', frameId: 0, pageUrl: t.page, linkUrl: t.url }, { id: t.id, windowId: (await chrome.tabs.get(t.id)).windowId }); }, { id: tabId, url: C.meta.start, page: C.chain.urls[4] });
-    await side.waitForFunction((u) => window.IonPanel.state.urlCheck && window.IonPanel.state.urlCheck.url === u && window.IonPanel.state.urlCheck.trace, C.meta.start, { timeout: 10000 }).catch(() => null);
+    await side.waitForFunction((u) => window.IonPanel.state.urlCheck && window.IonPanel.state.urlCheck.url === u && window.IonPanel.state.urlCheck.trace, C.meta.start, { timeout: 10000 }).catch(soft());
     const trm = await side.evaluate(() => { const u = window.IonPanel.state.urlCheck; return u && u.trace ? u.trace.hops.map((h) => h.clientKind || h.status) : null; });
     ok(trm && trm.join(',') === 'meta-refresh,200', 'C/Blink: PPM — meta refresh w odpowiedzi prześledzony', JSON.stringify(trm));
 
@@ -1548,8 +1584,8 @@ async function partD() {
   const { startSiteDataServer, SECRET } = require(path.join(__dirname, '..', 'tests', 'server', 'siteDataServer.js'));
   const srv = await startSiteDataServer();
   const dir = makeSiteDataCopy();
-  const userDataDir = fs.mkdtempSync(path.join(path.dirname(dir), 'profile-'));
-  const downloads = fs.mkdtempSync(path.join(path.dirname(dir), 'dl-'));
+  const userDataDir = tmpDir(path.dirname(dir), 'profile-');
+  const downloads = tmpDir(path.dirname(dir), 'dl-');
   const ctx = await chromium.launchPersistentContext(userDataDir, { executablePath: exe, headless: true, ignoreHTTPSErrors: true, acceptDownloads: true, downloadsPath: downloads, args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--ignore-certificate-errors'] });
   const errors = [];
   try {
@@ -1562,7 +1598,7 @@ async function partD() {
     await target.setViewportSize({ width: 1000, height: 800 });
     // Zasoby i cache po HTTP (Chrome nie cache'uje HTTPS z błędem certyfikatu); drugie wejście = nawigacja, nie reload.
     await target.goto(`${srv.httpBase}/ck/`);
-    await target.waitForFunction(() => window.__swReady === true, null, { timeout: 8000 }).catch(() => null);
+    await target.waitForFunction(() => window.__swReady === true, null, { timeout: 8000 }).catch(soft());
     await target.goto(`${srv.httpBase}/ck/`);
     await target.waitForLoadState('load');
     await target.bringToFront();
@@ -1583,7 +1619,7 @@ async function partD() {
     await new Promise((r) => setTimeout(r, 400));
     const ov = await overlayState(sw, tab.id);
     ok(ov && ov.counts.resources === 1, 'D: wodospad — klik zasobu → podświetlenie <img> na stronie (Blink)', JSON.stringify(ov && ov.counts));
-    const dl1 = panel.waitForEvent('download', { timeout: 8000 }).catch(() => null);
+    const dl1 = panel.waitForEvent('download', { timeout: 8000 }).catch(soft());
     await panel.click('[data-export-bar="requests"] [data-format="csv"]');
     const d1 = await dl1;
     const csv = d1 ? fs.readFileSync(await d1.path(), 'utf8') : '';
@@ -1593,23 +1629,23 @@ async function partD() {
     await openView(panel, 'cache');
     await panel.waitForFunction(() => window.IonPanel.cacheFor(), null, { timeout: 8000 });
     await panel.click('#btn-cache-headers');
-    await panel.waitForFunction(() => window.IonPanel.cacheFor() && window.IonPanel.cacheFor().analysis.checked >= 3, null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.cacheFor() && window.IonPanel.cacheFor().analysis.checked >= 3, null, { timeout: 10000 }).catch(soft());
     const C = await panel.evaluate(() => { const A = window.IonPanel.cacheFor().analysis; return { counts: A.counts, ids: A.findings.map((f) => f.id), checked: A.checked }; });
     ok(C.counts.cache + C.counts.revalidated >= 1, 'D: F-CCH-02 — przy drugim wejściu zasoby z cache przeglądarki', JSON.stringify(C.counts));
     ok(C.ids.includes('cch-static-short') && C.ids.includes('cch-static-no-store'), 'D: F-CCH-03 — nagłówki (HEAD) → krótki cache CSS, no-store JS', C.ids.join(','));
     await panel.click('#btn-cache-sw');
-    await panel.waitForSelector('#cache-sw [data-sw-scope]', { timeout: 5000 }).catch(() => null);
+    await panel.waitForSelector('#cache-sw [data-sw-scope]', { timeout: 5000 }).catch(soft());
     const swRows = await panel.$$eval('#cache-sw [data-sw-scope]', (b) => b.length);
     const cs = await panel.textContent('#cache-sw');
     ok(swRows === 1 && cs.includes('ion-test-v1'), 'D: F-CCH-05 — Service Worker strony i Cache Storage', cs.slice(0, 160));
     await panel.click('#cache-sw [data-sw-scope]');
     await confirmYes(panel, '#cache-sw-confirm');
-    await panel.waitForFunction(() => document.getElementById('cache-sw-status').textContent.includes('1'), null, { timeout: 5000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('cache-sw-status').textContent.includes('1'), null, { timeout: 5000 }).catch(soft());
     const regs = await target.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
     ok(regs === 0, 'D: „Wyrejestruj” po potwierdzeniu — SW usunięty w Blinku', `rejestracje: ${regs}`);
     await panel.click('#btn-cache-cw');
     await confirmYes(panel, '#cache-cw-confirm');
-    await panel.waitForFunction(() => document.querySelectorAll('#cache-cw tr').length >= 8, null, { timeout: 40000 }).catch(() => null);
+    await panel.waitForFunction(() => document.querySelectorAll('#cache-cw tr').length >= 8, null, { timeout: 40000 }).catch(soft());
     const cw = await panel.$$eval('#cache-cw tr', (tr) => tr.map((r) => r.textContent));
     ok(cw.length >= 8 && (await panel.textContent('#cache-cw')).includes('browsingData'), 'D: F-CCH-06 — zimny (browsingData: HTTP cache originu) vs ciepły start', cw.slice(1, 4).join(' | '));
 
@@ -1647,7 +1683,7 @@ async function partD() {
     srv.log.length = 0;
     await panel.click('#btn-clean-run');
     await confirmYes(panel, '#clean-confirm');
-    await panel.waitForFunction(() => document.querySelectorAll('#clean-compare tr').length >= 9, null, { timeout: 40000 }).catch(() => null);
+    await panel.waitForFunction(() => document.querySelectorAll('#clean-compare tr').length >= 9, null, { timeout: 40000 }).catch(soft());
     const cleanRows = await panel.$$eval('#clean-compare tr', (tr) => tr.map((r) => [...r.children].map((c) => c.textContent)));
     const track = cleanRows.find((r) => r[0].includes('analityka'));
     const banner = cleanRows.find((r) => r[0].includes('Baner'));
@@ -1672,10 +1708,10 @@ async function partD() {
     ok(off.title === 'NOJS' && off.ext === 'serwer' && off.frame !== 'FJS', 'D: JS wyłączony — inline, zewnętrzny i ramka bez JS (CSP z reguły DNR obok CSP strony)', JSON.stringify(off));
     ok(!off.ns, 'D: <noscript> NIE jest pokazywany (udokumentowane ograniczenie — widok bez JS: sandbox SSR)');
     const rules = await sw.evaluate(async () => (await chrome.declarativeNetRequest.getSessionRules()).map((r) => r.condition.tabIds));
-    const badge = await sw.evaluate(async (id) => chrome.action.getBadgeText({ tabId: id }), tab.id);
+    const badge = await badgeText(sw, tab.id, 'NOJS');
     ok(rules.length === 1 && rules[0][0] === tab.id && badge === 'NOJS', 'D: jedna reguła sesyjna dla tej karty + badge NOJS', JSON.stringify({ rules, badge }));
     ok(await panel.isVisible('#jsoff-bar'), 'D: wskaźnik „JS wyłączony” w panelu');
-    await panel.waitForFunction(() => window.IonPanel.state.analysis && !window.IonPanel.state.analyzing, null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.state.analysis && !window.IonPanel.state.analyzing, null, { timeout: 10000 }).catch(soft());
     ok(await panel.evaluate(() => !!window.IonPanel.state.analysis), 'D: analiza strony bez JS działa (content scripty wtyczki nie podlegają CSP strony)');
     const other = await ctx.newPage();
     await other.goto(`${srv.base}/js/`);
@@ -1720,8 +1756,8 @@ async function partE() {
   const { startPrivacyServer, SECRET } = require(path.join(__dirname, '..', 'tests', 'server', 'privacyServer.js'));
   const srv = await startPrivacyServer();
   const dir = makeV12Copy();
-  const userDataDir = fs.mkdtempSync(path.join(path.dirname(dir), 'profile-'));
-  const downloads = fs.mkdtempSync(path.join(path.dirname(dir), 'dl-'));
+  const userDataDir = tmpDir(path.dirname(dir), 'profile-');
+  const downloads = tmpDir(path.dirname(dir), 'dl-');
   const ctx = await chromium.launchPersistentContext(userDataDir, { executablePath: exe, headless: true, ignoreHTTPSErrors: true, acceptDownloads: true, downloadsPath: downloads, args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--ignore-certificate-errors', `--host-resolver-rules=${srv.hostRules}`] });
   const errors = [];
   try {
@@ -1757,7 +1793,7 @@ async function partE() {
     ok(PR.bc.status === 'no-interaction' && PR.bc.confidence === 'high' && PR.bc.needConsent.some((r) => r.host === 'www.google-analytics.com') && PR.ids.includes('trk-before-consent:risk'), 'E: F-RES-06 — Event Timing w Blinku: bez interakcji z kartą, baner widoczny → usługi przed zgodą (pewność wysoka)', JSON.stringify({ s: PR.bc.status, c: PR.bc.confidence, n: PR.bc.needConsent.map((r) => r.host) }));
     ok(!srv.log.slice(logBefore).some((l) => l.path.startsWith('/p/polityka')), 'E: odczyt bez kliknięcia nie pobiera polityki');
     await panel.click('#btn-prv-policy');
-    await panel.waitForFunction(() => window.IonPanel.privacyFor().policy, null, { timeout: 8000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.privacyFor().policy, null, { timeout: 8000 }).catch(soft());
     const pol = srv.log.slice(logBefore).filter((l) => l.path.startsWith('/p/polityka'));
     ok(pol.length === 1 && (await panel.textContent('#prv-policy')).includes('skarg'), 'E: „Sprawdź treść polityki” — jedno żądanie do tej samej domeny, sekcje w UI', JSON.stringify(pol));
     // Prawdziwa interakcja z kartą → wpis first-input; żądania po niej nie są liczone.
@@ -1767,11 +1803,11 @@ async function partE() {
     await target.evaluate(() => { const port = new URL(document.querySelector('script[src*="cookiebot"]').src).port; const i = new Image(); i.src = `https://connect.facebook.net:${port}/after-click.gif`; document.body.appendChild(i); });
     await new Promise((r) => setTimeout(r, 500));
     await panel.click('#btn-prv-run');
-    await panel.waitForFunction(() => window.IonPanel.privacyFor() && window.IonPanel.privacyFor().report.beforeConsent.status === 'interaction', null, { timeout: 8000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.privacyFor() && window.IonPanel.privacyFor().report.beforeConsent.status === 'interaction', null, { timeout: 8000 }).catch(soft());
     const bc2 = await panel.evaluate(() => { const b = window.IonPanel.privacyFor().report.beforeConsent; return { s: b.status, cutoff: b.cutoff, type: b.inputType, hosts: b.rows.map((r) => r.host), all: window.IonPanel.privacyFor().report.trackers.rows.map((r) => r.host) }; });
     ok(bc2.s === 'interaction' && bc2.cutoff > 0 && /pointer|mouse|click/.test(bc2.type) && bc2.all.includes('connect.facebook.net') && !bc2.hosts.includes('connect.facebook.net'), 'E: F-RES-06 — klik w stronę = granica (first-input); żądanie po kliknięciu poza listą „przed zgodą”', JSON.stringify(bc2));
     await panel.bringToFront();
-    const dlm = panel.waitForEvent('download', { timeout: 8000 }).catch(() => null);
+    const dlm = panel.waitForEvent('download', { timeout: 8000 }).catch(soft());
     await panel.click('[data-export-bar="privacy"] [data-format="md"]');
     const dm = await dlm;
     const md = dm ? fs.readFileSync(await dm.path(), 'utf8') : '';
@@ -1779,13 +1815,13 @@ async function partE() {
 
     // --- HAR 1.2 (F-HAR-01/02) i cache przez webRequest (F-CCH-01) ---
     await target.goto(`${srv.base}/p/cache`);
-    await target.waitForFunction(() => window.__done === true, null, { timeout: 8000 }).catch(() => null);
+    await target.waitForFunction(() => window.__done === true, null, { timeout: 8000 }).catch(soft());
     await panel.waitForFunction((b) => window.IonPanel.state.scan && window.IonPanel.state.scan.url.startsWith(`${b}/p/cache`) && !window.IonPanel.state.analyzing, srv.base, { timeout: 10000 });
     await openView(panel, 'har');
-    await panel.waitForFunction(() => document.getElementById('har-mode').textContent.length > 0, null, { timeout: 5000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('har-mode').textContent.length > 0, null, { timeout: 5000 }).catch(soft());
     ok(!(await panel.textContent('#har-mode')).includes('ograniczeniami'), 'E: HAR — tryb pełny (webRequest aktywny)', (await panel.textContent('#har-mode')).slice(0, 80));
     await panel.click('#btn-har-record');
-    await panel.waitForFunction(() => window.IonPanel.state.har && window.IonPanel.state.har.items.length >= 1, null, { timeout: 45000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.state.har && window.IonPanel.state.har.items.length >= 1, null, { timeout: 45000 }).catch(soft());
     const H1 = await panel.evaluate(() => { const it = window.IonPanel.state.har.items[0]; const e = it.har.log.entries; const find = (p) => e.find((x) => x.request.url.includes(p)); const hv = (x, n, side) => ((x && x[side].headers) || []).filter((h) => h.name.toLowerCase() === n).map((h) => h.value); return { urls: e.map((x) => `${x.request.url.replace(/^https?:\/\/[^/]+/, '')} ${x.response.status} ${x._resourceType || ''}`), n: e.length, limited: it.limited, version: it.har.log.version, css: hv(find('/p/a.css'), 'etag', 'response'), cc: hv(find('/p/a.css'), 'cache-control', 'response'), vary: hv(find('/p/a.css'), 'vary', 'response'), auth: hv(find('/p/api'), 'authorization', 'request'), api: !!find('/p/api') }; });
     ok(H1.n >= 4 && H1.version === '1.2' && H1.limited === false && H1.api, 'E: F-HAR-01 — nagranie HAR 1.2 z webRequest (dokument, CSS, JS, obraz, fetch)', JSON.stringify(H1));
     ok(H1.css.includes('"a1"') && H1.cc.some((v) => v.includes('max-age=60')) && H1.vary.includes('User-Agent'), 'E: pełne nagłówki odpowiedzi z webRequest (ETag, Cache-Control, Vary)', JSON.stringify([H1.css, H1.cc, H1.vary]));
@@ -1794,7 +1830,7 @@ async function partE() {
     const sess = await sw.evaluate(async () => JSON.stringify(await chrome.storage.session.get(null)) + JSON.stringify(await chrome.storage.local.get(null)));
     ok(!sess.includes(SECRET), 'E: sekret nie trafia do storage.session ani storage.local');
     await panel.waitForSelector('#btn-har-save', { state: 'visible', timeout: 5000 });
-    const dlh = panel.waitForEvent('download', { timeout: 8000 }).catch(() => null);
+    const dlh = panel.waitForEvent('download', { timeout: 8000 }).catch(soft());
     await panel.click('#btn-har-save');
     const dh = await dlh;
     const harText = dh ? fs.readFileSync(await dh.path(), 'utf8') : '';
@@ -1809,23 +1845,25 @@ async function partE() {
     // Nazwy pliku nie da się tu sprawdzić: Playwright (downloadsPath) zapisuje pobrania pod GUID-em; nazwa `.har` — testy jsdom.
     // F-HAR-03: import zapisanego pliku przez <input type=file> (Blink: File API w panelu)
     await panel.setInputFiles('#har-file', await dh.path());
-    await panel.waitForFunction(() => window.IonPanel.state.har.items.length >= 2, null, { timeout: 8000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.state.har.items.length >= 2, null, { timeout: 8000 }).catch(soft());
     const H3 = await panel.evaluate(() => ({ items: window.IonPanel.state.har.items.map((x) => x.source), status: document.getElementById('har-import-status').textContent }));
     ok(H3.items.join(',') === 'record,import', 'E: F-HAR-03 — import pliku .har w panelu (lokalnie)', JSON.stringify(H3));
     await panel.click('#btn-har-compare');
-    await panel.waitForFunction(() => document.getElementById('har-compare').textContent.length > 0, null, { timeout: 5000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('har-compare').textContent.length > 0, null, { timeout: 5000 }).catch(soft());
     ok((await panel.textContent('#har-compare')).length > 0, 'E: F-HAR-04 — porównanie nagrania z importem');
 
     await openView(panel, 'cache');
-    await panel.waitForFunction(() => window.IonPanel.cacheFor(), null, { timeout: 8000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.cacheFor(), null, { timeout: 8000 }).catch(soft());
     await panel.click('#btn-cache-wr');
-    await panel.waitForFunction(() => window.IonPanel.cacheFor() && Object.values(window.IonPanel.cacheFor().headers || {}).filter((h) => h.src === 'webRequest').length >= 3, null, { timeout: 20000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.cacheFor() && Object.values(window.IonPanel.cacheFor().headers || {}).filter((h) => h.src === 'webRequest').length >= 3, null, { timeout: 20000 }).catch(soft());
     const CW = await panel.evaluate(() => { const c = window.IonPanel.cacheFor(); return { wr: Object.values(c.headers || {}).filter((h) => h.src === 'webRequest').length, ids: c.analysis.findings.map((f) => f.id) }; });
     ok(CW.wr >= 3 && CW.ids.includes('cch-static-no-store'), 'E: F-CCH-01 — „Odczytaj nagłówki wszystkich zasobów” (webRequest): no-store na JS', JSON.stringify(CW));
+    // v1.6.2 (WL-30): przeładowanie z pominięciem pamięci podręcznej — także zasób z krótkim cache (a.css max-age=60) ma nagłówki i trafia do audytu.
+    ok(CW.wr >= 5 && CW.ids.includes('cch-static-short'), 'E: WL-30 — „Odczytaj nagłówki wszystkich zasobów” widzi także zasoby z pamięci podręcznej: ≥ 5 nagłówków (1.6.1: 4) i cch-static-short dla a.css (max-age=60)', JSON.stringify(CW));
 
     // --- IA-04 / PF-01 / PF-02 w Blinku ---
     await openView(panel, 'links');
-    await panel.waitForFunction(() => document.querySelectorAll('#view-links .ion-card-toggle').length >= 2, null, { timeout: 5000 }).catch(() => null);
+    await panel.waitForFunction(() => document.querySelectorAll('#view-links .ion-card-toggle').length >= 2, null, { timeout: 5000 }).catch(soft());
     const card = await panel.evaluate(() => { const b = document.querySelectorAll('#view-links .ion-card-toggle')[1]; b.click(); const c = b.closest('.ion-card'); const kids = [...c.children].filter((k) => !k.classList.contains('ion-card-title') && !k.classList.contains('ion-card-head')); return { collapsed: c.classList.contains('ion-collapsed'), hidden: kids.every((k) => getComputedStyle(k).display === 'none'), h: c.getBoundingClientRect().height }; });
     ok(card.collapsed && card.hidden && card.h < 60, 'E: IA-04 — zwinięta karta pokazuje tylko tytuł (CSS w Blinku)', JSON.stringify(card));
     await panel.evaluate(() => document.querySelectorAll('#view-links .ion-card-toggle')[1].click());
@@ -1860,7 +1898,7 @@ async function partF() {
   const { startPrivacyServer } = require(path.join(__dirname, '..', 'tests', 'server', 'privacyServer.js'));
   const srv = await startPrivacyServer();
   const dir = makeV13Copy();
-  const userDataDir = fs.mkdtempSync(path.join(path.dirname(dir), 'profile-'));
+  const userDataDir = tmpDir(path.dirname(dir), 'profile-');
   const ctx = await chromium.launchPersistentContext(userDataDir, { executablePath: exe, headless: true, ignoreHTTPSErrors: true, args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--ignore-certificate-errors', `--host-resolver-rules=${srv.hostRules}`] });
   const errors = [];
   try {
@@ -1889,7 +1927,7 @@ async function partF() {
     await target.waitForLoadState('load');
     await new Promise((r) => setTimeout(r, 600));
     await panel.waitForFunction((b) => window.IonPanel.state.scan && window.IonPanel.state.scan.url === `${b}/g/` && !window.IonPanel.state.analyzing, srv.base, { timeout: 10000 });
-    await panel.waitForFunction(() => window.IonPanel.privacyFor(), null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.privacyFor(), null, { timeout: 10000 }).catch(soft());
     if (!(await panel.evaluate(() => !!window.IonPanel.privacyFor()))) await panel.click('#btn-prv-run');
     await panel.waitForFunction(() => window.IonPanel.privacyFor(), null, { timeout: 10000 });
     const B = await panel.evaluate(() => { const R = window.IonPanel.privacyFor().report; return { ids: R.byArea.banner.map((x) => `${x.id}:${x.level}`), m: R.banner && R.banner.measured, ui: document.querySelectorAll('#prv-areas [data-prv-area="banner"] li').length }; });
@@ -1897,10 +1935,10 @@ async function partF() {
     ok(B.ids.includes('bnr-prechecked:risk') && B.ids.includes('bnr-implied:risk') && B.ids.includes('bnr-reopen:fact') && B.ids.includes('bnr-policy:fact') && B.ui >= 6, 'F: F-GDPR-04 — zaznaczona kategoria, „korzystając ze strony”, link „Ustawienia cookies”, polityka; obszar w UI', B.ids.join(','));
 
     // --- F-GDPR-02: przed zgodą w czystym stanie (tryb czysty z potwierdzeniem) ---
-    await panel.waitForFunction(() => !document.getElementById('btn-tst-clean').disabled, null, { timeout: 5000 }).catch(() => null);
+    await panel.waitForFunction(() => !document.getElementById('btn-tst-clean').disabled, null, { timeout: 5000 }).catch(soft());
     await panel.click('#btn-tst-clean');
     await confirmYes(panel, '#tst-confirm');
-    await panel.waitForFunction(() => window.IonPanel.consentTestFor() && window.IonPanel.consentTestFor().before, null, { timeout: 30000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.consentTestFor() && window.IonPanel.consentTestFor().before, null, { timeout: 30000 }).catch(soft());
     const T1 = await panel.evaluate(() => { const c = window.IonPanel.consentTestFor(); const it = window.IonPanel.consentTestItems(); return { fresh: c && c.before.fresh, src: c && c.before.cookieSource, ids: it.map((x) => `${x.id}:${x.level}`), gcs: c && c.before.gcs.map((g) => g.gcs), rows: document.querySelectorAll('#tst-table tr').length }; });
     ok(T1.fresh && T1.src === 'api' && T1.ids.includes('tst-before-trackers:risk') && T1.gcs.includes('G100') && T1.rows === 10, 'F: F-GDPR-02 — „przed zgodą” po trybie czystym (chrome.cookies): GA z gcs=G100 przed interakcją → Ryzyko, tabela metryk', JSON.stringify(T1));
     // --- F-GDPR-03: użytkownik klika „Odrzuć” NA STRONIE; panel zapisuje stan ---
@@ -1910,43 +1948,43 @@ async function partF() {
     await new Promise((r) => setTimeout(r, 900));
     await panel.bringToFront();
     await panel.click('#btn-tst-reject');
-    await panel.waitForFunction(() => window.IonPanel.consentTestFor() && window.IonPanel.consentTestFor().reject, null, { timeout: 15000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.consentTestFor() && window.IonPanel.consentTestFor().reject, null, { timeout: 15000 }).catch(soft());
     const clicksAfterReject = await target.evaluate(() => window.__clicks);
     const T2 = await panel.evaluate(() => window.IonPanel.consentTestItems().filter((x) => x.step === 'reject').map((x) => `${x.id}:${x.level}:${x.params.join('|')}`));
     ok(T2.some((x) => x.startsWith('tst-decision:fact:CookieConsent')) && T2.some((x) => x.startsWith('tst-reject-cm:fact')) && T2.some((x) => /^tst-reject-trackers:risk:.*connect\.facebook\.net/.test(x)) && T2.some((x) => /^tst-reject-cookies:risk:.*_fbp/.test(x)), 'F: F-GDPR-03 — po odrzuceniu: decyzja CMP, Consent Mode „denied”, a mimo to piksel Meta i _fbp → Ryzyko', T2.join(' ; '));
     // --- „po akceptacji”: ponownie czysty stan, potem „Akceptuj wszystkie” na stronie ---
     await panel.click('#btn-tst-clean');
     await confirmYes(panel, '#tst-confirm');
-    await panel.waitForFunction(() => { const c = window.IonPanel.consentTestFor(); return c && c.before && !c.reject; }, null, { timeout: 30000 }).catch(() => null);
+    await panel.waitForFunction(() => { const c = window.IonPanel.consentTestFor(); return c && c.before && !c.reject; }, null, { timeout: 30000 }).catch(soft());
     await target.bringToFront();
     await target.click('#acc');
     await new Promise((r) => setTimeout(r, 900));
     await panel.bringToFront();
     await panel.click('#btn-tst-accept');
-    await panel.waitForFunction(() => window.IonPanel.consentTestFor() && window.IonPanel.consentTestFor().accept, null, { timeout: 15000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.consentTestFor() && window.IonPanel.consentTestFor().accept, null, { timeout: 15000 }).catch(soft());
     const T3 = await panel.evaluate(() => window.IonPanel.consentTestItems().filter((x) => x.step === 'accept').map((x) => `${x.id}:${x.level}:${x.params.join('|')}`));
     ok(T3.some((x) => /^tst-accept-cm:fact:.*ad_storage=granted/.test(x)) && T3.some((x) => /^tst-accept-trackers:fact:.*google-analytics/.test(x)) && T3.some((x) => /^tst-accept-cookies:fact:.*_ga/.test(x)) && !T3.some((x) => x.includes(':risk:')), 'F: F-GDPR-03 — po akceptacji: Consent Mode „granted”, GA (gcs=G111) i _ga jako fakty, bez ryzyk', T3.join(' ; '));
     ok(clicksAfterReject === 1 && !srv.log.some((l) => /polityka/.test(l.path)), 'F: wtyczka niczego nie kliknęła (na stronie tylko 1 klik — użytkownika) i nic nie pobrała sama', JSON.stringify({ clicksAfterReject }));
 
     // --- F-GDPR-10: raport do druku / PDF, migawki ---
-    const repP = ctx.waitForEvent('page', { timeout: 8000 }).catch(() => null);
+    const repP = ctx.waitForEvent('page', { timeout: 8000 }).catch(soft());
     await panel.click('#btn-prv-report-open');
     const rp = await repP;
     let R = { notice: '', h2: [], pdf: 0, scripts: -1 };
     if (rp) {
-      await rp.waitForFunction(() => window.IonReport && window.IonReport.data, null, { timeout: 8000 }).catch(() => null);
+      await rp.waitForFunction(() => window.IonReport && window.IonReport.data, null, { timeout: 8000 }).catch(soft());
       R = await rp.evaluate(() => ({ notice: (document.querySelector('.ion-report .notice') || {}).textContent || '', h2: [...document.querySelectorAll('.ion-report h2')].map((h) => h.textContent), wide: [...document.querySelectorAll('.ion-report table')].filter((t) => t.scrollWidth > t.clientWidth + 1).length }));
       R.pdf = (await rp.pdf({ format: 'A4' })).length;
       await rp.close();
     }
     ok(/porada prawna/.test(R.notice) && R.h2.some((h) => /Baner zgód/.test(h)) && R.h2.some((h) => /Test zgód/.test(h)) && R.h2.some((h) => /Zalecenia/.test(h)) && R.pdf > 20000 && R.wide === 0, 'F: F-GDPR-10 — raport RODO w karcie rozszerzenia: zastrzeżenie, obszary, test zgód, zalecenia, PDF A4 bez przepełnień', JSON.stringify({ h2: R.h2.length, pdf: R.pdf, wide: R.wide }));
     await panel.click('#btn-prv-snap-save');
-    await panel.waitForFunction(() => document.querySelectorAll('#prv-snap-list [data-prv-snap-compare]').length === 1, null, { timeout: 5000 }).catch(() => null);
+    await panel.waitForFunction(() => document.querySelectorAll('#prv-snap-list [data-prv-snap-compare]').length === 1, null, { timeout: 5000 }).catch(soft());
     const snaps = await sw.evaluate(async () => (await chrome.storage.local.get('ionseo_privacy_snapshots')).ionseo_privacy_snapshots || []);
     const cookieVals = await sw.evaluate(async () => (await chrome.cookies.getAll({ domain: '127.0.0.1' })).map((c) => c.value).filter((v) => v.length > 6));
     ok(snaps.length === 1 && cookieVals.length > 0 && !cookieVals.some((v) => JSON.stringify(snaps).includes(v)), 'F: migawka RODO w storage.local bez wartości ciasteczek', JSON.stringify({ n: snaps.length, vals: cookieVals.length }));
     await panel.click('#prv-snap-list [data-prv-snap-compare]');
-    await panel.waitForFunction(() => document.getElementById('prv-snap-diff').textContent.includes('Porównanie'), null, { timeout: 5000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('prv-snap-diff').textContent.includes('Porównanie'), null, { timeout: 5000 }).catch(soft());
     ok((await panel.textContent('#prv-snap-diff')).includes('Porównanie'), 'F: porównanie z migawką (przed/po poprawkach)');
     const local = await sw.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null)));
     ok(!cookieVals.some((v) => local.includes(v)), 'F: żadna wartość ciasteczka w storage.local');
@@ -2008,7 +2046,7 @@ async function partG() {
   const port = srv.port();
   const ajax = await startAjaxServer();
   const dir = makeV14Copy();
-  const userDataDir = fs.mkdtempSync(path.join(path.dirname(dir), 'profile-'));
+  const userDataDir = tmpDir(path.dirname(dir), 'profile-');
   const ctx = await chromium.launchPersistentContext(userDataDir, { executablePath: exe, headless: true, args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--host-resolver-rules=MAP www.google.pl 127.0.0.1'] });
   const errors = [];
   try {
@@ -2029,23 +2067,23 @@ async function partG() {
     await openView(panel, 'serp');
     const before = srv.log.length;
     await panel.click('#btn-serp-scan');
-    await panel.waitForFunction(() => window.IonPanel.serp.data, null, { timeout: 8000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.serp.data, null, { timeout: 8000 }).catch(soft());
     const SR = await panel.evaluate(() => { const d = window.IonPanel.serp.data || { organic: [], paa: [], related: [], aio: {} }; return { org: d.organic.map((o) => o.url), paa: d.paa.length, rel: d.related.length, aio: d.aio.domains || [], ads: d.ads }; });
     ok(SR.org.length === 3 && SR.paa === 3 && SR.rel === 3 && SR.aio.length === 2 && SR.ads === 2 && srv.log.length === before, 'G: F-SERP-01/02 — Blink: 3 wyniki organiczne (bez reklam, karuzeli, duplikatów), PAA, podobne wyszukiwania, domeny przeglądu od AI; zero żądań', JSON.stringify(SR));
     await panel.click('#btn-serp-numbers');
-    await panel.waitForFunction(() => /3/.test(document.getElementById('serp-action-status').textContent), null, { timeout: 5000 }).catch(() => null);
+    await panel.waitForFunction(() => /3/.test(document.getElementById('serp-action-status').textContent), null, { timeout: 5000 }).catch(soft());
     ok(/3/.test(await panel.textContent('#serp-action-status')), 'G: numeracja #1–#3 na stronie wyników (nakładka)', await panel.textContent('#serp-action-status'));
 
     // --- TF-IDF vs konkurencja + encje + FOG na stronie 127.0.0.1 ---
     await target.goto(`http://127.0.0.1:${port}/g4/article`);
     await panel.waitForFunction(() => { const a = window.IonPanel.state.analysis; return a && /g4\/article/.test(a.scan.url) && !window.IonPanel.state.analyzing; }, null, { timeout: 10000 });
     await openView(panel, 'content');
-    await panel.waitForFunction(() => window.IonPanel.state.text && /FOG-PL/.test(document.getElementById('content-stats').textContent), null, { timeout: 8000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.state.text && /FOG-PL/.test(document.getElementById('content-stats').textContent), null, { timeout: 8000 }).catch(soft());
     const C = await panel.evaluate(() => ({ fog: /FOG-PL/.test(document.getElementById('content-stats').textContent), ent: window.IonPanel.entityRows().map((e) => e.name) }));
     ok(C.fog && C.ent.includes('Biegacz') && C.ent.includes('Anna Nowak'), 'G: F-CNT-05/06 — indeks FOG-PL i encje (treść + schema + link Wiki) w Blinku', JSON.stringify(C));
     await panel.fill('#tfidf-input', `http://localhost:${port}/g4/comp-a\nhttp://localhost:${port}/g4/comp-b`);
     await panel.click('#btn-tfidf-run');
-    await panel.waitForFunction(() => window.IonPanel.tfidf.result, null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.tfidf.result, null, { timeout: 10000 }).catch(soft());
     const T = await panel.evaluate(() => ({ gaps: window.IonPanel.tfidfRows().filter((r) => r.status === 'luka').map((r) => r.phrase), docs: (window.IonPanel.tfidf.docs || []).map((d) => d.ok) }));
     const compReq = srv.log.filter((l) => l.path.startsWith('/g4/comp'));
     ok(T.gaps.includes('drop butów') && T.docs.every(Boolean) && compReq.length === 2 && compReq.every((l) => !l.cookie), 'G: F-CNT-04 — TF-IDF: 2 strony konkurencji z innego hosta (bez cookies), luka „drop butów”', JSON.stringify({ T, n: compReq.length }));
@@ -2055,7 +2093,7 @@ async function partG() {
     await panel.waitForFunction(() => { const a = window.IonPanel.state.analysis; return a && /g4\/ua/.test(a.scan.url) && !window.IonPanel.state.analyzing; }, null, { timeout: 10000 });
     await openView(panel, 'render');
     await panel.evaluate(() => window.IonPanel.runSsr({ variant: 'bot', ua: 'googlebot' }));
-    await panel.waitForFunction(() => window.IonPanel.ssrFor() && window.IonPanel.ssrFor().ua === 'googlebot', null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.ssrFor() && window.IonPanel.ssrFor().ua === 'googlebot', null, { timeout: 10000 }).catch(soft());
     const uaReq = srv.log.filter((l) => l.path === '/g4/ua' && /Googlebot\/2\.1/.test(l.ua));
     const U = await panel.evaluate(() => { const s = window.IonPanel.ssrFor(); return s ? { ua: s.ua, html: s.entry.html.includes('Prerender dla Googlebota') } : null; });
     const rulesLeft = await sw.evaluate(async () => (await chrome.declarativeNetRequest.getSessionRules()).length);
@@ -2118,12 +2156,12 @@ async function partH(port) {
     await target.goto(`http://127.0.0.1:${port}/v141/late`);
     await panel.waitForFunction(() => window.IonPanel.state.analysis && /\/v141\/late/.test(window.IonPanel.state.analysis.scan.url), null, { timeout: 10000 });
     const t0 = await panel.evaluate(() => window.IonPanel.state.scan.titles[0]);
-    await panel.waitForSelector('#changed-bar:not(.ion-hidden)', { timeout: 8000 }).catch(() => null);
+    await panel.waitForSelector('#changed-bar:not(.ion-hidden)', { timeout: 8000 }).catch(soft());
     const bar = await panel.evaluate(() => ({ shown: !document.getElementById('changed-bar').classList.contains('ion-hidden'), text: document.getElementById('changed-text').textContent }));
     ok(t0 === 'Ładowanie…' && bar.shown && bar.text.includes('title'), 'H: F-03 — Blink: title zmieniony po analizie → pasek „Strona zmieniła się po analizie: title”', JSON.stringify({ t0, bar }));
     if (out) await panel.screenshot({ path: path.join(out, 'v141-changed-bar-400.png') });
     await panel.click('#btn-changed-reanalyze');
-    await panel.waitForFunction(() => /po 3,5 s/.test(window.IonPanel.state.scan.titles[0]) && document.getElementById('changed-bar').classList.contains('ion-hidden'), null, { timeout: 8000 }).catch(() => null);
+    await panel.waitForFunction(() => /po 3,5 s/.test(window.IonPanel.state.scan.titles[0]) && document.getElementById('changed-bar').classList.contains('ion-hidden'), null, { timeout: 8000 }).catch(soft());
     const t1 = await panel.evaluate(() => ({ title: window.IonPanel.state.scan.titles[0], hidden: document.getElementById('changed-bar').classList.contains('ion-hidden') }));
     ok(/po 3,5 s/.test(t1.title) && t1.hidden, 'H: F-03 — „Analizuj ponownie” → aktualny title, pasek znika', JSON.stringify(t1));
     // U-01/U-02/U-05: 22 widoki × 280/320/400/480 px — nic poza ekranem, okruszek z pełną nazwą widoku.
@@ -2482,7 +2520,7 @@ async function partJ(port) {
     await opts.waitForSelector('#opt-ov-preset', { timeout: 5000 });
     ok((await opts.inputValue('#opt-ov-preset')) === 'auditor', 'J: Ustawienia → Przegląd pokazują ten sam zestaw (Audytor SEO)');
     await opts.check('#opt-ov-item-cwv');
-    await panel.waitForFunction(() => window.IonPanel.overviewShows('cwv'), null, { timeout: 3000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.overviewShows('cwv'), null, { timeout: 3000 }).catch(soft());
     ok(await panel.evaluate(() => window.IonPanel.overviewShows('cwv') && [...document.querySelectorAll('#overview-results dt')].some((d) => d.textContent === 'Core Web Vitals')), 'J: zmiana w Ustawieniach → otwarty panel odświeża Przegląd bez przeładowania');
     for (const scheme of ['light', 'dark']) {
       await opts.emulateMedia({ colorScheme: scheme });
@@ -2495,12 +2533,12 @@ async function partJ(port) {
       }
     }
     await opts.click('#opt-ov-reset');
-    await panel.waitForFunction(() => window.IonPanel.overviewLayout().order[0] === 'audit' && !window.IonPanel.overviewShows('cwv') && window.IonPanel.overviewShows('serp'), null, { timeout: 3000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.overviewLayout().order[0] === 'audit' && !window.IonPanel.overviewShows('cwv') && window.IonPanel.overviewShows('serp'), null, { timeout: 3000 }).catch(soft());
     ok((await stored()) === null && (await order(panel)).join('|') === def.join('|'), 'J: „Przywróć domyślne” w Ustawieniach → panel wraca do układu domyślnego');
     await opts.close();
     // moduł wyłączony → karta znika, Przegląd zostaje
     await sw.evaluate(() => chrome.storage.local.get('ionseo_settings').then((r) => chrome.storage.local.set({ ionseo_settings: Object.assign({}, r.ionseo_settings || {}, { modules: { audit: false } }) })));
-    await panel.waitForFunction(() => document.getElementById('overview-todo-card').classList.contains('ion-hidden') && ![...document.querySelectorAll('#overview-summary dt')].some((d) => d.textContent === 'Audyt on-page'), null, { timeout: 4000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('overview-todo-card').classList.contains('ion-hidden') && ![...document.querySelectorAll('#overview-summary dt')].some((d) => d.textContent === 'Audyt on-page'), null, { timeout: 4000 }).catch(soft());
     const modOff = await order(panel);
     ok(!modOff.some((x) => x === 'todo' || x.includes('audit')) && modOff.includes('serp') && modOff.includes('report'), 'J: wyłączony moduł Audyt → „Wynik audytu” i „Do poprawy” znikają, reszta Przeglądu zostaje', modOff.join('|'));
     await sw.evaluate(() => chrome.storage.local.get('ionseo_settings').then((r) => chrome.storage.local.set({ ionseo_settings: Object.assign({}, r.ionseo_settings || {}, { modules: {} }) })));
@@ -2508,7 +2546,7 @@ async function partJ(port) {
     await panel.evaluate(() => window.IonPanel.setOverviewLayout(window.IonSEO.OverviewLayout.setOn(window.IonPanel.overviewLayout(), 'indexability', false)));
     await target.goto(`http://127.0.0.1:${port}/v143/noindex`);
     await panel.waitForFunction(() => window.IonPanel.state.analysis && /noindex/.test(window.IonPanel.state.analysis.scan.url), null, { timeout: 10000 });
-    await panel.waitForFunction(() => !document.getElementById('overview-critical').classList.contains('ion-hidden'), null, { timeout: 4000 }).catch(() => null);
+    await panel.waitForFunction(() => !document.getElementById('overview-critical').classList.contains('ion-hidden'), null, { timeout: 4000 }).catch(soft());
     const crit = await panel.evaluate(() => ({ shown: !document.getElementById('overview-critical').classList.contains('ion-hidden'), text: document.getElementById('overview-critical-text').textContent }));
     ok(crit.shown && /nieindeksowalna/.test(crit.text) && /noindex/.test(crit.text), 'J: noindex przy ukrytej karcie Indeksowalności → pasek ostrzeżenia', crit.text);
     for (const scheme of ['light', 'dark']) {
@@ -2519,7 +2557,7 @@ async function partJ(port) {
     }
     await panel.emulateMedia({ colorScheme: 'light' });
     await panel.click('#btn-overview-critical-show');
-    await panel.waitForFunction(() => document.getElementById('overview-critical').classList.contains('ion-hidden'), null, { timeout: 3000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('overview-critical').classList.contains('ion-hidden'), null, { timeout: 3000 }).catch(soft());
     ok(await panel.evaluate(() => document.getElementById('overview-critical').classList.contains('ion-hidden') && window.IonPanel.overviewShows('indexability') && document.activeElement && document.activeElement.dataset.goto === 'indexing'), 'J: „Pokaż kartę” przywraca Indeksowalność i ustawia fokus na jej wierszu');
     await panel.evaluate(() => window.IonSEO.OverviewLayout.reset());
     ok(foreign.length === 0, 'J: zero żądań poza wtyczką i serwerem testowym', foreign.slice(0, 3).join(' | '));
@@ -2562,7 +2600,7 @@ async function partK(port) {
     const n0 = requestLog.length;
     await panel.click('#btn-full-audit');
     const cancelVisible = await panel.waitForSelector('.ion-op[data-op="full-audit"] .ion-op-cancel', { timeout: 3000 }).then(() => true).catch(() => false);
-    await panel.waitForFunction(() => /Pełny audyt (gotowy|przerwany)/.test(document.getElementById('full-audit-status').textContent), null, { timeout: 20000 }).catch(() => null);
+    await panel.waitForFunction(() => /Pełny audyt (gotowy|przerwany)/.test(document.getElementById('full-audit-status').textContent), null, { timeout: 20000 }).catch(soft());
     const fa = await panel.evaluate(() => ({ status: document.getElementById('full-audit-status').textContent, http: !!window.IonPanel.httpFor(window.IonPanel.state.scan), ssr: !!window.IonPanel.ssrFor(), perf: !!window.IonPanel.perfFor(), res: !!window.IonPanel.resFor(), cov: window.IonPanel.auditFor().coverage }));
     const sent = requestLog.slice(n0).filter((r) => !r.url.startsWith('/v150/img.png'));
     ok(cancelVisible && /gotowy/.test(fa.status) && fa.http && fa.ssr && fa.perf && fa.res, 'K: „Pełny audyt” jednym kliknięciem — HTTP, SSR vs CSR, wydajność, zasoby; „Anuluj” widoczne w trakcie', JSON.stringify(fa));
@@ -2599,7 +2637,7 @@ async function partK(port) {
     await panel.click('#btn-report-open');
     const rp = await pagePromise;
     trackErrors(errors, rp, 'report-k');
-    await rp.waitForFunction(() => window.IonReport && window.IonReport.data && document.querySelector('.ion-report h1'), null, { timeout: 8000 }).catch(() => null);
+    await rp.waitForFunction(() => window.IonReport && window.IonReport.data && document.querySelector('.ion-report h1'), null, { timeout: 8000 }).catch(soft());
     const rtext = await rp.evaluate(() => document.querySelector('.ion-report').textContent);
     const logo = await rp.evaluate(() => { const i = document.querySelector('.ion-report .hdr img'); return i ? { w: i.naturalWidth, src: i.getAttribute('src').slice(0, 22) } : null; });
     ok(/^Raport SEO: 127\.0\.0\.1/.test(await rp.textContent('.ion-report h1')) && rtext.includes('Sklep Turbo — audyt przed migracją') && rtext.includes('Agencja Testowa') && logo && logo.w === 1, 'K: raport „Dla klienta” — nagłówek, klient, wykonawca, logo z data URL', JSON.stringify(logo));
@@ -2617,14 +2655,14 @@ async function partK(port) {
     const p2 = ctx.waitForEvent('page');
     await panel.click('#btn-report-open');
     const rd = await p2;
-    await rd.waitForFunction(() => window.IonReport && window.IonReport.data && document.querySelector('.ion-report ol.rec'), null, { timeout: 8000 }).catch(() => null);
+    await rd.waitForFunction(() => window.IonReport && window.IonReport.data && document.querySelector('.ion-report ol.rec'), null, { timeout: 8000 }).catch(soft());
     const dev = await rd.evaluate(() => ({ h1: document.querySelector('.ion-report h1').textContent, recs: document.querySelectorAll('.ion-report ol.rec li').length, txt: document.body.innerHTML.includes('TAJNA_WARTOSC_V150') }));
     ok(dev.h1 === 'Raport SEO strony — Ion SEO' && dev.recs >= 3 && !dev.txt, 'K: raport „Dla developera” — pełna lista zaleceń, bez wartości ciasteczek', JSON.stringify(dev));
     await rd.close();
 
     // Porównanie przed / po
     await panel.click('#btn-snap-save');
-    await panel.waitForFunction(() => document.querySelectorAll('#snap-list .ion-snap').length >= 1, null, { timeout: 4000 }).catch(() => null);
+    await panel.waitForFunction(() => document.querySelectorAll('#snap-list .ion-snap').length >= 1, null, { timeout: 4000 }).catch(soft());
     await target.evaluate(() => { document.title = 'Buty Turbo 2 — sklep Biegacz'; document.querySelector('h1').textContent = 'Buty Turbo 2'; });
     await panel.evaluate(() => window.IonPanel.analyze());
     await openView(panel, 'report');
@@ -2633,12 +2671,12 @@ async function partK(port) {
     ok(ba.mode === 'before-after' && ba.title === 'changed' && ba.ins && ba.audit, 'K: przed / po wdrożeniu — title słowo po słowie, wynik na wspólnych regułach', JSON.stringify(ba));
     // Dwa adresy
     await target.goto(`http://127.0.0.1:${port}/v150/other`);
-    await panel.waitForFunction(() => window.IonPanel.state.analysis && /other/.test(window.IonPanel.state.analysis.scan.url), null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.state.analysis && /other/.test(window.IonPanel.state.analysis.scan.url), null, { timeout: 10000 }).catch(soft());
     await openView(panel, 'report');
     await panel.evaluate(() => window.IonPanel.renderCompareOptions());
     const pair = await panel.evaluate(() => { const a = document.getElementById('cmp-a'); a.value = a.options[0].value; document.getElementById('cmp-b').value = 'current'; const d = window.IonPanel.compareRun(); return { mode: d.mode, rows: d.rows.length, schema: d.rows.find((r) => r.key === 'schemaTypes').b }; });
     ok(pair.mode === 'pair' && pair.rows >= 10 && /Product/.test(pair.schema), 'K: F-07 — dwa adresy obok siebie, ≥ 10 wierszy', JSON.stringify(pair));
-    const dl = panel.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+    const dl = panel.waitForEvent('download', { timeout: 5000 }).catch(soft());
     await panel.click('#btn-cmp-md');
     const d = await dl;
     const mdPath = d ? await d.path() : null;
@@ -2669,7 +2707,7 @@ async function partK(port) {
     await opts.goto(`chrome-extension://${extId}/options/options.html`);
     await opts.waitForSelector('#report-contractor', { timeout: 5000 });
     ok((await opts.inputValue('#report-contractor')) === 'Agencja Testowa' && (await opts.isVisible('#report-logo-preview')), 'K: Ustawienia → Raport: wykonawca i podgląd logo');
-    const dls = opts.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+    const dls = opts.waitForEvent('download', { timeout: 5000 }).catch(soft());
     await opts.click('#btn-settings-export');
     const sd = await dls;
     const sj = sd && (await sd.path()) ? JSON.parse(fs.readFileSync(await sd.path(), 'utf8')) : null;
@@ -2715,7 +2753,7 @@ async function partL(port) {
   const out = process.env.UX_OUT ? path.resolve(process.env.UX_OUT) : null;
   const foreign = [];
   ctx.on('request', (r) => { const u = r.url(); if (!/^(chrome-extension:|data:|blob:|about:)/.test(u) && !u.startsWith(`http://127.0.0.1:${port}/`)) foreign.push(u); });
-  const away = async (p) => { await p.mouse.move(2, 2); await p.waitForTimeout(260); };
+  const away = async (p) => { await p.mouse.move(2, 2); await p.waitForFunction(() => { const t = document.getElementById('ion-tip'); return !t || t.hidden; }, null, { timeout: 3000 }).catch(soft()); };
   try {
     await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
     const target = await ctx.newPage();
@@ -2746,7 +2784,7 @@ async function partL(port) {
             await panel.waitForTimeout(80);
           }
           await panel.hover(sel);
-          await panel.waitForTimeout(650);
+          await tipShown(panel);
           const p = await panel.evaluate(tipProbe, sel);
           const good = p.visible && p.inside && !p.overlap && p.ratio >= 4.5 && !p.title && p.text.length > 10 && (name !== 'dół okna' || p.side === 'top');
           cells.push({ theme, w, name, good, p });
@@ -2772,6 +2810,8 @@ async function partL(port) {
     await panel.evaluate(() => { window.scrollTo(0, 0); document.getElementById('btn-launcher').focus(); });
     await panel.keyboard.press('Tab');
     await panel.keyboard.press('Shift+Tab');
+    // v1.6.1 (WU-18, test): bez sztywnego czekania — warunek (dymek widoczny) zamiast zegara.
+    await panel.waitForFunction(() => { const t = document.getElementById('ion-tip'); return !!t && !t.hidden; }, null, { timeout: 3000 }).catch(soft());
     const k1 = await panel.evaluate(() => ({ active: document.activeElement.id }));
     const kp = await panel.evaluate(tipProbe, `#${k1.active}`);
     ok(k1.active === 'btn-launcher' && kp.visible && kp.inside && !kp.overlap, 'L: fokus z klawiatury (Tab / Shift+Tab) — podpowiedź od razu, w oknie', JSON.stringify({ k1, kp }));
@@ -2779,7 +2819,7 @@ async function partL(port) {
     const ke = await panel.evaluate(tipProbe, '#btn-launcher');
     ok(!ke.visible && !ke.desc, 'L: Esc chowa podpowiedź przy fokusie', JSON.stringify(ke));
     await panel.click('#btn-nav-palette');
-    await panel.waitForSelector('#launcher:not([hidden])', { timeout: 3000 }).catch(() => null);
+    await panel.waitForSelector('#launcher:not([hidden])', { timeout: 3000 }).catch(soft());
     const kc = await panel.evaluate(() => ({ open: window.IonPanel.launcherOpen(), tip: !document.getElementById('ion-tip').hidden, active: document.activeElement && document.activeElement.id }));
     await panel.keyboard.press('Tab');
     const kt = await panel.evaluate(() => ({ active: document.activeElement && (document.activeElement.id || document.activeElement.className), tip: !document.getElementById('ion-tip').hidden }));
@@ -2787,11 +2827,47 @@ async function partL(port) {
     const kx = await panel.evaluate(() => ({ open: window.IonPanel.launcherOpen(), tip: !document.getElementById('ion-tip').hidden }));
     ok(kc.open && !kc.tip && kt.tip && !kx.open && !kx.tip, 'L: menu ☰ — po kliknięciu bez dymka, Tab → dymek, jedno Esc chowa dymek i zamyka menu', JSON.stringify({ kc, kt, kx }));
 
+    // v1.6.1 (WU-07): kliknięcie podzakładki bez ruchu myszy — 0 widocznych dymków po 150 ms i po 1 s (przebudowa paska nie wskrzesza dymka).
+    await openView(panel, 'headings');
+    await panel.waitForSelector('#nav-sub .ion-subtab:not(.active)', { timeout: 3000 });
+    const stBox = await panel.evaluate(() => { const r = document.querySelector('#nav-sub .ion-subtab:not(.active)').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await panel.mouse.move(stBox.x, stBox.y);
+    await panel.mouse.down();
+    await panel.mouse.up(); // klik bez dalszego ruchu myszy
+    await panel.waitForTimeout(150);
+    const tipVis = () => panel.evaluate(() => { const t = document.getElementById('ion-tip'); return !!t && !t.hidden; });
+    const v150 = await tipVis();
+    await panel.waitForTimeout(1000);
+    const v1000 = await tipVis();
+    ok(!v150 && !v1000, 'L: WU-07 — po kliknięciu podzakładki bez ruchu myszy dymek nie wraca (150 ms i 1 s)', JSON.stringify({ v150, v1000 }));
+    await panel.mouse.move(2, 2);
+    await panel.waitForFunction(() => { const t = document.getElementById('ion-tip'); return !t || t.hidden; }, null, { timeout: 2000 }).catch(soft());
+
+    // v1.6.1 (WU-18): Tab do elementu poza ekranem — dymek z klawiatury zostaje, mimo przewinięcia panelu fokusem.
+    await panel.setViewportSize({ width: 400, height: 420 });
+    await panel.evaluate(() => { window.scrollTo(0, 0); document.getElementById('btn-launcher').focus(); });
+    await panel.keyboard.press('Shift+Tab');
+    const walk = { stops: 0, scrolled: 0, scrolledShown: 0, shown: 0, expected: 0 };
+    for (let i = 0; i < 45; i++) {
+      const y0 = await panel.evaluate(() => window.scrollY);
+      await panel.keyboard.press('Tab');
+      const info = await panel.evaluate(() => ({ y: window.scrollY, has: !!window.IonSEO.Tooltip.tipText(document.activeElement) && document.activeElement !== document.body }));
+      if (!info.has) continue;
+      walk.stops++;
+      const shown = await panel.waitForFunction(() => { const t = document.getElementById('ion-tip'); if (!t || t.hidden) return false; const r = t.getBoundingClientRect(); return r.top >= 0 && r.bottom <= document.documentElement.clientHeight + 0.5; }, null, { timeout: 800 }).then(() => true).catch(() => false);
+      if (shown) walk.shown++;
+      if (info.y !== y0) { walk.scrolled++; if (shown) walk.scrolledShown++; }
+    }
+    ok(walk.scrolled > 0 && walk.scrolledShown === walk.scrolled && walk.shown >= walk.stops - 1, `L: WU-18 — Tab w panelu 400 × 420: dymek widoczny na ${walk.shown}/${walk.stops} przystankach, w tym ${walk.scrolledShown}/${walk.scrolled} z przewinięciem`, JSON.stringify(walk));
+    await panel.setViewportSize({ width: 400, height: 760 });
+    await panel.evaluate(() => window.scrollTo(0, 0));
+    await panel.keyboard.press('Escape');
+
     // Elementy dynamiczne: kafel menu, wiersz tabeli linków (delegacja) i leniwe renderowanie bez zmian.
     await panel.click('#btn-launcher');
     await panel.waitForSelector('#launcher .ion-tiles [data-tile="links"]', { timeout: 3000 });
     await panel.hover('#launcher .ion-tiles:not(.compact) [data-tile="links"]');
-    await panel.waitForTimeout(650);
+    await tipShown(panel);
     const tp = await panel.evaluate(tipProbe, '#launcher .ion-tiles:not(.compact) [data-tile="links"]');
     ok(tp.visible && tp.inside && !tp.overlap && /Linki/.test(tp.text), 'L: kafel menu (tworzony dynamicznie) — podpowiedź w oknie, nad nakładką menu', JSON.stringify(tp));
     await panel.keyboard.press('Escape');
@@ -2813,7 +2889,7 @@ async function partL(port) {
     await panel.waitForSelector('#links-table tbody tr', { timeout: 3000 });
     await away(panel);
     await panel.hover('#links-table tbody tr');
-    await panel.waitForTimeout(650);
+    await tipShown(panel);
     const rp = await panel.evaluate(tipProbe, '#links-table tbody tr');
     ok(rp.visible && rp.inside && !rp.overlap, 'L: wiersz tabeli linków (role=button / tr klikalny) — podpowiedź', JSON.stringify(rp));
     await away(panel);
@@ -2827,7 +2903,7 @@ async function partL(port) {
     await opts.goto(`chrome-extension://${extId}/options/options.html`);
     await opts.waitForSelector('#btn-add-domain', { timeout: 5000 });
     await opts.hover('#btn-add-domain');
-    await opts.waitForTimeout(650);
+    await tipShown(opts);
     const op = await opts.evaluate(tipProbe, '#btn-add-domain');
     ok(op.visible && op.inside && !op.overlap && op.ratio >= 4.5 && /Poprosi Chrome/.test(op.text), 'L: Ustawienia — „Poproś o dostęp”: podpowiedź z informacją o zgodzie Chrome', JSON.stringify(op));
     await opts.close();
@@ -2837,9 +2913,9 @@ async function partL(port) {
     const rpg = await pagePromise;
     trackErrors(errors, rpg, 'report-l');
     await rpg.setViewportSize({ width: 800, height: 700 });
-    await rpg.waitForFunction(() => window.IonReport && window.IonReport.data, null, { timeout: 8000 }).catch(() => null);
+    await rpg.waitForFunction(() => window.IonReport && window.IonReport.data, null, { timeout: 8000 }).catch(soft());
     await rpg.hover('#btn-print');
-    await rpg.waitForTimeout(650);
+    await tipShown(rpg);
     const pr = await rpg.evaluate(tipProbe, '#btn-print');
     const media = await rpg.evaluate(() => { const s = document.getElementById('ion-tip-css'); return !!s && /@media print/.test(s.textContent); });
     ok(pr.visible && pr.inside && !pr.overlap && pr.ratio >= 4.5 && /Ctrl\+P/.test(pr.text) && media, 'L: strona raportu — „Drukuj”: podpowiedź (Ctrl+P), ukryta w wydruku', JSON.stringify(pr));
@@ -2988,13 +3064,13 @@ async function partM() {
     ok(g2.rowH > 0 && g2.rowH <= 60 && g2.ws === 'nowrap', 'M: U-03 — wiersz bota dwuliniowy przy 400 px (≤ 60 px, linia 2 bez łamania słów)', JSON.stringify({ h: g2.rowH, ws: g2.ws }));
     // Mapa witryny z xhtml:link
     await panel.click('#btn-sitemap-check');
-    await panel.waitForFunction(() => window.IonPanel.state.analysis.hreflang.sitemap, null, { timeout: 8000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.state.analysis.hreflang.sitemap, null, { timeout: 8000 }).catch(soft());
     const sm = await panel.evaluate(() => { const h = window.IonPanel.state.analysis.hreflang; return { n: h.sitemap && h.sitemap.count, differs: h.findings.some((f) => f.id === 'hreflang-sitemap-differs') }; });
     ok(sm.n === 2 && sm.differs, 'M: mapa witryny — 2 wersje (xhtml:link) przy wpisie strony, różnica względem 4 wpisów HTML', JSON.stringify(sm));
     // Linki zwrotne → macierz (localhost = inna domena, w kopii z host_permissions)
     const n1 = srv.log.length;
     await panel.click('#btn-hreflang-check');
-    await panel.waitForSelector('#idx-hreflang-matrix table', { timeout: 8000 }).catch(() => null);
+    await panel.waitForSelector('#idx-hreflang-matrix table', { timeout: 8000 }).catch(soft());
     const mx = await panel.evaluate(() => ({ rows: document.querySelectorAll('#idx-hreflang-matrix tr').length, no: document.querySelectorAll('#idx-hreflang-matrix td.m-no').length, labels: [...document.querySelectorAll('#idx-hreflang-matrix td')].every((td) => td.getAttribute('aria-label')) }));
     const sent = srv.log.slice(n1).map((x) => `${x.host.split(':')[0]}${x.path}`).sort();
     ok(mx.rows === 4 && mx.no >= 2 && mx.labels && JSON.stringify(sent) === JSON.stringify(['127.0.0.1/m/pl', 'localhost/m/de']), 'M: macierz zwrotności 3 × 3 — tylko 2 żądania do wersji z listy (bez crawlowania), DE nie wskazuje PL / EN', JSON.stringify({ mx, sent }));
@@ -3005,13 +3081,13 @@ async function partM() {
     // „Pobierz jak GPTBot” z karty GEO (DNR w kopii testowej)
     const n2 = srv.log.length;
     await panel.click('#btn-geo-gptbot');
-    await panel.waitForFunction(() => document.getElementById('geo-bot-result').textContent.includes('GPTBot'), null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => document.getElementById('geo-bot-result').textContent.includes('GPTBot'), null, { timeout: 10000 }).catch(soft());
     const gb = await panel.evaluate(() => document.getElementById('geo-bot-result').textContent);
     const bot = srv.log.slice(n2).filter((x) => x.path === '/m/en');
     const rules = await panel.evaluate(() => chrome.declarativeNetRequest.getSessionRules().then((r) => r.length));
     ok(/GPTBot: HTTP 200/.test(gb) && bot.length === 1 && /GPTBot/.test(bot[0].ua) && !bot[0].cookie && rules === 0, 'M: GEO „Pobierz jak GPTBot” — 1 żądanie z UA GPTBota bez cookies, wynik w karcie, reguła DNR zdjęta', JSON.stringify({ gb, ua: bot.map((x) => x.ua.slice(0, 60)), rules }));
     await panel.click('#btn-geo-nojs');
-    await panel.waitForFunction(() => /bot bez JS: HTTP 200/.test(document.getElementById('geo-bot-result').textContent), null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => /bot bez JS: HTTP 200/.test(document.getElementById('geo-bot-result').textContent), null, { timeout: 10000 }).catch(soft());
     ok(/bot bez JS: HTTP 200/.test(await panel.evaluate(() => document.getElementById('geo-bot-result').textContent)), 'M: GEO „Co widzi bot bez JS” — wynik pod przyciskami');
     if (out) {
       await panel.evaluate(() => document.getElementById('idx-geo').closest('.ion-card').scrollIntoView({ block: 'start' }));
@@ -3022,7 +3098,7 @@ async function partM() {
     ok(jm.menu && jm.h <= 34, 'M: U-11 — > 6 sekcji Indeksacji w jednym wierszu „Sekcje (N)” (≤ 34 px)', JSON.stringify(jm));
     // F-05: wydajność
     await openView(panel, 'perf');
-    await panel.waitForFunction(() => window.IonPanel.perfFor() && document.querySelectorAll('#perf-lcp-parts li').length === 4, null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForFunction(() => window.IonPanel.perfFor() && document.querySelectorAll('#perf-lcp-parts li').length === 4, null, { timeout: 10000 }).catch(soft());
     const pf = await panel.evaluate(() => {
       const p = window.IonPanel.perfFor();
       const l = p && p.analysis.metrics.LCP;
@@ -3066,8 +3142,8 @@ async function partM() {
     await panel.click('#btn-report-open');
     const rpg = await pagePromise;
     trackErrors(errors, rpg, 'report-m');
-    await rpg.waitForFunction(() => window.IonReport && window.IonReport.data, null, { timeout: 8000 }).catch(() => null);
-    const rp = await rpg.evaluate(() => { const a = [...document.querySelectorAll('ol.rec .docs a')]; return { n: a.length, ok: a.every((x) => x.target === '_blank' && x.rel === 'noopener noreferrer' && x.href.startsWith('https://')), note: [...document.querySelectorAll('p.note')].some((p) => p.textContent.includes('2026-12-22')), scripts: document.querySelectorAll('.ion-report script').length }; });
+    await rpg.waitForFunction(() => window.IonReport && window.IonReport.data, null, { timeout: 8000 }).catch(soft());
+    const rp = await rpg.evaluate(() => { const a = [...document.querySelectorAll('ol.rec .docs a')]; return { n: a.length, ok: a.every((x) => x.target === '_blank' && x.rel === 'noopener noreferrer' && x.href.startsWith('https://')), note: [...document.querySelectorAll('p.note')].some((p) => p.textContent.includes('2026-12-24')), scripts: document.querySelectorAll('.ion-report script').length }; });
     ok(rp.n > 0 && rp.ok && rp.note && rp.scripts === 0, `M: raport dla developera — ${rp.n} linków dokumentacji przy regułach (nowa karta, noreferrer), data listy`, JSON.stringify(rp));
     if (out) await rpg.screenshot({ path: path.join(out, 'report-docs.png'), fullPage: false });
     await rpg.close();
@@ -3076,6 +3152,624 @@ async function partM() {
   } finally {
     await ctx.close();
     srv.server.close();
+  }
+}
+
+// ---------------- N: v1.6.1 — wiarygodny werdykt i prywatność ----------------
+// Kopia z host_permissions 127.0.0.1 + localhost (druga „domena”: przekierowany robots.txt, hosty obrazów i trackerów)
+// oraz cookies + browsingData w `permissions` (headless nie zatwierdzi okna zgody). Paczka wydawnicza bez zmian.
+function makeV161Copy() {
+  const dir = path.join(path.dirname(EXT), `${path.basename(EXT)}-v161`);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.cpSync(EXT, dir, { recursive: true });
+  const mf = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  mf.host_permissions = ['http://127.0.0.1/*', 'http://localhost/*'];
+  const moved = ['cookies', 'browsingData'];
+  mf.permissions = mf.permissions.concat(moved.filter((x) => !mf.permissions.includes(x)));
+  mf.optional_permissions = (mf.optional_permissions || []).filter((x) => !moved.includes(x));
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(mf, null, 2));
+  return dir;
+}
+const N_BODY = (title, extra = '') => `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><meta name="description" content="Strona testowa v1.6.1: werdykt indeksowalności, robots.txt, limity czasu, prywatność żądań wtyczki i podpowiedzi."></head><body><main><h1>${title}</h1><p>${'Treść strony testowej przeglądu 1.6.1. '.repeat(12)}</p><a href="/n/a">A</a>${extra}</main></body></html>`;
+// mode: 'ok' | 'xredirect' (robots.txt na inny origin) | 'hang' (robots.txt bez odpowiedzi)
+function startV161Server(mode, other) {
+  const log = [];
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const port = server.address().port;
+    log.push({ path: u.pathname + u.search, host: req.headers.host, referer: req.headers.referer || '' });
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    const self = `http://${req.headers.host}`;
+    if (u.pathname === '/robots.txt') {
+      if (mode === 'hang') return; // połączenie przyjęte, brak odpowiedzi
+      if (mode === 'xredirect') { res.statusCode = 302; res.setHeader('location', `http://localhost:${other()}/robots.txt`); return res.end(); }
+      res.setHeader('content-type', 'text/plain'); return res.end('User-agent: *\nAllow: /\n');
+    }
+    if (u.pathname === '/n/spa') return res.end(N_BODY('Trasa SPA', `<script>history.pushState({}, '', '/n/ghost');</script>`));
+    if (u.pathname === '/n/ghost') { res.statusCode = 404; return res.end(N_BODY('404 — brak')); }
+    if (u.pathname === '/n/lazy') return res.end(N_BODY('Leniwe obrazy', Array.from({ length: 30 }, (_, i) => `<img data-src="http://localhost:${other()}/img/lazy${i}.png" alt="l${i}" width="10" height="10">`).join('')));
+    if (u.pathname === '/n/noscript') return res.end(N_BODY('Podgląd bez JS', `<noscript><img src="http://localhost:${other()}/pixel.gif?src=NOSCRIPT-PIXEL"><iframe src="http://localhost:${other()}/ns.html?id=GTM-NOSCRIPT"></iframe></noscript><iframe src="http://localhost:${other()}/frame.html"></iframe><link rel="preload" href="http://localhost:${other()}/preload.gif" as="image"><img src="/n/img.png" alt="x" width="10" height="10">`));
+    if (u.pathname === '/n/audit') return res.end(`<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Audyt widoków 1.6.1 — buty turbo do biegania po asfalcie</title><meta name="description" content="Strona z błędami hreflang i ostrzeżeniami schema do sondy kart bez sprzecznych komunikatów."><link rel="canonical" href="${self}/n/audit"><link rel="alternate" hreflang="pl" href="${self}/n/audit"><link rel="alternate" hreflang="en-UK" href="http://localhost:${port}/n/en"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Turbo","offers":{"@type":"Offer","price":"399","priceCurrency":"PLN"}}</script></head><body><main><h1>Buty Turbo</h1><p>${'Opis butów do biegania. '.repeat(30)}</p><img src="/n/img.png" width="10" height="10"><a href="/n/a">A</a></main></body></html>`);
+    if (u.pathname === '/n/a') return res.end(N_BODY('A'));
+    if (u.pathname === '/n/img.png' || u.pathname.startsWith('/img/')) { res.setHeader('content-type', 'image/png'); return res.end(PNG_1); }
+    if (u.pathname === '/pixel.gif' || u.pathname === '/preload.gif') { res.setHeader('content-type', 'image/png'); return res.end(PNG_1); }
+    if (u.pathname === '/llms.txt') { res.statusCode = 404; return res.end('no'); }
+    res.statusCode = 404;
+    res.end(N_BODY('404'));
+  }).listen(0);
+  return { server, log, port: () => server.address().port };
+}
+
+async function partN() {
+  console.log('\n— N: v1.6.1 — werdykt, limity czasu, prywatność żądań, podpowiedzi, karty bez sprzeczności —');
+  const dir = makeV161Copy();
+  const A = startV161Server('xredirect', () => C.port());
+  const B = startV161Server('hang', () => A.port());
+  const C = startV161Server('ok', () => B.port());
+  for (const x of [A, B, C]) if (!x.server.listening) await new Promise((r) => x.server.once('listening', r));
+  const { ctx, sw, extId } = await launch(dir);
+  const errors = [];
+  const foreign = [];
+  const ports = [A.port(), B.port(), C.port()];
+  ctx.on('request', (r) => { const u = r.url(); if (!/^(chrome-extension:|data:|blob:|about:)/.test(u) && !ports.some((p) => u.startsWith(`http://127.0.0.1:${p}/`) || u.startsWith(`http://localhost:${p}/`))) foreign.push(u); });
+  const panelFor = async (url, name) => {
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1000, height: 800 });
+    await target.goto(url);
+    await target.waitForLoadState('load');
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, name);
+    await panel.setViewportSize({ width: 400, height: 900 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 12000 });
+    return { target, panel, tab };
+  };
+  try {
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
+
+    // N1 (WL-01): robots.txt przekierowany na inny origin — błąd CORS po stronie przeglądarki ≠ „zablokowana”.
+    {
+      const { target, panel } = await panelFor(`http://127.0.0.1:${A.port()}/n/a`, 'panel-n1');
+      await panel.click('#btn-overview-http');
+      await panel.waitForFunction(() => window.IonPanel.state.http, null, { timeout: 15000 });
+      const r = await panel.evaluate(() => { const a = window.IonPanel.state.analysis; const g = a.indexing.bots.find((b) => b.bot.id === 'googlebot'); const rule = window.IonPanel.auditFor().results.find((x) => x.id === 'robots-allowed'); return { state: window.IonPanel.state.http.robots.state, verdict: g.verdict, partial: a.indexing.partial, codes: g.reasons.map((x) => x.code), rule: rule && rule.status }; });
+      ok(r.state === 'unknown' && r.verdict === 'indexable' && r.partial && !r.codes.includes('idx-robots-unreachable') && r.rule === 'na', 'N: WL-01 — robots.txt przekierowany na inny origin: „indeksowalna — wstępnie”, reguła „nie sprawdzono”', JSON.stringify(r));
+      await panel.close();
+      await target.close();
+    }
+
+    // N2 (WK-02): robots.txt bez odpowiedzi — pasek w Przeglądzie, „Anuluj” ≤ 1 s, potem pełny limit czasu 20 s.
+    {
+      const { target, panel } = await panelFor(`http://localhost:${B.port()}/n/a`, 'panel-n2');
+      await panel.evaluate(() => { window.IonPanel.LONG_OP_CANCEL_MS = 0; });
+      await panel.click('#btn-overview-http');
+      await panel.waitForSelector('#view-overview .ion-op .ion-op-cancel:not([hidden])', { timeout: 8000 });
+      const barVisible = await panel.isVisible('#view-overview .ion-op .ion-op-cancel');
+      const t0 = Date.now();
+      await panel.click('#view-overview .ion-op .ion-op-cancel');
+      await panel.waitForFunction(() => !window.IonPanel.state.httpRunning && !document.getElementById('btn-overview-http').disabled, null, { timeout: 5000 });
+      const cancelMs = Date.now() - t0;
+      ok(barVisible && cancelMs <= 1000, `N: WK-02 — pasek „Anuluj” widoczny w Przeglądzie; po kliknięciu przycisk aktywny po ${cancelMs} ms (≤ 1000)`);
+      await panel.click('#btn-overview-http');
+      const t1 = Date.now();
+      await panel.waitForFunction(() => !window.IonPanel.state.httpRunning && /robots\.txt: brak odpowiedzi w 20 s/.test(document.getElementById('ov-http-status').textContent), null, { timeout: 25000 });
+      const full = Date.now() - t1;
+      const r = await panel.evaluate(() => ({ state: window.IonPanel.state.http.robots.state, err: window.IonPanel.state.http.robots.error, partial: window.IonPanel.state.analysis.indexing.partial }));
+      ok(full <= 21500 && r.state === 'unknown' && r.err === 'timeout' && r.partial, `N: WK-02 — „Sprawdź HTTP” z wiszącym robots.txt kończy się po ${Math.round(full / 100) / 10} s (≤ 21) komunikatem „robots.txt: brak odpowiedzi w 20 s”, werdykt wstępny`, JSON.stringify(r));
+      await panel.close();
+      await target.close();
+    }
+
+    // N3 (WL-02): trasa SPA po pushState — liczy się status ponownego pobrania bieżącego adresu (404).
+    {
+      const { target, panel } = await panelFor(`http://127.0.0.1:${C.port()}/n/spa`, 'panel-n3');
+      await panel.click('#btn-overview-http');
+      await panel.waitForFunction(() => window.IonPanel.state.http, null, { timeout: 15000 });
+      const r = await panel.evaluate(() => { const g = window.IonPanel.state.analysis.indexing.bots.find((b) => b.bot.id === 'googlebot'); const d = window.IonPanel.state.http.doc; return { verdict: g.verdict, status: g.status, doc: d.status, nav: d.nav && d.nav.responseStatus, spa: d.nav && d.nav.spaRoute, codes: g.reasons.map((x) => x.code), rule: window.IonPanel.auditFor().results.find((x) => x.id === 'http-status').status }; });
+      ok(r.verdict === 'not-indexable' && r.status === 404 && r.doc === 404 && r.nav === null && r.spa === true && !r.codes.includes('idx-status-mismatch') && r.rule === 'fail', 'N: WL-02 — trasa SPA (200 → pushState → 404): „nieindeksowalna”, status 404, reguła http-status = fail', JSON.stringify(r));
+      await panel.close();
+      await target.close();
+    }
+
+    // N4 (WK-04): „Kopiuj jako Markdown” nie wysyła nowych żądań (30 leniwych obrazów na drugim hoście).
+    {
+      const { target, panel } = await panelFor(`http://127.0.0.1:${C.port()}/n/lazy`, 'panel-n4');
+      const before = B.log.filter((x) => /^\/img\//.test(x.path)).length;
+      await openView(panel, 'content');
+      await panel.waitForSelector('#btn-md-copy', { timeout: 5000 });
+      await panel.click('#btn-md-copy');
+      await panel.waitForFunction(() => /Skopiowano|Copied|Markdown/i.test(document.getElementById('md-status') ? document.getElementById('md-status').textContent : 'x'), null, { timeout: 4000 }).catch(soft());
+      await panel.waitForTimeout(800);
+      const after = B.log.filter((x) => /^\/img\//.test(x.path)).length;
+      ok(after === before, `N: WK-04 — „Kopiuj jako Markdown”: ${after - before} nowych żądań do hosta obrazów (było 30 przed poprawką)`, JSON.stringify({ before, after }));
+      await panel.close();
+      await target.close();
+    }
+
+    // N5 (WK-05): podgląd „bez JS” (sandbox) — 0 żądań do pikseli <noscript>, ramek i preload.
+    {
+      const { target, panel } = await panelFor(`http://127.0.0.1:${C.port()}/n/noscript`, 'panel-n5');
+      B.log.length = 0;
+      await openView(panel, 'render');
+      await panel.click('#btn-ssr-run');
+      await panel.waitForFunction(() => window.IonPanel.ssrFor && window.IonPanel.ssrFor(), null, { timeout: 15000 });
+      await panel.click('#btn-ssr-sandbox');
+      await panel.waitForSelector('#ssr-sandbox iframe', { timeout: 8000 });
+      await panel.waitForTimeout(1500);
+      const bad = B.log.filter((x) => /pixel\.gif|ns\.html|frame\.html|preload\.gif/.test(x.path));
+      const frames = await panel.evaluate(() => [...document.querySelectorAll('#ssr-sandbox iframe')].map((f) => /<noscript|<iframe|rel="preload"/i.test(f.getAttribute('srcdoc'))));
+      if (process.env.DEBUG_N) console.log((await panel.evaluate(() => [...document.querySelectorAll('#ssr-sandbox iframe')].map((f) => f.getAttribute('srcdoc').slice(0, 900)))).join('\n----\n'));
+      ok(bad.length === 0 && frames.length === 2 && frames.every((x) => !x), 'N: WK-05 — podgląd „bez JS”: 0 żądań do pixel.gif / ns.html / frame.html / preload.gif; srcdoc bez <noscript>', JSON.stringify({ bad: bad.map((x) => x.path), frames }));
+      await panel.close();
+      await target.close();
+    }
+
+    // N6 (WU-05): żadna widoczna karta nie ma „✅ Brak wykrytych problemów” obok błędu / ostrzeżenia (wszystkie widoki).
+    {
+      const { target, panel } = await panelFor(`http://127.0.0.1:${C.port()}/n/audit`, 'panel-n6');
+      await panel.click('#btn-overview-http');
+      await panel.waitForFunction(() => window.IonPanel.state.http, null, { timeout: 15000 });
+      const offenders = [];
+      const views = await panel.evaluate(() => Object.keys(window.IonPanel.views));
+      for (const v of views) {
+        await panel.evaluate((x) => window.IonPanel.switchView(x), v);
+        await panel.waitForTimeout(120);
+        const bad = await panel.evaluate((x) => { const none = window.IonSEO.STR.pl.findingsNone; const sel = '.ion-finding.error, .ion-finding.warning, .ion-badge.err, .ion-badge.warn'; return [...document.querySelectorAll('.ion-card')].filter((c) => !c.closest('.ion-hidden') && c.textContent.includes(none) && c.querySelector(sel)).map((c) => `${x}: ${(c.querySelector('.ion-card-title') || {}).textContent}`); }, v);
+        offenders.push(...bad);
+      }
+      ok(offenders.length === 0, `N: WU-05 — 0 kart z „✅ Brak wykrytych problemów” i błędem / ostrzeżeniem naraz (${views.length} widoków)`, offenders.join(' | '));
+      await panel.close();
+      await target.close();
+    }
+
+    // N7 (WK-03): storage.session pełny — Storage.set zwraca false, tryb czysty nie rusza ciasteczek.
+    {
+      const { target, panel } = await panelFor(`http://127.0.0.1:${C.port()}/n/a`, 'panel-n7');
+      await ctx.addCookies([{ name: 'PHPSESSID', value: 'TAJNA-n7', domain: '127.0.0.1', path: '/' }]);
+      await openView(panel, 'cookies');
+      await panel.waitForFunction(() => window.IonPanel.cookiesFor && window.IonPanel.cookiesFor() && window.IonPanel.cookiesFor().source === 'api', null, { timeout: 8000 });
+      const fill = await panel.evaluate(async () => {
+        const S = window.IonSEO.Storage;
+        // Zostawiamy ~300 B wolnego miejsca — za mało na kopię ciasteczek / stan trybu czystego.
+        const used = await chrome.storage.session.getBytesInUse(null);
+        const a = await S.set('n7_fill', 'x'.repeat(chrome.storage.session.QUOTA_BYTES - used - 330), 'session');
+        const big = await S.set('n7_big', 'y'.repeat(2 * 1024 * 1024), 'session');
+        return { a, big };
+      });
+      ok(fill.a === true && fill.big === false, 'N: WK-03 — storage.session prawie pełny: kolejny zapis zwraca false (Chrome odrzuca zapis bez wyjątku)', JSON.stringify(fill));
+      const run = panel.evaluate(() => window.IonPanel.cleanRun());
+      await panel.waitForSelector('#clean-confirm [data-confirm="yes"]', { timeout: 8000 });
+      await panel.click('#clean-confirm [data-confirm="yes"]');
+      const res = await run;
+      const status = await panel.evaluate(() => document.getElementById('clean-status').textContent);
+      const left = (await ctx.cookies()).some((c) => c.name === 'PHPSESSID');
+      ok(res === null && /Nie udało się zapisać kopii — operacja wstrzymana/.test(status) && left, 'N: WK-03 — tryb czysty przerwany komunikatem, ciasteczka nietknięte (kopia do cofnięcia nie istnieje)', JSON.stringify({ status, left }));
+      await panel.evaluate(() => chrome.storage.session.remove(['n7_fill', 'n7_big']));
+      await panel.close();
+      await target.close();
+    }
+    ok(foreign.length === 0, 'N: zero żądań poza wtyczką i serwerami testowymi', foreign.slice(0, 3).join(' | '));
+    ok(errors.length === 0, 'N: brak błędów konsoli', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+    for (const x of [A, B, C]) { x.server.closeAllConnections && x.server.closeAllConnections(); x.server.close(); }
+  }
+}
+
+
+// ---------------- O: v1.6.2 — trafność reguł ----------------
+// Kopia jak w N (host_permissions 127.0.0.1 + localhost). Jeden serwer: strony z fałszywymi alarmami z 1.6.1
+// (kotwice, SVG, obraz 2×, piksel, meta w shadow root, DSD), dokument inny niż HTML (obraz) i nagłówek X-Robots-Tag.
+const O_PAGE = (title, body, head = '') => `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><meta name="description" content="Strona testowa v1.6.2: trafność reguł — kotwice, linki SVG, obrazy, shadow DOM i dokumenty inne niż HTML w prawdziwym Chromium.">${head}</head><body><main><h1>${title}</h1><p>${'Treść strony testowej przeglądu 1.6.2. '.repeat(12)}</p>${body}</main></body></html>`;
+function startV162Server() {
+  const log = [];
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    log.push(u.pathname);
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    if (u.pathname === '/robots.txt') { res.setHeader('content-type', 'text/plain'); return res.end('User-agent: *\nAllow: /\n'); }
+    if (u.pathname === '/o/noindex') { res.setHeader('x-robots-tag', 'noindex'); return res.end(O_PAGE('Strona z nagłówkiem noindex', '<a href="/o/a">A</a>')); }
+    if (u.pathname === '/o/dok.png') { res.setHeader('content-type', 'image/png'); return res.end(OG_PNG); }
+    if (u.pathname === '/o/i.svg') { res.setHeader('content-type', 'image/svg+xml'); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#333"/></svg>'); }
+    if (u.pathname === '/o/px.png') { res.setHeader('content-type', 'image/png'); return res.end(PNG_1); }
+    if (u.pathname === '/o/fp') {
+      const body = '<a name="top"></a><a id="sekcja"></a><a aria-current="page">Bieżąca</a><a onclick="go()">Klik</a>'
+        + '<svg width="20" height="20"><a href="/o/svg-link"><text y="15">Link SVG</text></a></svg>'
+        + '<img src="/o/dok.png" style="width:1px;height:1px" alt="2x"><img src="/o/i.svg" width="24" height="24" alt="ikona"><img src="/o/px.png" width="1" height="1">'
+        + '<div id="h"></div><script>const r=document.getElementById("h").attachShadow({mode:"open"});r.innerHTML=\'<title>Tytuł z shadow</title><meta name="robots" content="noindex"><link rel="canonical" href="https://obcy.test/">\';</script>';
+      return res.end(O_PAGE('Fałszywe alarmy 1.6.1', body));
+    }
+    if (u.pathname === '/o/dsd') return res.end(O_PAGE('Deklaratywny shadow DOM', '<x-card><template shadowrootmode="open"><h2>Nagłówek z deklaratywnego shadow DOM</h2><p>Treść w deklaratywnym shadow DOM, którą robot widzi bez JavaScriptu i która nie jest strumieniowana.</p></template></x-card><script>customElements.define("x-card", class extends HTMLElement {});</script>'));
+    if (u.pathname === '/o/a') return res.end(O_PAGE('A', ''));
+    res.statusCode = 404;
+    res.end(O_PAGE('404', ''));
+  }).listen(0);
+  return { server, log, port: () => server.address().port };
+}
+
+async function partO() {
+  console.log('\n— O: v1.6.2 — wyniki wstępne w migawkach, dokument inny niż HTML, fałszywe alarmy w prawdziwym DOM, DSD —');
+  const dir = makeV161Copy();
+  const S = startV162Server();
+  if (!S.server.listening) await new Promise((r) => S.server.once('listening', r));
+  const { ctx, sw, extId } = await launch(dir);
+  const errors = [];
+  const foreign = [];
+  ctx.on('request', (r) => { const u = r.url(); if (!/^(chrome-extension:|data:|blob:|about:)/.test(u) && !u.startsWith(`http://127.0.0.1:${S.port()}/`)) foreign.push(u); });
+  const panelFor = async (url, name, waitAnalysis = true) => {
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1000, height: 800 });
+    await target.goto(url);
+    await target.waitForLoadState('load');
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, name);
+    await panel.setViewportSize({ width: 400, height: 900 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await panel.waitForFunction((w) => window.IonPanel && (w ? window.IonPanel.state.analysis : window.IonPanel.state.nonHtml), waitAnalysis, { timeout: 12000 });
+    return { target, panel, tab };
+  };
+  try {
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
+    const base = `http://127.0.0.1:${S.port()}`;
+
+    // O1 (WL-06): reguły wstępne nie wchodzą do migawki; po „Sprawdź HTTP” 0 różnic na wspólnych regułach.
+    {
+      const { target, panel } = await panelFor(`${base}/o/noindex`, 'panel-o1');
+      const before = await panel.evaluate(() => { const A = window.IonSEO.Audit; const a0 = window.IonPanel.auditFor(); const snap = window.IonSEO.History.build({ a: window.IonPanel.state.analysis, findings: [], http: null, ssr: null, audit: a0, perf: null }); return { c: A.compactResults(a0), httpStatus: snap.httpStatus }; });
+      await panel.click('#btn-overview-http');
+      await panel.waitForFunction(() => window.IonPanel.state.http, null, { timeout: 15000 });
+      const after = await panel.evaluate((b) => { const A = window.IonSEO.Audit; const a1 = window.IonPanel.auditFor(); const cmp = A.compareOnCommon(b, A.compactResults(a1)); return { cmp, noindex: a1.results.find((r) => r.id === 'noindex').status }; }, before.c);
+      ok(!('noindex' in before.c) && !('http-status' in before.c) && before.httpStatus === 200 && after.noindex === 'fail' && after.cmp && after.cmp.before === after.cmp.after, 'O: WL-06 — migawka przed HTTP bez reguł wstępnych (noindex, http-status), httpStatus z nawigacji; po HTTP noindex = fail, 0 różnic na wspólnych regułach', JSON.stringify({ keys: Object.keys(before.c).length, hs: before.httpStatus, after }));
+      await panel.close();
+      await target.close();
+    }
+
+    // O2 (WU-04): dokument inny niż HTML (obraz) — brak analizy on-page, „Sprawdź HTTP” działa.
+    {
+      const { target, panel } = await panelFor(`${base}/o/dok.png`, 'panel-o2', false);
+      const r = await panel.evaluate(async () => { const P = window.IonPanel; const before = { nonHtml: P.state.nonHtml, analysis: !!P.state.analysis, status: document.getElementById('analyze-status').textContent }; await P.runHttpCheck(); return Object.assign(before, { http: !!P.state.http, analysisAfter: !!P.state.analysis, httpStatus: document.getElementById('http-status').textContent }); });
+      ok(r.nonHtml === 'image/png' && !r.analysis && /To dokument image\/png, nie strona HTML/.test(r.status) && r.http && !r.analysisAfter && /200/.test(r.httpStatus), 'O: WU-04 — obraz otwarty jako dokument: „To dokument image/png, nie strona HTML”, bez audytu; Sprawdź HTTP działa', JSON.stringify(r));
+      await panel.close();
+      await target.close();
+    }
+
+    // O3 (WL-17…20): fałszywe alarmy w prawdziwym DOM (kotwice, SVG, obraz 2×, piksel, meta w shadow root).
+    {
+      const { target, panel } = await panelFor(`${base}/o/fp`, 'panel-o3');
+      const r = await panel.evaluate(() => {
+        const a = window.IonPanel.state.analysis;
+        const svg = a.links.links.find((l) => /svg-link/.test(l.abs || ''));
+        const byAlt = (alt) => a.images.images.find((i) => i.alt === alt);
+        const px = a.images.images.find((i) => /px\.png/.test(i.abs || ''));
+        return { uncrawlable: a.links.summary.uncrawlable, svg: svg ? { abs: svg.abs, kind: svg.kind } : null, twice: byAlt('2x') ? byAlt('2x').issues : null, icon: byAlt('ikona') ? byAlt('ikona').issues : null, px: px ? px.issues : null, titles: a.scan.titles, robots: a.meta.noindex, canonical: a.meta.canonical.status, anyObject: JSON.stringify(a.scan.links).includes('[object') };
+      });
+      ok(r.uncrawlable === 1 && r.svg && r.svg.kind === 'internal' && /\/o\/svg-link$/.test(r.svg.abs) && !r.anyObject, 'O: WL-17 / WL-18 — z 4 kotwic bez href tylko onclick liczy się jako niedostępny; link w SVG ma poprawny adres', JSON.stringify({ u: r.uncrawlable, svg: r.svg }));
+      ok(r.twice && !r.twice.includes('oversized') && r.icon && !r.icon.includes('oversized') && r.px && !r.px.includes('no-alt'), 'O: WL-19 — obraz dokładnie 2×, ikona SVG i piksel 1×1 bez fałszywych flag', JSON.stringify({ twice: r.twice, icon: r.icon, px: r.px }));
+      ok(r.titles.length === 1 && r.titles[0] === 'Fałszywe alarmy 1.6.1' && r.robots === false && r.canonical === 'missing', 'O: WL-20 — title / meta robots / canonical z shadow root nie wchodzą do analizy', JSON.stringify({ t: r.titles, n: r.robots, c: r.canonical }));
+      await panel.close();
+      await target.close();
+    }
+
+    // O4 (WL-09): deklaratywny shadow DOM — 0 elementów „strumieniowanych”, treść liczy się jako bez JS.
+    {
+      const { target, panel } = await panelFor(`${base}/o/dsd`, 'panel-o4');
+      await openView(panel, 'render');
+      await panel.click('#btn-ssr-run');
+      await panel.waitForFunction(() => window.IonPanel.ssrFor && window.IonPanel.ssrFor(), null, { timeout: 15000 });
+      const r = await panel.evaluate(() => { const s = window.IonPanel.ssrFor().result.summary; return { streamed: s.counts['ssr-streamed'], csr: s.counts['csr-added'], noJs: s.noJsPct }; });
+      ok(r.streamed === 0 && r.csr === 0 && r.noJs === 100, 'O: WL-09 — DSD: 0 strumieniowanych, 0 dodanych przez JS, 100% treści bez JS', JSON.stringify(r));
+      await panel.close();
+      await target.close();
+    }
+    ok(foreign.length === 0, 'O: zero żądań poza wtyczką i serwerem testowym', foreign.slice(0, 3).join(' | '));
+    ok(errors.length === 0, 'O: brak błędów konsoli', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+    S.server.closeAllConnections && S.server.closeAllConnections();
+    S.server.close();
+  }
+}
+
+
+// v1.6.3 — przebieg P: panel (dostępność, wydajność, porządki).
+function startV163Server() {
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    const wrap = (title, body, script) => `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>${title}</title><meta name="description" content="Strona testowa 1.6.3: porcjowanie, dostępność, treść dociągana po czasie."></head><body><main><h1>${title}</h1>${body}</main>${script ? `<script>${script}</script>` : ''}</body></html>`;
+    if (u.pathname === '/img.png') { res.setHeader('content-type', 'image/png'); return res.end(PNG_1); }
+    if (u.pathname === '/p/big') {
+      let b = '';
+      for (let i = 0; i < 2000; i++) b += `<section><h${2 + (i % 4)}>Sekcja ${i}</h${2 + (i % 4)}><p>Akapit ${i} z <a href="/p/${i}">link ${i}</a> <a href="/q/${i}">q</a> <a href="/r/${i}">r</a> i <strong>tekst</strong>.</p><img src="/img.png?${i}" alt="a${i}" width="10" height="10"></section>`;
+      return res.end(wrap('Duża strona testowa do pomiaru wydajności panelu', b));
+    }
+    if (u.pathname === '/p/late') return res.end(wrap('Strona z treścią dociąganą po czasie', '<p>Krótka treść początkowa strony.</p><a href="/a">A</a>', "window.addEventListener('load',()=>setTimeout(()=>{const m=document.querySelector('main');for(let i=0;i<14;i++)m.insertAdjacentHTML('beforeend','<h2>Sekcja '+i+'</h2><p>Dociągnięta treść numer '+i+'.</p><a href=\"/x/'+i+'\">X'+i+'</a><a href=\"/y/'+i+'\">Y'+i+'</a>');},3500));"));
+    if (u.pathname === '/p/small') return res.end(wrap('Mała strona', '<p>Treść.</p><a href="/a">A</a>'));
+    res.statusCode = 404;
+    res.end(wrap('404', ''));
+  }).listen(0);
+  return { server, port: () => server.address().port };
+}
+
+async function partP() {
+  console.log('\n— P: v1.6.3 — porcjowanie na dużej stronie, dostępność, treść dociągana, porządki —');
+  const dir = makeV161Copy();
+  const S = startV163Server();
+  if (!S.server.listening) await new Promise((r) => S.server.once('listening', r));
+  const { ctx, sw, extId } = await launch(dir);
+  const errors = [];
+  const panelFor = async (url, name, opts = {}) => {
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1000, height: 800 });
+    await target.goto(url);
+    await target.waitForLoadState('load');
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, name);
+    if (opts.longtasks) await panel.addInitScript(() => { window.__lt = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push(Math.round(e.duration)); }).observe({ entryTypes: ['longtask'] }); });
+    await panel.setViewportSize({ width: opts.width || 400, height: 900 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 60000 });
+    return { target, panel, tab };
+  };
+  try {
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
+    const base = `http://127.0.0.1:${S.port()}`;
+
+    // P1 (WU-08, WU-16): duża strona — żadne zadanie w panelu > 500 ms, lista linków w trybie listy 30 wierszy.
+    {
+      const { target, panel } = await panelFor(`${base}/p/big`, 'panel-p1', { longtasks: true });
+      const r = await panel.evaluate(async () => {
+        const P = window.IonPanel;
+        const t0 = performance.now();
+        await P.runSsr({ variant: 'user' });
+        const ssrMs = Math.round(performance.now() - t0);
+        const status = document.getElementById('ssr-status').textContent;
+        P.switchView('links');
+        await new Promise((res) => setTimeout(res, 1500));
+        const rows = document.querySelectorAll('#links-table tbody tr').length;
+        const more = !!document.querySelector('#links-table .ion-show-more:not(.ion-hidden)');
+        const h = document.getElementById('view-links').scrollHeight;
+        return { ssrMs, status, rows, more, h, lt: window.__lt.slice(), items: P.ssrFor() ? P.ssrFor().result.items.length : 0 };
+      });
+      const max = Math.max(0, ...r.lt);
+      console.log(`   pomiar (WU-08): SSR ${r.ssrMs} ms, elementów ${r.items}, długie zadania: [${r.lt.join(', ')}] ms, wysokość Linków ${r.h} px, status „${r.status}”`);
+      ok(r.items > 5000 && max <= 500, 'P: WU-08 — strona z 6000 linków / 2000 obrazów: żadne zadanie w panelu > 500 ms', JSON.stringify({ max, n: r.lt.length }));
+      ok(r.rows === 30 && r.more && r.h <= 5000, 'P: WU-16 — Linki przy 400 px: 30 wierszy + „Pokaż więcej”, wysokość widoku ≤ 5000 px', JSON.stringify({ rows: r.rows, more: r.more, h: r.h }));
+      await panel.close();
+      await target.close();
+    }
+
+    // P2 (WU-10, 11, 12): kontrast stanów, rozmiar tekstu, nagłówki w drzewie dostępności.
+    {
+      const { target, panel } = await panelFor(`${base}/p/small`, 'panel-p2', { width: 280 });
+      const probe = () => panel.evaluate(() => {
+        const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+        const rgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+        const ratio = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const card = document.querySelector('.ion-card') || document.body;
+        const bg = rgb(getComputedStyle(card).backgroundColor);
+        const mk = (html) => { const d = document.createElement('div'); d.className = 'ion-card'; d.innerHTML = html; document.body.appendChild(d); return d; };
+        const b = mk('<button class="ion-btn danger">x</button>');
+        const danger = ratio(rgb(getComputedStyle(b.firstChild).color), bg);
+        const c = mk('<table><tr><td class="ion-prv-st-check">x</td></tr></table>');
+        const check = ratio(rgb(getComputedStyle(c.querySelector('td')).color), bg);
+        const o = mk('<div class="ion-social"><div class="ion-social-img"><span>og</span></div></div>');
+        const og = ratio(rgb(getComputedStyle(o.querySelector('span')).color), [238, 241, 240]);
+        [b, c, o].forEach((e) => e.remove());
+        const small = [...document.querySelectorAll('body *')].filter((e) => e.offsetParent !== null && e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.className || e.tagName).slice(0, 5);
+        return { danger, check, og, small };
+      });
+      const light = await probe();
+      await panel.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      const dark = await probe();
+      ok(dark.danger >= 4.5 && light.check >= 4.5 && dark.og >= 4.5 && light.og >= 4.5, 'P: WU-10 — kontrast ≥ 4,5:1 (danger w ciemnym, „do sprawdzenia” w jasnym, makieta OG w obu motywach)', JSON.stringify({ dd: dark.danger, lc: light.check, lo: light.og, do: dark.og }));
+      ok(!light.small.length && !dark.small.length, 'P: WU-11 — żaden widoczny tekst < 11 px', JSON.stringify(light.small));
+      await panel.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+      const heads = [];
+      for (const v of ['overview', 'audit', 'links', 'indexing', 'cache']) {
+        await openView(panel, v);
+        heads.push(await panel.getByRole('heading', { level: 2 }).count());
+      }
+      ok(heads.every((n) => n >= 1), 'P: WU-12 — każdy z 5 widoków ma ≥ 1 nagłówek w drzewie dostępności', heads.join(','));
+      await openView(panel, 'cache');
+      const boxes = await panel.evaluate(() => [...document.querySelectorAll('#view-cache label:has(> input[type=checkbox])')].filter((l) => l.offsetParent !== null).map((l) => Math.round(l.getBoundingClientRect().height)));
+      ok(boxes.length > 0 && boxes.every((h) => h >= 24), 'P: WU-11 — etykiety z polami wyboru w Cache przy 280 px mają cel ≥ 24 px', boxes.join(','));
+      await panel.close();
+      await target.close();
+    }
+
+    // P3 (WL-21): treść dociągnięta 3,5 s po load — pasek „Strona zmieniła się po analizie” z nagłówkami i linkami.
+    {
+      const { target, panel } = await panelFor(`${base}/p/late`, 'panel-p3');
+      await panel.waitForFunction(() => !document.getElementById('changed-bar').classList.contains('ion-hidden'), null, { timeout: 15000 }).catch(soft());
+      const r = await panel.evaluate(() => ({ shown: !document.getElementById('changed-bar').classList.contains('ion-hidden'), text: document.getElementById('changed-text').textContent, f: window.IonPanel.state.scan.changedAfterScan }));
+      ok(r.shown && Array.isArray(r.f) && r.f.includes('headings') && r.f.includes('links'), 'P: WL-21 — po dociągnięciu treści pasek zmian wymienia nagłówki i linki', JSON.stringify(r));
+      await panel.close();
+      await target.close();
+    }
+    ok(errors.length === 0, 'P: brak błędów konsoli', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+    S.server.closeAllConnections && S.server.closeAllConnections();
+    S.server.close();
+  }
+}
+
+// v1.7.0 — przebieg Q: plakietka na ikonie (D-251…D-259).
+function startV170Server() {
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    const page = (title, body) => `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>${title}</title><meta name="description" content="Strona testowa plakietki 1.7.0."></head><body><main>${body}</main></body></html>`;
+    if (u.pathname === '/q/page') return res.end(page('Buty sportowe damskie i męskie — sklep testowy', '<h1>Buty</h1><p>Treść strony testowej.</p>'));
+    if (u.pathname === '/q/other') return res.end(page('Inna strona testowa', '<h1>Inna</h1>'));
+    res.statusCode = 404;
+    res.end(page('404', ''));
+  }).listen(0);
+  return { server, port: () => server.address().port };
+}
+
+async function partQ() {
+  console.log('\n— Q: v1.7.0 — plakietka na ikonie: Ustawienia, panel, webRequest (opt-in), restart SW, zamknięcie karty —');
+  const { startRedirectServer } = require(path.join(__dirname, '..', 'tests', 'server', 'redirectServer.js'));
+  const srv = await startRedirectServer();
+  const C = srv.chains;
+  const S = startV170Server();
+  if (!S.server.listening) await new Promise((r) => S.server.once('listening', r));
+  const base = `http://127.0.0.1:${S.port()}`;
+  const dir = makeAdvCopy();
+  const userDataDir = tmpDir(path.dirname(dir), 'profile-');
+  const launchQ = () => chromium.launchPersistentContext(userDataDir, { executablePath: exe, headless: true, ignoreHTTPSErrors: true, args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`] });
+  let ctx = await launchQ();
+  const errors = [];
+  const OK = [35, 123, 35, 255];
+  const ERR = [180, 35, 24, 255];
+  try {
+    let sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 15000 }));
+    const extId = new URL(sw.url()).host;
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_nav: { intro: true } }));
+    const manifest = await sw.evaluate(() => chrome.runtime.getManifest());
+    ok(manifest.version === VERSION && !manifest.permissions.includes('webRequest') && !manifest.permissions.includes('tabs') && (manifest.optional_permissions || []).includes('webRequest'), 'Q: webRequest tylko w optional_permissions (zero nowych stałych uprawnień)', JSON.stringify(manifest.permissions));
+    const keys = () => sw.evaluate(async () => Object.keys(await chrome.storage.session.get(null)).filter((k) => k.startsWith('ionseo_badge_')));
+    const state = (tabId) => sw.evaluate(async (t) => (await chrome.storage.session.get(`ionseo_badge_${t}`))[`ionseo_badge_${t}`] || null, tabId);
+    const color = (tabId) => sw.evaluate((t) => chrome.action.getBadgeBackgroundColor({ tabId: t }), tabId);
+    const title = (tabId) => sw.evaluate((t) => chrome.action.getTitle({ tabId: t }), tabId);
+    const settings = () => sw.evaluate(async () => (await chrome.storage.local.get('ionseo_settings')).ionseo_settings || {});
+
+    // Q1: Ustawienia — domyślnie wyłączona, wybór wartości, podgląd na żywo.
+    const opts = await ctx.newPage();
+    trackErrors(errors, opts, 'options-Q');
+    await opts.setViewportSize({ width: 900, height: 1000 });
+    await opts.goto(`chrome-extension://${extId}/options/options.html`);
+    await opts.waitForSelector('#badge-card');
+    ok(!(await opts.isChecked('#badge-on')) && (await settings()).badgeOn !== true, 'Q: plakietka domyślnie wyłączona', JSON.stringify(await settings()));
+    ok((await opts.locator('#badge-main option').count()) === 12 && (await opts.locator('#badge-second option').count()) === 13, 'Q: 12 wartości do wyboru (+ „brak” przy drugiej)');
+    await opts.selectOption('#badge-main', 'titleLen');
+    await opts.selectOption('#badge-second', 'h1');
+    await opts.check('#badge-pair');
+    await opts.check('#badge-on');
+    await opts.waitForFunction(() => document.querySelectorAll('#badge-preview .ion-badge-chip')[0].textContent === '54·1', null, { timeout: 5000 }).catch(soft());
+    const chips = await opts.evaluate(() => [...document.querySelectorAll('#badge-preview .ion-badge-chip')].map((c) => [c.textContent, getComputedStyle(c).backgroundColor, getComputedStyle(c).fontSize]));
+    ok(chips.length === 3 && chips[0][0] === '54·1' && chips[0][1] === 'rgb(35, 123, 35)' && chips[1][1] === 'rgb(181, 71, 8)' && chips[2][1] === 'rgb(180, 35, 24)' && chips.every((c) => c[0].length <= 4 && parseFloat(c[2]) >= 11), 'Q: podgląd na żywo — para „54·1”, kolory ok / uwaga / błąd z palety, tekst ≥ 11 px', JSON.stringify(chips));
+    const sv = await settings();
+    ok(sv.badgeOn === true && sv.badgeMain === 'titleLen' && sv.badgeSecond === 'h1' && sv.badgePair === true, 'Q: zapis w chrome.storage.local po zmianie pól', JSON.stringify(sv));
+    ok(/analiza z panelu/.test(await opts.textContent('#badge-source')), 'Q: źródło danych bez trybu zaawansowanego = analiza z panelu');
+
+    // Q2: panel — po analizie na ikonie para (długość title · H1), kolor wg wagi, podpowiedź z drugą wartością.
+    const target = await ctx.newPage();
+    await target.setViewportSize({ width: 1000, height: 800 });
+    await target.goto(`${base}/q/page`);
+    await target.bringToFront();
+    const tab = await activeTab(sw);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, 'panel-Q');
+    await panel.setViewportSize({ width: 400, height: 900 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tab.id}`);
+    await panel.waitForFunction(() => window.IonPanel && window.IonPanel.state.analysis, null, { timeout: 60000 });
+    const len = 'Buty sportowe damskie i męskie — sklep testowy'.length;
+    ok((await badgeText(sw, tab.id, `${len}·1`)) === `${len}·1`, `Q: po analizie na ikonie „${len}·1” (długość title · H1)`, await badgeText(sw, tab.id));
+    ok(JSON.stringify(await color(tab.id)) === JSON.stringify(OK), 'Q: kolor plakietki = zieleń stanu OK', JSON.stringify(await color(tab.id)));
+    ok(/Długość title/.test(await title(tab.id)) && /H1/.test(await title(tab.id)), 'Q: podpowiedź ikony zawiera obie wartości');
+    const st1 = await state(tab.id);
+    ok(st1 && st1.vals && st1.vals.panel && !/https?:\/\//.test(JSON.stringify(st1.vals.panel.v)) && st1.vals.panel.url === `${base}/q/page`, 'Q: stan w storage.session; wartości to same kody (bez adresów), adres analizy tylko do odrzucania spóźnionych danych');
+    // Nawigacja karty: wartości z panelu znikają, ikona czysta.
+    await target.goto(`${base}/q/other`);
+    ok((await badgeText(sw, tab.id, '')) === '', 'Q: nawigacja karty czyści plakietkę (dane starej strony)', await badgeText(sw, tab.id));
+    const st2 = await state(tab.id);
+    ok(!st2 || !st2.vals || !st2.vals.panel, 'Q: nawigacja usuwa wartości z panelu ze storage.session');
+    await panel.close();
+
+    // Q3: opt-in webRequest w Ustawieniach (gest) + ponowne uruchomienie przeglądarki (D-93), potem status i przekierowania każdej strony.
+    await opts.selectOption('#badge-main', 'chain');
+    await opts.selectOption('#badge-second', 'redirects');
+    await opts.uncheck('#badge-pair');
+    await opts.click('#adv-toggle');
+    const granted = await sw.evaluate(async () => {
+      for (let i = 0; i < 50; i++) {
+        if (await chrome.permissions.contains({ permissions: ['webRequest'] })) return true;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return false;
+    });
+    ok(granted, 'Q: przełącznik trybu zaawansowanego (gest) → permissions.request(webRequest) — jedyna droga do statusu każdej strony');
+    await opts.waitForFunction(() => /webRequest/.test(document.getElementById('badge-source').textContent), null, { timeout: 5000 }).catch(soft());
+    ok(/webRequest/.test(await opts.textContent('#badge-source')), 'Q: Ustawienia: źródło = webRequest po włączeniu trybu zaawansowanego');
+    await ctx.close();
+    ctx = await launchQ();
+    sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 15000 }));
+    const ready = await sw.evaluate(async () => { for (let i = 0; i < 30 && !self.IonSEO.Advanced.isAttached(); i++) await new Promise((r) => setTimeout(r, 100)); return self.IonSEO.Advanced.isAttached(); });
+    ok(ready, 'Q: po restarcie listenery webRequest od startu SW');
+    const t2 = await ctx.newPage();
+    await t2.bringToFront();
+    const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0].id);
+    await t2.goto(C.chain.start);
+    ok((await badgeText(sw, tabId, '301')) === '301' && JSON.stringify(await color(tabId)) === JSON.stringify(ERR), 'Q: nawigacja 301 → 302 → 307 → 308 → 200 bez żadnej analizy: na ikonie „301” (kod pierwszego hopu), kolor błędu (4 przekierowania)', `${await badgeText(sw, tabId)} ${JSON.stringify(await color(tabId))}`);
+    ok(/301 → 302 → 307 → 308 → 200/.test(await title(tabId)) && /4/.test(await title(tabId)), 'Q: podpowiedź ikony: kody hopów i liczba przekierowań', await title(tabId));
+    await t2.goto(`http://127.0.0.1:${srv.ports.http}/chain/final`);
+    ok((await badgeText(sw, tabId, '200')) === '200' && JSON.stringify(await color(tabId)) === JSON.stringify(OK), 'Q: strona bez przekierowań: „200” na zielono', `${await badgeText(sw, tabId)}`);
+    await t2.goto(C.gone.start);
+    ok((await badgeText(sw, tabId, '404')) === '404' && JSON.stringify(await color(tabId)) === JSON.stringify([179, 38, 30, 255]), 'Q: adres końcowy 404: „404” na czerwono #b3261e (błąd łańcucha trybu zaawansowanego — priorytet 2, wyżej niż plakietka z Ustawień)', `${await badgeText(sw, tabId)}`);
+
+    // Q4: restart service workera — stan odtwarzany ze storage.session, zmiana ustawień przerysowuje plakietkę.
+    await t2.goto(C.chain.start);
+    await badgeText(sw, tabId, '301');
+    const before = await state(tabId);
+    const cdp = await ctx.newCDPSession(t2);
+    await cdp.send('ServiceWorker.enable');
+    await cdp.send('ServiceWorker.stopAllWorkers');
+    await new Promise((r) => setTimeout(r, 500));
+    const opts3 = await ctx.newPage();
+    trackErrors(errors, opts3, 'options-Q3');
+    await opts3.goto(`chrome-extension://${extId}/options/options.html`);
+    await opts3.waitForSelector('#badge-main');
+    await opts3.selectOption('#badge-main', 'redirects');
+    await opts3.selectOption('#badge-second', 'status');
+    sw = ctx.serviceWorkers().find((w) => w.url().startsWith(`chrome-extension://${extId}/`)) || (await ctx.waitForEvent('serviceworker', { timeout: 15000 }));
+    const t3 = Date.now();
+    let txt = '';
+    while (Date.now() - t3 < 8000) {
+      txt = await sw.evaluate((t) => chrome.action.getBadgeText({ tabId: t }), tabId).catch(() => '');
+      if (txt === '4') break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    ok(before && before.vals && before.vals.nav && txt === '4', 'Q: po zatrzymaniu i wybudzeniu SW zmiana w Ustawieniach przerysowuje plakietkę z zapisanych wartości (liczba przekierowań „4”)', `stan=${!!(before && before.vals && before.vals.nav)} tekst=${txt}`);
+
+    // Q5: zamknięcie karty — zero śladów.
+    await t2.close();
+    const gone = await (async () => { for (let i = 0; i < 50; i++) { const k = await keys(); if (!k.some((x) => x === `ionseo_badge_${tabId}`)) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })();
+    ok(gone, 'Q: zamknięcie karty usuwa stan plakietki ze storage.session (brak wycieków)', JSON.stringify(await keys()));
+
+    // Q6: wyłączenie plakietki — ikona czysta, wartości usunięte.
+    const t4 = await ctx.newPage();
+    await t4.bringToFront();
+    const tab4 = await sw.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0].id);
+    await t4.goto(C.chain.start);
+    await badgeText(sw, tab4, '4');
+    await opts3.uncheck('#badge-on');
+    ok((await badgeText(sw, tab4, 'R4')) === 'R4', 'Q: plakietka z Ustawień wyłączona — zostaje informacyjne „R4” trybu zaawansowanego (kolejka), nie wartość z Ustawień', await badgeText(sw, tab4));
+    ok(errors.length === 0, 'Q: brak błędów konsoli w Ustawieniach i panelu', errors.slice(0, 3).join(' | '));
+    if (process.env.Q_SHOT) {
+      // Zrzut do README (EN): karta plakietki z włączonym podglądem; język przełączony tylko na czas zrzutu.
+      await sw.evaluate(async () => { const cur = (await chrome.storage.local.get('ionseo_settings')).ionseo_settings || {}; await chrome.storage.local.set({ ionseo_settings: Object.assign({}, cur, { lang: 'en', badgeOn: true, badgeMain: 'redirects', badgeSecond: 'errors', badgePair: true }) }); });
+      const shot = await ctx.newPage();
+      await shot.setViewportSize({ width: 760, height: 900 });
+      await shot.goto(`chrome-extension://${extId}/options/options.html`);
+      await shot.waitForSelector('#badge-card');
+      await shot.waitForFunction(() => document.querySelectorAll('#badge-preview .ion-badge-chip')[1].textContent === '2·0', null, { timeout: 5000 }).catch(soft());
+      await shot.locator('#badge-card').screenshot({ path: process.env.Q_SHOT });
+      console.log(`   zrzut karty plakietki: ${process.env.Q_SHOT}`);
+    }
+  } finally {
+    await ctx.close();
+    S.server.closeAllConnections && S.server.closeAllConnections();
+    S.server.close();
+    await srv.close();
   }
 }
 
@@ -3096,6 +3790,10 @@ async function partM() {
     else if (process.env.ONLY === 'k') await partK(port);
     else if (process.env.ONLY === 'l') await partL(port);
     else if (process.env.ONLY === 'm') await partM();
+    else if (process.env.ONLY === 'n') await partN();
+    else if (process.env.ONLY === 'o') await partO();
+    else if (process.env.ONLY === 'p') await partP();
+    else if (process.env.ONLY === 'q') await partQ();
     else {
       if (process.env.ONLY !== 'c') {
         await partA(port);
@@ -3113,11 +3811,16 @@ async function partM() {
       await partK(port);
       await partL(port);
       await partM();
+      await partN();
+      await partO();
+      await partP();
+      await partQ();
     }
   } catch (e) {
     ok(false, 'wyjątek skryptu weryfikacji', e.stack);
   } finally {
     server.close();
+    cleanTmp();
     const failed = results.filter((r) => !r[0]).length;
     console.log(`\n${failed ? '❌' : '✅'} Chromium: ${results.length - failed}/${results.length}`);
     process.exit(failed ? 1 : 0);

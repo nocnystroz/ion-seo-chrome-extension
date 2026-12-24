@@ -257,7 +257,8 @@
           if (SKIP.has(tag)) continue;
           if (tag === 'NOSCRIPT') walk(child, 'noscript', child);
           else if (tag === 'TEMPLATE') {
-            if (child.content) walk(child.content, 'streamed', child);
+            registerDsd(child);
+            if (child.content) walk(child.content, isDsd(child) ? curPool : 'streamed', child);
           } else if (curPool === 'main' && isStreamedEl(child)) walk(child, 'streamed', child);
           else if (tag === 'BR') {
             const rec = byBlock.get(blockOf(child, stop) || stop);
@@ -282,9 +283,25 @@
     return el.hasAttribute && el.hasAttribute('hidden') && /^S:/.test(el.getAttribute('id') || '');
   }
 
+  // v1.6.2 (WL-09): <template shadowrootmode> (deklaratywny shadow DOM) to treść widoczna bez JS — jej fragment
+  // dziedziczy pulę elementu, w którym stoi szablon (a nie „streamed” jak szablon strumieniowania React).
+  const DSD = new WeakMap(); // fragment template.content → element <template>
+  const isDsd = (t) => !!(t.hasAttribute && (t.hasAttribute('shadowrootmode') || t.hasAttribute('shadowroot')));
+  function registerDsd(tpl) {
+    if (tpl.content && isDsd(tpl)) DSD.set(tpl.content, tpl);
+  }
+
   function poolOf(el) {
     for (let n = el; n; n = n.parentNode) {
-      if (n.nodeType === 11) return 'streamed'; // template.content
+      if (n.nodeType === 11) {
+        if (DSD.has(n)) {
+          n = DSD.get(n); // dalej od elementu <template>
+          if (n.nodeType === 1 && n.tagName.toUpperCase() === 'NOSCRIPT') return 'noscript';
+          if (isStreamedEl(n)) return 'streamed';
+          continue;
+        }
+        return 'streamed'; // template.content
+      }
       if (n.nodeType !== 1) continue;
       const tag = n.tagName.toUpperCase();
       if (tag === 'NOSCRIPT') return 'noscript';
@@ -300,6 +317,7 @@
     while (tpls.length) {
       const t = tpls.shift();
       if (!t.content) continue;
+      registerDsd(t);
       out.push(...t.content.querySelectorAll(selector));
       tpls.push(...t.content.querySelectorAll('template'));
     }
@@ -365,7 +383,7 @@
   // ---------- strona wyrenderowana (PageScan + SCAN_TEXT) ----------
   function fromScan(scan, text) {
     const base = scan.baseUrl || scan.url;
-    const side = { singles: [], hreflang: [], headings: [], links: [], images: [], jsonld: [], blocks: [] };
+    const side = { singles: [], hreflang: [], headings: [], links: [], images: [], jsonld: [], blocks: [], truncated: Object.assign({}, scan.truncated || {}) }; // v1.6.2 (WL-15)
     if (scan.titles && scan.titles.length) side.singles.push({ key: 'title', value: norm(scan.titles[0]) });
     if (scan.lang) side.singles.push({ key: 'lang', value: norm(scan.lang) });
     for (const m of scan.metas || []) {

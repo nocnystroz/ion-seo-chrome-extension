@@ -110,5 +110,5 @@
     return [...all].filter((p) => !used.has(p));
   }
 
-  IonSEO.Modules = { MODULES, GROUPS, PRESETS, byId: (id) => byId.get(id) || null, moduleOfView: (v) => viewModule.get(v) || null, moduleOfMenu: (k) => menuModule.get(k) || null, normalize, isOn, viewOn, menuOn, enabledViews, fromPreset, presetOf, unusedPermissions };
+  IonSEO.Modules = { MODULES, GROUPS, PRESETS, byId: (id) => byId.get(id) || null, normalize, isOn, viewOn, menuOn, enabledViews, fromPreset, presetOf, unusedPermissions };
 })(typeof window !== 'undefined' ? window : self);

@@ -28,7 +28,8 @@
     } catch {
       /* niepoprawne %xx — zostaje surowa ścieżka */
     }
-    if (/[A-Z]/.test(path)) findings.push(finding('url-uppercase', 'info', 'findUrlUppercase'));
+    // v1.6.2 (WL-20): sprawdzamy ścieżkę po dekodowaniu — „%C4%99” (ę) nie jest wielką literą.
+    if (/[A-Z]/.test(decoded)) findings.push(finding('url-uppercase', 'info', 'findUrlUppercase'));
     if (/\/\//.test(path)) findings.push(finding('url-double-slash', 'warning', 'findUrlDoubleSlash'));
     if (/[^\x00-\x7f]/.test(decoded)) findings.push(finding('url-non-ascii', 'info', 'findUrlNonAscii', [decoded]));
     if (/ |%20|\+/.test(path)) findings.push(finding('url-space', 'info', 'findUrlSpace'));

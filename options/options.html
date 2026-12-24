@@ -110,6 +110,26 @@
       <span id="auto-fetch-status" class="ion-muted" role="status"></span>
     </div>
 
+    <!-- v1.7.0: plakietka na ikonie — dwie wartości wybierane przez użytkownika (D-251…D-260) -->
+    <div class="ion-card" id="badge-card">
+      <div class="ion-section-title" data-str="optBadgeTitle"></div>
+      <label class="ion-www-row"><input type="checkbox" id="badge-on" role="switch" data-tip="tipOptBadgeOn" /> <strong data-str="optBadgeOn"></strong></label>
+      <p class="ion-muted" data-str="optBadgeHint"></p>
+      <div class="ion-opt-grid ion-badge-grid">
+        <label for="badge-main" data-str="optBadgeMain"></label>
+        <select id="badge-main" data-tip="tipOptBadgeMain"></select>
+        <label for="badge-second" data-str="optBadgeSecond"></label>
+        <select id="badge-second" data-tip="tipOptBadgeSecond"></select>
+      </div>
+      <label class="ion-www-row"><input type="checkbox" id="badge-pair" data-tip="tipOptBadgePair" /> <span data-str="optBadgePair"></span></label>
+      <div class="ion-section-title ion-badge-prev-title" data-str="optBadgePreview"></div>
+      <div id="badge-preview" class="ion-badge-preview" role="group" aria-live="polite"></div>
+      <p id="badge-source" class="ion-muted" role="status"></p>
+      <p class="ion-muted" data-str="optBadgeNeedsAnalysis"></p>
+      <p class="ion-muted" data-str="optBadgePriority"></p>
+      <span id="badge-status" class="ion-muted" role="status"></span>
+    </div>
+
     <div class="ion-card">
       <div class="ion-section-title" data-str="optAjaxTitle"></div>
       <label class="ion-www-row"><input type="checkbox" id="net-hooks" /> <span data-str="optNetHooks"></span></label>
@@ -240,6 +260,7 @@
   <script src="../shared/tooltip.js"></script>
   <script src="../shared/permissions.js"></script>
   <script src="../shared/modules.js"></script>
+  <script src="../shared/badge.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/overviewLayout.js"></script>
   <script src="../shared/overviewEditor.js"></script>

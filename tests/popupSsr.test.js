@@ -222,7 +222,8 @@ module.exports = async function run() {
     assertTrue(!unrel.classList.contains('ion-hidden') && unrel.textContent.includes('Wynik niewiarygodny'), 'MS-01: karta „Wynik niewiarygodny”');
     assertTrue(doc.getElementById('ssr-output').classList.contains('ion-ssr-unreliable'), 'MS-01: wnioski (ryzyko dla botów, tabela) ukryte klasą');
     assertEqual(P.ssrReliable(), null, 'MS-01: wynik nie trafia do wniosków (Przegląd, audyt, GEO)');
-    assertTrue(P.views.overview && doc.getElementById('overview-summary').textContent.includes('wynik niewiarygodny'), 'MS-01: Przegląd — „wynik niewiarygodny”');
+    // v1.6.2 (WK-09): Przegląd nie jest aktywnym widokiem — jego odświeżenie czeka w kolejce bezczynności, więc czekamy na stan, nie na zegar.
+    assertTrue(P.views.overview && (await waitFor(() => doc.getElementById('overview-summary').textContent.includes('wynik niewiarygodny'), 15000)), 'MS-01: Przegląd — „wynik niewiarygodny”');
     const ssrRules = P.auditFor().results.filter((r) => r.cat === 'render');
     assertTrue(ssrRules.length && ssrRules.every((r) => r.status === 'na'), 'MS-01: reguły SSR w audycie = brak danych', ssrRules.map((r) => r.status).join(','));
     assertTrue(P.ssrJson().unreliable === true && /UWAGA/.test(P.ssrJson().warning) && /UWAGA/.test(P.botReportMarkdown()), 'MS-01: eksport z ostrzeżeniem');

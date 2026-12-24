@@ -20,7 +20,7 @@ const { createFakeBrowser, loadServiceWorker, waitFor, sleep } = require('./fake
 const { bootPanel } = require('./popup.test.js');
 
 const ROOT = path.join(__dirname, '..');
-const PURE = ['shared/seo/thirdParty.js', 'shared/seo/cookiePatterns.js', 'shared/seo/cmp.js', 'shared/seo/trackers.js', 'shared/seo/banner.js', 'shared/seo/privacy.js', 'shared/seo/consentTest.js', 'shared/seo/privacyReport.js'];
+const PURE = ['shared/seo/thirdParty.js', 'shared/seo/cookiePatterns.js', 'shared/seo/cmp.js', 'shared/seo/trackers.js', 'shared/seo/banner.js', 'shared/seo/netRecords.js', 'shared/seo/privacy.js', 'shared/seo/consentTest.js', 'shared/seo/privacyReport.js'];
 const CHROME = { runtime: { getManifest: () => ({ version: '1.3.0' }), sendMessage: () => {}, onMessage: { addListener: () => {} } } };
 const FORBIDDEN = /narusza|naruszenie|niezgodn\w* z (rodo|prawem)|nielegaln|violat|illegal|non-?complian|breach/i;
 const SECRET = 'GA1.2.SEKRET-777';

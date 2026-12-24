@@ -28,3 +28,6 @@ jobs:
       - run: npm test
       - name: _locales in sync with shared/strings.js
         run: node scripts/build-locales.js --check
+      # v1.6.3 (WK-15 d, WK-13): paczka musi się budować (jawna lista plików, bez zbłąkanych plików) w każdym przebiegu CI.
+      - name: Build the extension ZIP (scripts/build-zip.sh)
+        run: bash scripts/build-zip.sh >/dev/null

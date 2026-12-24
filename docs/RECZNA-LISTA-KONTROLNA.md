@@ -1,4 +1,4 @@
-# Ion SEO 1.6.0 — ręczna lista kontrolna w Chrome stabilnym
+# Ion SEO 1.6.2 — ręczna lista kontrolna w Chrome stabilnym
 
 Konsolidacja wszystkich punktów „niezweryfikowane w prawdziwym Chrome” z O-3 (DECYZJE.md), raportów sprintów (ROADMAP.md, v0.1.0–v0.6.0) i 03-PLAN §7.4. Tych kroków **nie da się wykonać automatycznie**: headless Chromium nie klika ikony na pasku, nie pokazuje natywnego okna zgody ani menu PPM, nie renderuje panelu bocznego, a Chrome stabilny (137+) ignoruje `--load-extension`. Wszystko inne jest sprawdzane przez `npm test` (jsdom) i `scripts/verify-chromium.js` (Chromium: 200/200 dla v1.0.0, 273/273 dla v1.2.0).
 
@@ -10,7 +10,7 @@ Konsolidacja wszystkich punktów „niezweryfikowane w prawdziwym Chrome” z O-
 | # | Krok | Oczekiwany wynik | Wynik |
 |---|---|---|---|
 | 0.1 | Zanotuj wersję Chrome stabilnego (`chrome://version`) i system | — | |
-| 0.2 | `./scripts/build-zip.sh`, rozpakuj `dist/ion-seo-v1.6.0.zip` do pustego katalogu; `chrome://extensions` → Tryb dewelopera → Załaduj rozpakowane | Wtyczka „Ion SEO” 1.6.0 bez błędów; ikona widoczna (przypnij ją) | |
+| 0.2 | `./scripts/build-zip.sh`, rozpakuj `dist/ion-seo-v1.6.2.zip` do pustego katalogu; `chrome://extensions` → Tryb dewelopera → Załaduj rozpakowane | Wtyczka „Ion SEO” 1.6.1 bez błędów; ikona widoczna (przypnij ją) | |
 | 0.3 | Na karcie wtyczki w `chrome://extensions` sprawdź nazwę i opis przy języku UI Chrome PL, potem EN (Ustawienia → Języki → język Chrome, restart) | PL: opis „Analiza SEO strony w panelu bocznym…”; EN: „SEO analysis of the page in a side panel…” (`_locales`, D-95) | |
 | 0.4 | Szczegóły wtyczki → Uprawnienia | Tylko: odczyt i zmiana danych na stronach po kliknięciu… / pobieranie / menu; **brak** dostępu do wszystkich stron | |
 
@@ -253,6 +253,86 @@ Każdą pozycję sprawdź **dwa razy**: z otwartym panelem i z zamkniętym panel
 | 6k.7 | Wydajność na stronie z dużym obrazem hero (`loading="lazy"`) i na stronie z tłem CSS | Pasek 4 części LCP; ostrzeżenie o lazy z „Pokaż element LCP”; wskazówka o tle CSS; po 2–3 kliknięciach na stronie licznik INP rośnie | |
 | 6k.8 | Pierwsze uruchomienie (nowy profil): bramka → „Jak zacząć” → „Tylko SEO on-page” → menu ☰ → „Pokaż wszystkie narzędzia” | Zestaw zmienia się od razu, Ustawienia → Moduły pokazują ten sam stan; „Pokaż wszystkie” przywraca wszystkie kafle | |
 | 6k.9 | Indeksacja przy 400 px: „Sekcje (N) ▾” → wybierz „Hreflang” | Lista się zamyka, widok przewija do karty, fokus na jej przełączniku | |
+
+## 6l. Nowe w v1.6.1 — wiarygodny werdykt i prywatność (B)
+
+Punkty niezweryfikowane w prawdziwym Chrome (headless dał ten sam wynik w przebiegach L i N, D-219). PDF w przeglądarce PDF Chrome i eksport XLSX po podniesieniu SheetJS — patrz sekcja 6m (v1.6.2).
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6l.1 | Raport „Dla klienta” (druk / PDF) dla strony z canonical na inny adres i dla strony 404 | Ramka „Google nie zaindeksuje tej strony: …” pod nagłówkiem, powód w „Priorytet wysoki”, całość nadal 2 strony A4; strona z samym `utm_*` bez ramki | |
+| 6l.2 | Serwer, który przyjmuje połączenie i nie odpowiada na `/robots.txt` (np. `nc -l`), „Sprawdź HTTP” w Przeglądzie; potem statusy linków do zawieszonego hosta | Pasek z licznikiem i „Anuluj” widoczny w Przeglądzie; „Anuluj” przywraca przycisk w ≤ 1 s; bez „Anuluj” po 20 s „robots.txt: brak odpowiedzi w 20 s”, werdykt wstępny; statusy linków kończą się „limit czasu” w ≤ 11 s na adres | |
+| 6l.3 | SPA (np. React Router) z serwerem zwracającym 404 dla głębokiego adresu otwartego przez `pushState`; odwrotnie — powłoka 404 z poprawną trasą | Werdykt i „Status HTTP” zgodne ze statusem ponownego pobrania bieżącego adresu, nigdy „indeksowalna” + „404” naraz | |
+| 6l.4 | Realne banery zgód (≥ 5 platform, PL / EN / DE) z przyciskami „Odmowa”, „Odmów”, „Reject non-essential”, „No, thanks”; potem drugie wejście po udzielonej zgodzie bez trybu czystego | Fakt „jest przycisk odrzucenia”; brak „Ryzyka: nie rozpoznano przycisku odrzucenia”; przy drugim wejściu wskazówka „zgoda mogła pochodzić z wcześniejszej wizyty”, nie ryzyko | |
+| 6l.5 | HAR z redakcją ze strony z logowaniem OAuth (`#access_token=…`, `client_secret`, nagłówek `X-Authorization` / `Bearer …`) | W pliku brak tokenów, sekretów i `Bearer …`; zostają nazwy nieszkodliwe | |
+| 6l.6 | Kilka nagrań mapy AJAX na 3 kartach (łącznie ≥ 8 MB), potem tryb czysty i „Wyczyść ciasteczka” | Komunikat „Nie udało się zapisać kopii — operacja wstrzymana”, ciasteczka i dane strony nietknięte; kolejne nagranie zapisane bez ciał z komunikatem | |
+| 6l.7 | Strona z GTM `<noscript>`, ramkami i leniwymi obrazami: „Kopiuj jako Markdown”, potem „Widok bez JS (sandbox)” — z otwartym panelem Sieć DevTools karty | Zero nowych żądań po „Kopiuj jako Markdown”; podgląd bez żądań do pikseli `<noscript>`, ramek i `preload` | |
+| 6l.8 | Panel boczny 280–480 px (wysokość ≈ 420): Tab przez cały widok; kliknięcie podzakładki bez ruchu myszy; czytnik ekranu | Dymek widoczny także dla elementów spoza ekranu; po kliknięciu podzakładki nie wraca; opis czytany raz | |
+| 6l.9 | „Sprawdź HTTP” na serwisie, którego `robots.txt` przekierowuje na inną domenę (www ↔ CDN) | „Nie udało się pobrać robots.txt z przeglądarki … sprawdź ręcznie”, werdykt „indeksowalna — wstępnie”, reguła „nie sprawdzono”; ręczne otwarcie robots.txt potwierdza | |
+| 6l.10 | Przejdź wszystkie widoki na stronie z błędem hreflang (`en-UK`) i ostrzeżeniem schema | Żadna karta nie ma „✅ Brak wykrytych problemów” obok błędu / ostrzeżenia; „Pełny audyt” bez sieci pisze „częściowy” | |
+
+## 6m. Nowe w v1.6.2 — trafność reguł (B)
+
+Punkty niezweryfikowane w prawdziwym Chrome (headless dał ten sam wynik w przebiegach O i E, D-228). Fakty o regułach Google — stan dokumentacji na 2026-12-24.
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6m.1 | PDF z własnej strony otwarty w przeglądarce PDF Chrome, potem obraz `.png` otwarty jako dokument; panel | „To dokument application/pdf, nie strona HTML…”, brak wyniku audytu i raportu; „Sprawdź HTTP” pokazuje status i `X-Robots-Tag` | |
+| 6m.2 | Eksport XLSX (Raport / Linki / Audyt) z SheetJS 0.20.3, otwarcie w Excelu PL i LibreOffice | Plik otwiera się bez ostrzeżenia, polskie znaki i liczby poprawne, brak formuł z danych strony | |
+| 6m.3 | Serwis ze średnim cache (CSS z `max-age=60`) i włączonym trybem zaawansowanym: Cache → „Odczytaj nagłówki wszystkich zasobów” dwa razy z rzędu | Za każdym razem tyle samo nagłówków (nie mniej przy drugim wejściu), `cch-static-short` dla zasobu z krótkim cache, komunikat „N zasobów bez nagłówków” tylko przy brakach | |
+| 6m.4 | Strona z `<a name>`, `<a id>`, `<a aria-current>`, linkiem w SVG, ikoną SVG, obrazem 2× i pikselem 1×1 | Linki: tylko prawdziwe niedostępne; link SVG ma poprawny adres; brak flag „za duży” / „brak alt” dla ikony, 2× i piksela | |
+| 6m.5 | Strona z `["Organization","LocalBusiness"]` i własnym `aggregateRating`; strona z `["HowTo","Recipe"]`; produkt z `AggregateOffer` | Błędy wymaganych pól liczone dla obu typów; info „Google nie pokaże gwiazdek dla ocen własnej firmy”; `AggregateOffer` bez `availability` / `priceValidUntil` w zaleceniach; Rich Results Test zgodny w tych przypadkach | |
+| 6m.6 | Realne ciasteczka Google (`SID`, `__Secure-3PSID` na google.com / youtube.com) w oknie z zalogowanym kontem; test zgód na stronie z osadzonym YouTube | Klasyfikowane jako marketing / Google, nie „niezbędne”; `session` / `sid` na obcych domenach „nieznane” | |
+| 6m.7 | Porównanie przed / po: analiza → migawka → „Sprawdź HTTP” → druga migawka na tej samej stronie z `X-Robots-Tag: noindex` | Brak „regresji” na wspólnych regułach; reguła `noindex` pojawia się dopiero w drugiej migawce | |
+| 6m.8 | Strona z elementem własnym (Web Component) z deklaratywnym shadow DOM (`<template shadowrootmode>`) i z ponad 1000 nagłówkami / 2000 obrazami | SSR vs CSR: treść z DSD liczy się jako „bez JS”; przy przyciętej liście ostrzeżenie „lista przycięta”, bez fałszywych „usuniętych przez JS” | |
+
+## 6n. Nowe w v1.6.3 — panel: dostępność, wydajność, porządki (B)
+
+Punkty niezweryfikowane w prawdziwym Chrome i z czytnikiem ekranu (headless dał ten sam wynik w przebiegu P, D-243).
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6n.1 | Czytnik ekranu (NVDA / VoiceOver) w panelu: nawigacja po nagłówkach (H) w widokach Przegląd, Linki, Indeksacja, Cache | Każda karta jest nagłówkiem poziomu 2; fokus na węźle grafu `@id` ma widoczny obrys | |
+| 6n.2 | Ciemny i jasny motyw, panel 280 px: przycisk „Zatrzymaj” (danger), tabela Prywatność z „do sprawdzenia”, makieta og:image bez obrazu | Czytelne, bez bladego tekstu; pola wyboru w Cache nie odrywają się od etykiet, cel dotykowy ≥ 24 px | |
+| 6n.3 | Pierwsze uruchomienie: zaakceptuj bramkę na karcie bez dostępu, zamknij panel, otwórz ponownie; potem ustaw skrót w `chrome://extensions/shortcuts` | Karta „Jak zacząć” wraca do „Nie pokazuj więcej”; fokus na nagłówku ekranu braku dostępu; wzmianka o skrócie tylko gdy przypisany | |
+| 6n.4 | Duża strona (sklep z 5000 linków) na wolniejszej maszynie: „Analizuj SSR vs CSR”, „Pełny audyt”, Linki przy 400 px | Panel reaguje (licznik i „Anuluj” żyją), Linki: 30 wierszy + „Pokaż więcej”; zanotuj najdłuższe zadanie (Performance w DevTools panelu) | |
+| 6n.5 | Strona doładowująca treść po 4–5 s od `load` | Pasek „Strona zmieniła się po analizie: nagłówki, linki” w ≤ 1 s od dociągnięcia | |
+| 6n.6 | Nagranie „Przeładuj z nagrywaniem (HAR)” na realnym serwisie; w trakcie uśpij service worker (chrome://serviceworker-internals → Stop) | „Nagranie niepełne…” w statusie, wpisy sprzed restartu zachowane | |
+| 6n.7 | Mapa AJAX na stronie z własnym `fetch`; potem zamknij panel i otwórz ponownie | Po zamknięciu panelu zapis w karcie usunięty (ponowna analiza nie widzi starych rekordów z hooka); rekord bez Resource Timing opisany „niepotwierdzone” | |
+| 6n.8 | Polskie komunikaty: strona z 1, 2, 5, 22 obrazami bez alt; zaznaczenie 1, 2, 5 słów | Poprawna odmiana („1 obraz”, „2 obrazy”, „5 obrazów”) w audycie, raporcie i statystykach | |
+
+## 6o. Nowe w v1.6.4 — ikona jak „o” z logo ion301 (B)
+
+Niezweryfikowane w prawdziwym Chrome (headless nie ma paska narzędzi; D-245, D-246). **Akceptacja wyglądu ikony należy do właściciela.**
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6o.1 | Załaduj paczkę 1.6.4 (`chrome://extensions` → tryb dewelopera), przypnij ikonę. **Jasny motyw** Chrome (i jasny pasek): obejrzyj ikonę w 100 % i przy powiększeniu systemu 200 % | Ciemna tarcza z białym „o” wyraźna, otwór „o” widoczny, nic nie rozmyte | |
+| 6o.2 | **Ciemny motyw** Chrome (pasek #202124 / #35363a) i okno incognito | Jaskrawa obwódka odcina tarczę od paska, białe „o” czytelne; ikona nie „znika” | |
+| 6o.3 | Ikona w menu rozszerzeń (puzzle), na `chrome://extensions` (48 px) i w kafelku sklepu po wgraniu (128 px) | Ten sam znak, bez artefaktów na krawędzi koła | |
+| 6o.4 | Zainstaluj obok IonScrape, przypnij obie, jasny i ciemny motyw | Obie ikony odróżnialne na pierwszy rzut oka (D-246); zapisz decyzję: **akceptuję / wracam do D-100 / wariant z inną obwódką** | |
+| 6o.5 | Kafelki CWS (`docs/cws/assets/promo-*.png`) | Ikona na ciemnozielonym tle czytelna dzięki jaskrawej obwódce | |
+
+## 6p. Nowe w v1.7.0 — plakietka na ikonie (B)
+
+Niezweryfikowane w prawdziwym Chrome (headless nie ma paska narzędzi, a okno zgody `webRequest` to UI przeglądarki; D-251…D-259). Kolejność priorytetów (D-252): **NOJS → błąd łańcucha (LOOP / ERR / ≥ 400) → plakietka z Ustawień → „R<n>” / „NI” trybu zaawansowanego → „NI” / „CSR” po analizie.**
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6p.1 | Zainstaluj paczkę 1.7.0, przypnij ikonę. Ustawienia → „Plakietka na ikonie”: przełącznik **wyłączony** domyślnie. Otwórz kilka stron | Na ikonie żadnej plakietki (poza NI / CSR, jeśli włączone osobno) | |
+| 6p.2 | Włącz plakietkę, wartość główna = „Liczba błędów audytu”, druga = „Wynik audytu”. Wejdź na stronę ze zgodą, kliknij „Analizuj” | Po analizie na ikonie liczba błędów (≤ 4 znaki), kolor zielony / pomarańczowy / czerwony wg wagi; po najechaniu — podpowiedź z obiema wartościami i znacznikami ✓ ⚠ ✖. Podgląd w Ustawieniach wygląda tak samo jak na pasku (porównaj kolor i krój) | |
+| 6p.3 | Zaznacz „Pokaż obie wartości jako parę” | Na ikonie para „3·72” albo sama główna, jeśli para nie mieści się w 4 znakach; odczyt na jasnym i ciemnym pasku Chrome | |
+| 6p.4 | Przejdź w karcie na inną stronę / przeładuj / wróć (Wstecz) | Plakietka znika przy nawigacji (dane starej strony) i wraca dopiero po nowej analizie; brak „starej liczby” na nowej stronie | |
+| 6p.5 | Wartość główna = „Status + przekierowania”. Bez trybu zaawansowanego: otwórz stronę z przekierowaniem 301 i kliknij „Sprawdź HTTP” | Na ikonie „R1” albo status (np. „200”), bez zgadywania kodu hopa; Ustawienia mówią „źródło: analiza z panelu” | |
+| 6p.6 | Włącz **tryb zaawansowany** w Ustawieniach (okno zgody Chrome na `webRequest`: czy treść ostrzeżenia jest zrozumiała), przyznaj zgodę na domenę; jeśli Chrome tego wymaga — „Uruchom ponownie wtyczkę” | Ustawienia: „źródło: webRequest”. Wejście w link ze 301 → 302 → 200 na domenie ze zgodą pokazuje na ikonie „301” (bez klikania „Analizuj”), kolor wg liczby przekierowań; w podpowiedzi „301 → 302 → 200” | |
+| 6p.7 | Odmów zgody w oknie `webRequest` / cofnij ją w `chrome://extensions` | Plakietka dalej działa po analizie z panelu; Ustawienia pokazują „analiza z panelu”; żadnych błędów w konsoli SW | |
+| 6p.8 | **Kolejka priorytetów** na jednej karcie: (a) włączona plakietka z Ustawień, (b) wejdź na adres, który kończy się 404 po przekierowaniu, (c) wyłącz JS na karcie (Narzędzia), (d) cofnij wyłączenie JS | (b) na ikonie „404” (czerwony) zamiast wartości z Ustawień; (c) „NOJS” zasłania wszystko; (d) wraca poprzedni wynik kolejki — bez „migotania” i bez zostawionego starego tekstu | |
+| 6p.9 | Włącz też „Badge na ikonie po analizie” (NI / CSR) i wejdź na stronę z noindex | Wygrywa plakietka z Ustawień (wyższy priorytet); po jej wyłączeniu widać „NI” | |
+| 6p.10 | Zamknij kartę, otwórz nową; w `chrome://serviceworker-internals` zatrzymaj service worker wtyczki w trakcie pracy (plakietka widoczna) i zmień wartość główną w Ustawieniach | Plakietka przerysowana po wybudzeniu SW (stan z `storage.session`); po zamknięciu karty brak „osieroconych” plakietek na innych kartach | |
+| 6p.11 | Szybko przełączaj karty i wiele razy klikaj „Analizuj” | Ikona nie migocze; brak widocznego opóźnienia panelu | |
+| 6p.12 | Ustawienia → Eksport ustawień, ustaw inne wartości, Import pliku | Wartości plakietki wracają z pliku; tryb zaawansowany nadal wyłączony (nie importuje się) | |
+| 6p.13 | Przełącz język UI PL ↔ EN i wyświetl podpowiedzi (najazd, klawiatura) na elementach karty | Teksty i tooltipy w obu językach, ten sam sens; podpowiedź ikony w języku UI | |
+| 6p.14 | Ikona przy powiększeniu systemu 200 % i na ekranie HiDPI | Plakietka czytelna, tekst nie ucięty (≤ 4 znaki) | |
 
 ## 7. Trafność i odporność na realnych stronach (J)
 

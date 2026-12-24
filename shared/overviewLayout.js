@@ -101,7 +101,6 @@
     return 'custom';
   }
 
-  const isDefault = (layout) => presetOf(layout) === 'default';
 
   function setOn(layout, id, on) {
     const l = clone(normalize(layout));
@@ -179,5 +178,5 @@
     return defaults();
   }
 
-  IonSEO.OverviewLayout = { KEY, VERSION, ITEMS, IDS, PRESETS, PRESET_NAMES, byId: (id) => byId.get(id) || null, defaults, normalize, fromPreset, presetOf, isDefault, isOn: isOnIn, setOn, move, moveTo, moduleOn, visible, isVisible, segments, load, save, reset };
+  IonSEO.OverviewLayout = { KEY, VERSION, ITEMS, IDS, PRESETS, PRESET_NAMES, byId: (id) => byId.get(id) || null, defaults, normalize, fromPreset, presetOf, isOn: isOnIn, setOn, move, moveTo, moduleOn, visible, isVisible, segments, load, save, reset };
 })(typeof window !== 'undefined' ? window : self);

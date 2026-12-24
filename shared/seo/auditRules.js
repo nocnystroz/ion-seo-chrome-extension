@@ -23,6 +23,9 @@
   const warn = (detail, ids) => ({ status: 'warn', detail: detail || null, ids: ids || [] });
   const fail = (detail, ids) => ({ status: 'fail', detail: detail || null, ids: ids || [] });
   const na = (key) => ({ status: 'na', detail: [key || 'adNa'], ids: [] });
+  // v1.6.2 (WL-06): wynik wstępny — pass / warn z niepełnych danych (bez „Sprawdź HTTP”) zmieni się po dociągnięciu danych,
+  // więc nie trafia do migawki przed / po (fail jest pewny i zostaje). Znacznik `partial` czyta Audit.compactResults.
+  const prelim = (out, isPrelim) => (isPrelim && (out.status === 'pass' || out.status === 'warn') ? Object.assign(out, { partial: true }) : out);
 
   const ids = (list) => (list || []).map((x) => x.id).filter(Boolean);
   const shortType = (t) => String(t || '').replace(/^https?:\/\/(www\.)?schema\.org\//i, '');
@@ -43,7 +46,10 @@
   const budget = (key) => ({ resources }) => {
     if (!resources) return na('adNeedResources');
     const b = resources.budgets.find((x) => x.key === key);
-    return b.over ? warn(['adBudget', b.value, b.limit]) : pass(['adBudget', b.value, b.limit]);
+    // v1.6.2 (WL-13): budżety wagi z > 10% żądań o nieznanym rozmiarze (brak Timing-Allow-Origin) = „brak pełnych danych”, nie „OK”.
+    if (b.atLeast && !b.over && b.unknown > 0.1 * Math.max(1, resources.totals.requests)) return { status: 'na', detail: ['adBudgetUnknown', b.unknown, resources.totals.requests], ids: [] };
+    const detail = b.atLeast ? ['adBudgetAtLeast', b.value, b.limit, b.unknown] : ['adBudget', b.value, b.limit];
+    return b.over ? warn(detail) : pass(detail);
   };
   const resIssue = (name, failOver) => ({ resources }) => {
     if (!resources) return na('adNeedResources');
@@ -109,20 +115,25 @@
         const header = http && http.headers && IonSEO.UrlStatus && IonSEO.UrlStatus.headerNoindex(http.headers.xRobots);
         if (a.meta.noindex) return fail(['adNoindexMeta']);
         if (header) return fail(['adNoindexHeader']);
-        return http ? pass() : pass(['adPartialHttp']);
+        // v1.6.1 (WL-05): jedno źródło prawdy — powód z Indexability (noindex w surowym HTML usunięty przez JS, unavailable_after).
+        const g = a.indexing && a.indexing.bots && a.indexing.bots.find((b) => b.bot.id === 'googlebot');
+        const blocker = g && g.reasons.find((r) => r.blocking && (r.code.startsWith('idx-noindex-') || r.code === 'idx-unavailable-after'));
+        if (blocker) return fail([blocker.code === 'idx-unavailable-after' ? 'adUnavailableAfter' : 'adNoindexRaw']);
+        return http ? pass() : prelim(pass(['adPartialHttp']), true);
       },
     },
     { id: 'canonical-present', cat: 'indexing', weight: 2, titleKey: 'arCanonicalPresent', check: ({ a }) => (a.meta.canonical.status === 'missing' ? warn() : pass(['adValue', a.meta.canonical.href])) },
     {
       id: 'canonical-valid', cat: 'indexing', weight: 2, titleKey: 'arCanonicalValid',
-      check: ({ a }) => {
+      check: ({ a, http }) => {
         const c = a.meta.canonical;
         if (c.status === 'missing') return na('adNoCanonical');
         const f = a.meta.findings.map((x) => x.id);
+        const early = !http || !http.doc; // WL-06: bez surowego HTML i nagłówków wynik jest wstępny
         if (f.includes('canonical-multiple') || f.includes('canonical-in-body')) return fail(['adCanonicalBroken']);
-        if (c.status === 'other') return warn(['adCanonicalOther', c.href]);
-        if (f.includes('canonical-relative') || a.canonical.findings.some((x) => x.severity === 'error' || x.severity === 'warning')) return warn(['adCanonicalConflict']);
-        return pass(['adCanonicalSelf']);
+        if (c.status === 'other') return prelim(warn(['adCanonicalOther', c.href]), early);
+        if (f.includes('canonical-relative') || f.includes('canonical-scheme') || a.canonical.findings.some((x) => x.severity === 'error' || x.severity === 'warning')) return prelim(warn(['adCanonicalConflict']), early);
+        return prelim(pass(['adCanonicalSelf']), early);
       },
     },
     {
@@ -130,7 +141,7 @@
       check: ({ a, http }) => {
         // v1.4.1 (F-01): bez „Sprawdź HTTP” — status nawigacji ze skanu (bez sieci).
         const navOnly = a && a.scan && a.scan.nav && a.scan.nav.responseStatus;
-        if ((!http || !http.doc) && navOnly) return navOnly >= 400 ? fail(['adValue', navOnly]) : pass(['adValue', navOnly]);
+        if ((!http || !http.doc) && navOnly) return navOnly >= 400 ? fail(['adValue', navOnly]) : prelim(pass(['adValue', navOnly]), true);
         if (!http || !http.doc) return na('adNeedHttp');
         const d = http.doc;
         const status = (d.nav && d.nav.responseStatus) || (d.ok ? d.status : null);
@@ -144,6 +155,7 @@
       id: 'robots-allowed', cat: 'indexing', weight: 3, titleKey: 'arRobotsAllowed',
       check: ({ a, http }) => {
         if (!http || !http.robots || http.robots.state === 'not-fetched') return na('adNeedHttp');
+        if (http.robots.state === 'unknown') return na('adRobotsUnknown');
         const g = a.indexing.bots.find((b) => b.bot.id === 'googlebot');
         if (!g || g.robots.allowed === null) return na('adNeedHttp');
         return g.robots.allowed ? pass() : fail(g.robots.rule ? ['adRobotsRule', g.robots.rule.path, g.robots.rule.line] : null);
@@ -151,12 +163,13 @@
     },
     {
       id: 'hreflang', cat: 'indexing', weight: 2, titleKey: 'arHreflang',
-      check: ({ a }) => {
+      check: ({ a, http }) => {
         const h = a.hreflang;
         if (!h || !h.entries.length) return na('adNoHreflang');
+        const early = !http || !http.doc; // WL-06: nagłówki Link i linki zwrotne dochodzą po „Sprawdź HTTP”
         if (h.findings.some((f) => f.severity === 'error')) return fail(['adCount', h.findings.filter((f) => f.severity === 'error').length]);
-        if (h.findings.some((f) => f.severity === 'warning') || !h.selfRef) return warn(h.selfRef ? null : ['adHreflangNoSelf']);
-        return pass(['adCount', h.entries.length]);
+        if (h.findings.some((f) => f.severity === 'warning') || !h.selfRef) return prelim(warn(h.selfRef ? null : ['adHreflangNoSelf']), early);
+        return prelim(pass(['adCount', h.entries.length]), early);
       },
     },
     { id: 'url-hygiene', cat: 'indexing', weight: 1, titleKey: 'arUrlHygiene', check: ({ a }) => (a.url.findings.length ? warn(['adCount', a.url.findings.length]) : pass()) },

@@ -55,6 +55,7 @@
         document.getElementById('ajax-status').textContent = t('optSaved');
       });
     }
+    mountBadge();
     mountNav();
     mountModules();
     mountOverview();
@@ -413,6 +414,81 @@
     return true;
   };
 
+  /*
+   * v1.7.0 (D-251…D-260): plakietka na ikonie. Ustawienia zapisują cztery klucze (badgeOn / badgeMain /
+   * badgeSecond / badgePair) przez Storage.updateSettings (walidacja i eksport / import jak reszta ustawień);
+   * podgląd na żywo składa plakietkę TYM SAMYM kodem co service worker (shared/badge.js, compose) z wartości
+   * przykładowych — trzy stany (w porządku / uwagi / błędy). Status HTTP i przekierowania każdej strony wymagają
+   * trybu zaawansowanego (webRequest) — tu tylko pokazujemy, skąd płyną dane; uprawnienia prosi sekcja trybu
+   * zaawansowanego (w geście), nie ta.
+   */
+  function mountBadge() {
+    const B = IonSEO.BadgeLib;
+    const on = document.getElementById('badge-on');
+    const main = document.getElementById('badge-main');
+    const second = document.getElementById('badge-second');
+    const pair = document.getElementById('badge-pair');
+    for (const item of B.ITEMS) {
+      main.appendChild(new Option(t(item.labelKey), item.id));
+      second.appendChild(new Option(t(item.labelKey), item.id));
+    }
+    second.insertBefore(new Option(t('optBadgeNone'), ''), second.firstChild);
+    const cfg = B.config(settings);
+    on.checked = cfg.on;
+    main.value = cfg.main;
+    second.value = cfg.second;
+    pair.checked = cfg.pair;
+    const draft = () => ({ badgeOn: on.checked, badgeMain: main.value, badgeSecond: second.value, badgePair: pair.checked });
+    O.renderBadgePreview = function renderBadgePreview() {
+      const box = document.getElementById('badge-preview');
+      box.textContent = '';
+      const d = Object.assign({}, settings, draft());
+      for (const [level, key] of [['ok', 'optBadgePreviewOk'], ['warn', 'optBadgePreviewWarn'], ['err', 'optBadgePreviewErr']]) {
+        const c = B.compose(Object.assign({}, d, { badgeOn: true }), B.sample(level), t);
+        const fig = document.createElement('figure');
+        fig.className = 'ion-badge-fig';
+        const icon = document.createElement('span');
+        icon.className = 'ion-badge-icon';
+        const img = document.createElement('img');
+        img.src = '../icons/icon32.png';
+        img.alt = '';
+        img.width = 32;
+        img.height = 32;
+        icon.appendChild(img);
+        const chip = document.createElement('span');
+        chip.className = 'ion-badge-chip';
+        chip.dataset.level = c ? c.level : '';
+        chip.textContent = c ? c.text : '';
+        if (c) chip.style.background = c.color;
+        icon.appendChild(chip);
+        fig.appendChild(icon);
+        const cap = document.createElement('figcaption');
+        cap.textContent = t(key);
+        const tip = document.createElement('div');
+        tip.className = 'ion-badge-tip ion-muted';
+        tip.textContent = c ? c.title : '';
+        tip.style.whiteSpace = 'pre-line';
+        fig.append(cap, tip);
+        box.appendChild(fig);
+      }
+      box.classList.toggle('ion-badge-off', !on.checked);
+    };
+    O.renderBadgeSource = function renderBadgeSource(advOn) {
+      const el = document.getElementById('badge-source');
+      if (el) el.textContent = t('optBadgeSource', advOn ? t('optBadgeSourceAdv') : t('optBadgeSourcePanel'));
+    };
+    const save = async () => {
+      // Druga wartość nie może być tą samą co główna (normalizacja w Storage wyzeruje drugą).
+      if (second.value === main.value) second.value = '';
+      settings = await Storage.updateSettings(draft());
+      O.renderBadgePreview();
+      document.getElementById('badge-status').textContent = t('optSaved');
+    };
+    for (const el of [on, main, second, pair]) el.addEventListener('change', save);
+    O.renderBadgePreview();
+    O.renderBadgeSource(false);
+  }
+
   // ---------- v0.6.0: tryb zaawansowany — webRequest (D-02, D-78, D-79) ----------
   // Stan pokazujemy z chrome.permissions (prawda) + ustawienia `adv`.
   // Włączenie: permissions.request w GEŚCIE (pierwsze wywołanie w obsłudze
@@ -431,6 +507,7 @@
     if (st) st.textContent = restart ? t('optAdvStateRestart') : on ? t('optAdvStateOn') : t('optAdvStateOff');
     const btn = document.getElementById('btn-adv-restart');
     if (btn) btn.classList.toggle('ion-hidden', !restart);
+    if (O.renderBadgeSource) O.renderBadgeSource(on);
     return { perm, adv: s.adv, on, restart };
   }
   O.renderAdvState = renderAdvState;

@@ -179,6 +179,7 @@
   };
 
   // Kopia do cofnięcia OSTATNIEJ operacji (nadpisuje poprzednią). Tylko storage.session.
+  // Zwraca true / false (Storage.set): false = kopii nie zapisano → operacji nieodwracalnej nie wolno zaczynać (WK-03).
   P.cookieBackup = function cookieBackup(cookies, labelKey) {
     return P.Storage.set(P.UNDO_KEY, { at: Date.now(), url: P.pageUrl(), site: P.pageSite(), labelKey, cookies: cookies.map((c) => Object.assign({}, c)) }, 'session');
   };

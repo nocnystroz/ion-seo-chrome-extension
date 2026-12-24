@@ -57,7 +57,7 @@ module.exports = async function run() {
 
   suite('manifest.json — pliki i wersja');
   assertEqual(m.version, pkg.version, `wersja manifest.json = package.json (${m.version})`);
-  assertEqual(m.version, '1.6.0', 'wersja 1.6.0 (AEO i hreflang — bez nowych uprawnień; nowe adresy tylko jako linki dokumentacji)');
+  assertEqual(m.version, '1.7.0', 'wersja 1.7.0 (plakietka na ikonie — bez nowych uprawnień ani hostów)');
   assertEqual(m.default_locale, 'pl', 'default_locale = pl (jak domyślny język panelu, D-95)');
   assertEqual(m.name, '__MSG_extName__', 'name z _locales');
   assertEqual(m.description, '__MSG_extDescription__', 'description z _locales');
@@ -97,7 +97,7 @@ module.exports = async function run() {
   assertTrue(/^\/\*! web-vitals 6\.2\.3 \(build attribution, IIFE\) \| Apache-2\.0/.test(read('lib/web-vitals.attribution.iife.js')) && /Apache License\s+Version 2\.0/.test(read('lib/WEB-VITALS-LICENSE')), 'baner web-vitals: nazwa, wersja, licencja + pełny tekst Apache-2.0');
   assertTrue(!/\bfetch\(|XMLHttpRequest|sendBeacon|new Image\(/.test(read('lib/web-vitals.attribution.iife.js')), 'web-vitals: bez żądań sieciowych (tylko Performance API)');
   assertTrue(!popupHtmlHas('web-vitals'), 'web-vitals nie jest ładowane w panelu (tylko na żądanie do karty)');
-  assertTrue(/^\/\*! SheetJS Community Edition 0\.18\.5 \| Apache-2\.0/.test(read('lib/xlsx.full.min.js')), 'baner SheetJS: nazwa, wersja, licencja');
+  assertTrue(/^\/\*! SheetJS Community Edition 0\.20\.3 \| Apache-2\.0/.test(read('lib/xlsx.full.min.js')), 'baner SheetJS: nazwa, wersja, licencja');
   assertTrue(/^\/\*! @mozilla\/readability 0\.6\.0 \| Apache-2\.0/.test(read('lib/readability.min.js')), 'baner Readability: nazwa, wersja, licencja');
   assertTrue(/^\/\*! turndown 7\.2\.5 \| MIT License/.test(read('lib/turndown.min.js')) && /^\/\*! turndown-plugin-gfm 1\.0\.2 \| MIT License/.test(read('lib/turndown-plugin-gfm.min.js')), 'banery Turndown i GFM: nazwa, wersja, licencja');
   assertTrue(/Apache License\s+Version 2\.0/.test(read('lib/XLSX-LICENSE')) && /Apache License\s+Version 2\.0/.test(read('lib/READABILITY-LICENSE')), 'pełne teksty licencji Apache-2.0');
@@ -133,7 +133,7 @@ module.exports = async function run() {
   const harcCode = harc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assertTrue(!/'blocking'|"blocking"|extraHeaders|requestBody/.test(harcCode) && (harcCode.match(/'requestHeaders'/g) || []).length === 1 && /\['onSendHeaders', \['requestHeaders'\]\]/.test(harcCode), 'harCapture.js: requestHeaders wyłącznie w onSendHeaders; bez blocking, extraHeaders, requestBody');
   assertTrue(/const cap = armed\.get\(d\.tabId\);/.test(harcCode) && /if \(!settingsOn \|\| !RC\(\)\.inScope\(d\.url, granted\)\) return null;/.test(harcCode), 'harCapture.js: bramka — tylko uzbrojona karta, tryb zaawansowany i zakres zgody domenowej');
-  assertTrue(/value: SENSITIVE\.test\(h\.name\) \? '\[redacted\]'/.test(harcCode) && !/storage\.local|'local'/.test(harcCode) && /'session'\)/.test(harcCode), 'harCapture.js: wartości nagłówków wrażliwych redagowane przy zapisie; tylko storage.session');
+  assertTrue(/value: sensitive\(h\.name, value\) \? '\[redacted\]'/.test(harcCode) && /IonSEO\.NetRecords\.isSensitiveHeader\(name, value\)/.test(harcCode) && !/storage\.local|'local'/.test(harcCode) && /'session'\)/.test(harcCode), 'harCapture.js: wartości nagłówków wrażliwych redagowane przy zapisie; tylko storage.session');
   assertTrue(!/permissions\.request\(/.test(harcCode), 'harCapture.js: nigdy nie prosi o uprawnienia');
   const adv = read('background/advanced.js');
   const advCode = adv.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

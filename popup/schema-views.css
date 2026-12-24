@@ -29,12 +29,13 @@
 .ion-sch-svg { display: block; font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
 .ion-sch-edge { stroke: var(--ion-text-muted); stroke-width: 1.2; }
 .ion-sch-arrowhead { fill: var(--ion-text-muted); }
-.ion-sch-edge-label { fill: var(--ion-text-muted); font-size: 9.5px; }
+.ion-sch-edge-label { fill: var(--ion-text-muted); font-size: 11px; }
 .ion-sch-node { cursor: pointer; }
 .ion-sch-node rect { fill: var(--ion-card-bg); stroke: var(--ion-border); stroke-width: 1.2; }
 .ion-sch-node.main rect { stroke: var(--ion-primary); stroke-width: 2.4; }
 .ion-sch-node.orphan rect { stroke: #d35400; stroke-dasharray: 4 3; }
 .ion-sch-node:focus { outline: none; }
 .ion-sch-node:focus-visible rect, .ion-sch-node:hover rect { stroke: var(--ion-primary); stroke-width: 3; }
+.ion-sch-node:focus-visible rect { outline: 2px solid var(--ion-primary); outline-offset: 2px; } /* v1.6.3 (WU-12): widoczny fokus węzła grafu */
 .ion-sch-node-type { fill: var(--ion-text); font-weight: 600; }
 .ion-sch-node-label { fill: var(--ion-text-muted); }

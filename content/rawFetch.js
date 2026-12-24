@@ -25,8 +25,22 @@
     net: { max: 2 * 1024 * 1024, credentials: 'include' },
     // v0.4.0 F-LNK-02 / F-HTTP-05: status adresu (HEAD, przy błędzie GET
     // z krótkim limitem) — bez cookies, jak bot.
-    status: { max: 64 * 1024, credentials: 'omit', methods: ['HEAD', 'GET'] },
+    status: { max: 64 * 1024, credentials: 'omit', methods: ['HEAD', 'GET'], timeoutKey: 'status' },
   };
+
+  // v1.6.1 (WK-02): żądania w toku, które panel może przerwać (FETCH_ABORT z identyfikatorem żądania).
+  const inflight = new Map();
+  function track(reqId) {
+    if (!reqId) return { signal: undefined, done() {} };
+    const ctl = new AbortController();
+    inflight.set(String(reqId), ctl);
+    return { signal: ctl.signal, done: () => inflight.delete(String(reqId)) };
+  }
+  function abort(reqId) {
+    const ctl = inflight.get(String(reqId));
+    if (ctl) ctl.abort();
+    return !!ctl;
+  }
 
   const doFetch = (url, init) => fetch(url, init);
 
@@ -35,19 +49,27 @@
   function navigationInfo() {
     const nav = typeof performance.getEntriesByType === 'function' ? performance.getEntriesByType('navigation')[0] : null;
     if (!nav) return null;
+    const ns = IonSEO.HttpRead.navigationStatus(nav, location.href); // WL-02: trasa SPA → status ponownego pobrania
     return {
       name: String(nav.name || ''),
       type: String(nav.type || ''),
+      spaRoute: ns.spaRoute,
       redirectCount: typeof nav.redirectCount === 'number' ? nav.redirectCount : null,
-      responseStatus: typeof nav.responseStatus === 'number' && nav.responseStatus > 0 ? nav.responseStatus : null,
+      responseStatus: ns.responseStatus,
       transferSize: typeof nav.transferSize === 'number' ? nav.transferSize : null,
     };
   }
 
-  async function fetchDocument() {
+  async function fetchDocument(reqId) {
     const url = location.href.replace(/#.*$/, '');
     const spec = KINDS.document;
-    const res = await IonSEO.HttpRead.fetchResource(doFetch, url, { credentials: spec.credentials, maxBytes: spec.max, html: true });
+    const tr = track(reqId);
+    let res;
+    try {
+      res = await IonSEO.HttpRead.fetchResource(doFetch, url, { credentials: spec.credentials, maxBytes: spec.max, html: true, timeoutMs: spec.timeoutKey ? IonSEO.HttpRead.TIMEOUT_MS[spec.timeoutKey] : undefined, signal: tr.signal });
+    } finally {
+      tr.done();
+    }
     return Object.assign(res, {
       variant: 'user',
       locationHref: location.href,
@@ -56,7 +78,7 @@
     });
   }
 
-  async function fetchSameOrigin(target, kind, method) {
+  async function fetchSameOrigin(target, kind, method, reqId) {
     let u;
     try {
       u = new URL(String(target), location.href);
@@ -68,8 +90,13 @@
     const spec = KINDS[kind] || KINDS.page;
     // HEAD tylko dla rodzajów, które na to pozwalają (statusy); reszta zawsze GET.
     const m = spec.methods && spec.methods.includes(method) ? method : 'GET';
-    return IonSEO.HttpRead.fetchResource(doFetch, u.href, { credentials: spec.credentials, maxBytes: spec.max, gunzip: !!spec.gunzip, html: !!spec.html, method: m });
+    const tr = track(reqId);
+    try {
+      return await IonSEO.HttpRead.fetchResource(doFetch, u.href, { credentials: spec.credentials, maxBytes: spec.max, gunzip: !!spec.gunzip, html: !!spec.html, method: m, timeoutMs: spec.timeoutKey ? IonSEO.HttpRead.TIMEOUT_MS[spec.timeoutKey] : undefined, signal: tr.signal });
+    } finally {
+      tr.done();
+    }
   }
 
-  IonSEO.RawFetch = { KINDS, fetchDocument, fetchSameOrigin, navigationInfo };
+  IonSEO.RawFetch = { KINDS, fetchDocument, fetchSameOrigin, navigationInfo, abort };
 })(typeof window !== 'undefined' ? window : self);

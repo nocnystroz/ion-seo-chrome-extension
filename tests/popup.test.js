@@ -134,7 +134,7 @@ module.exports = async function run() {
     await P.consumePendingMenuAction();
     assertEqual(P.menuLog.filter((id) => id === action.id).length, 1, 'ta sama akcja z broadcastu ×2 i storage → wykonana raz');
     assertEqual(doc.getElementById('selection-text').textContent, 'Ala ma kota', 'zaznaczony tekst z menu w karcie „Zaznaczony tekst”');
-    assertEqual(doc.getElementById('selection-stats').textContent, '11 znaków · 3 słów', 'statystyki zaznaczenia');
+    assertEqual(doc.getElementById('selection-stats').textContent, '11 znaków · 3 słowa', 'statystyki zaznaczenia');
     assertTrue(doc.getElementById('menu-notice').classList.contains('ion-hidden'), 'v0.1.4: akcja z zaznaczenia działa w pełni (bez komunikatu „pojawi się w wersji”)');
     assertTrue([...doc.querySelectorAll('#selection-ngrams tbody tr')].map((r) => r.firstChild.textContent).includes('kota'), 'n-gramy zaznaczenia w karcie (stop-słowa „ma” pominięte)');
     assertTrue(await waitFor(() => !browser.session.data.ionseo_menu_pending), 'wykonana akcja usunięta ze storage.session');

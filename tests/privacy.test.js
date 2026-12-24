@@ -23,7 +23,7 @@ const ROOT = path.join(__dirname, '..');
 const FIX = path.join(__dirname, 'fixtures', 'privacy');
 const fixture = (n) => fs.readFileSync(path.join(FIX, `${n}.html`), 'utf8');
 const EXPECTED = JSON.parse(fs.readFileSync(path.join(FIX, 'expected.json'), 'utf8'));
-const PURE = ['shared/seo/thirdParty.js', 'shared/seo/cmp.js', 'shared/seo/trackers.js', 'shared/seo/privacy.js'];
+const PURE = ['shared/seo/thirdParty.js', 'shared/seo/cmp.js', 'shared/seo/trackers.js', 'shared/seo/netRecords.js', 'shared/seo/privacy.js'];
 const CHROME = { runtime: { getManifest: () => ({ version: '1.2.0' }), sendMessage: () => {}, onMessage: { addListener: () => {} } } };
 const LEVELS = ['fact', 'risk', 'hint'];
 const FORBIDDEN = /narusza|naruszenie|niezgodn\w* z (rodo|prawem)|nielegaln|violat|illegal|non-?complian|breach/i;
@@ -156,6 +156,9 @@ module.exports = async function run() {
       { name: 'https://sklep.test/app.js', startTime: 30, initiatorType: 'script' },
     ];
     const withPerf = (firstInput, extra) => (w) => {
+      // v1.6.1 (WL-04 c): jsdom nie ma układu strony — baner Cookiebot oznaczamy jako widoczny (inaczej status = „stored”).
+      const dlg = w.document.getElementById('CybotCookiebotDialog');
+      if (dlg) dlg.getBoundingClientRect = () => ({ width: 600, height: 200, top: 400, left: 0, right: 600, bottom: 600, x: 0, y: 400 });
       w.PerformanceObserver = { supportedEntryTypes: ['resource', 'navigation', 'first-input'] };
       w.performance.getEntriesByType = (t) => (t === 'resource' ? RES.concat(extra || []) : t === 'first-input' ? (firstInput ? [{ name: 'pointerdown', startTime: firstInput }] : []) : t === 'navigation' ? [{ type: 'reload' }] : []);
     };

@@ -68,7 +68,7 @@
     const det = i.detected ? t('i18nDetected', t(LANG_NAMES[i.detected.lang]), i.detected.hits, i.detected.words) : t('i18nDetectedNone');
     for (const [k, v] of [['i18nHtmlLang', a.scan.lang || t('valueMissing')], ['i18nContentLanguage', i.contentLanguage || (P.httpFor(a.scan) ? t('valueMissing') : t('valueNotFetched'))], ['i18nOgLocale', i.ogLocale || t('valueMissing')], ['i18nHreflangSelf', a.hreflang.selfCode || '—'], ['i18nTextLang', det]]) dl.append(P.el('dt', null, t(k)), P.el('dd', null, v));
     box.appendChild(dl);
-    P.renderFindings(box.appendChild(P.el('div')), i.findings);
+    P.renderFindings(box.appendChild(P.el('div')), i.findings, { noneKey: 'i18nNoMismatch' }); // WU-05: zdanie zakresowe, nie „Brak wykrytych problemów”
     box.appendChild(P.el('p', 'ion-muted', t('i18nGoogleNote')));
   }
 
@@ -146,7 +146,7 @@
       concurrency: settings.queueConcurrency,
       delayMs: settings.queueDelayMs,
       onResult: (target, res) => {
-        const row = IonSEO.Hreflang.checkReturn({ pageUrl: scan.url, canonical: a.canonical.effective, selfCode: a.hreflang.selfCode, target, res });
+        const row = IonSEO.Hreflang.checkReturn({ pageUrl: scan.url, canonical: a.canonical.effective, selfCode: a.hreflang.selfCode, selfCodes: a.hreflang.selfCodes, target, res });
         if (index.has(target.url)) rows[index.get(target.url)] = row;
         else {
           index.set(target.url, rows.length);

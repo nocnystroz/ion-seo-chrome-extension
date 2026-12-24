@@ -149,7 +149,9 @@ module.exports = async function run() {
     const res = H.parse(JSON.stringify(devtoolsHar()), { name: 'devtools.har' });
     assertTrue(res.ok && res.har.log.entries.length === 4 && res.har.log._ionSeo.imported, 'wczytany HAR z DevTools');
     assertTrue(res.warnings.some((w) => w.key === 'harWarnBodies') && !JSON.stringify(res.har).includes('SEKRETNA'), 'treść odpowiedzi z importu NIE jest przechowywana (ostrzeżenie)');
-    assertTrue(!JSON.stringify(res.har).includes('WARTOSC-SESJI') || res.har.log.entries[0].response.headers.some((h) => h.name === 'set-cookie'), 'Set-Cookie zostaje jako nagłówek (do audytu atrybutów)');
+    // v1.6.2 (WK-11): dwie osobne asercje zamiast alternatywy „nie ma ALBO jest nagłówek” (prawdziwej zawsze, gdy nagłówek istnieje).
+    assertEqual(res.har.log.entries[0].response.headers.filter((h) => h.name.toLowerCase() === 'set-cookie').length, 2, 'Set-Cookie zostaje jako nagłówki (do audytu atrybutów)');
+    assertTrue(res.har.log.entries[0].response.cookies.every((c) => !('value' in c) || c.value === '' || !String(c.value).includes('WARTOSC-SESJI')), 'tablica cookies odpowiedzi nie wnosi wartości sesji');
     const A = H.toAnalysis(res.har);
     const R = IonSEO.Resources.analyze(A.scan, {});
     assertTrue(A.url === 'https://sklep.test/' && R.totals.requests === 4 && R.totals.thirdDomains === 1, 'analiza zasobów z importu: dokument, 4 żądania, 1 domena zewnętrzna', JSON.stringify(R.totals));
@@ -241,7 +243,7 @@ module.exports = async function run() {
       ev('onCompleted', { requestId: '2', url: 'https://sklep.test/', statusCode: 200, statusLine: 'HTTP/1.1 200 OK', responseHeaders: [{ name: 'Cache-Control', value: 'no-cache' }], fromCache: false });
       browser.emitWebRequest('onBeforeRequest', { requestId: '4', tabId, frameId: 0, timeStamp: Date.now(), url: 'https://obca.test/t.js', method: 'GET', type: 'script' }, true);
       ev('onBeforeRequest', { requestId: '5', tabId: tabId + 99, url: 'https://sklep.test/inna-karta', method: 'GET', type: 'script' });
-      await sleep(450);
+      assertTrue(await waitFor(() => Object.keys(browser.session.data).some((k) => k === `ionseo_harw_${tabId}`)), 'zapis stanu nagrania w storage.session (debounce)');
       assertTrue(Object.keys(browser.session.data).some((k) => k === `ionseo_harw_${tabId}`) && !JSON.stringify(browser.local.data).includes('ionseo_harw'), 'stan w storage.session (przeżywa uśpienie SW), nic w storage.local');
       const taken = await new Promise((r) => browser.api.runtime.sendMessage({ type: sw.IonSEO.MSG.HAR_TAKE, tabId }, r));
       const urls = taken.entries.map((e) => e.url);
@@ -358,14 +360,22 @@ module.exports = async function run() {
 
       suite('v1.2.0 — Cache: „Odczytaj nagłówki wszystkich zasobów” (webRequest, F-CCH-01)');
       P.switchView('cache');
-      assertTrue(await waitFor(() => P.cacheFor()), 'zakładka Cache');
+      // v1.6.2 (WK-09): po przeładowaniu z nagrania panel analizuje kartę od nowa (TAB_UPDATED → loadForTab); pod obciążeniem ta analiza
+      // potrafi się nie udać albo spóźnić, a bez skanu `cacheFor()` jest puste. Zachowujemy się jak użytkownik: „Analizuj”, potem „Odczytaj”.
+      assertTrue(await waitFor(() => {
+        if (!P.state.scan) {
+          P.analyze();
+          return false;
+        }
+        return P.cacheFor() || (P.cacheRead(), null);
+      }), 'zakładka Cache');
       const reloads = browser.stats.reloads.length;
       const job = P.cacheReadWebRequest();
       assertTrue(await waitFor(() => browser.stats.reloads.length > reloads && sw.IonSEO.HarCapture.state().armed.includes(tabId)), 'uzbrojenie (purpose cache) + przeładowanie');
       ev('onBeforeRequest', { requestId: 'c1', url, method: 'GET', type: 'main_frame' });
       ev('onCompleted', { requestId: 'c1', url, statusCode: 200, statusLine: 'HTTP/1.1 200 OK', responseHeaders: [{ name: 'Cache-Control', value: 'public, max-age=86400' }] });
       const c = await job;
-      assertTrue(c && c.headers[url] && c.headers[url].src === 'webRequest' && c.analysis.findings.some((f) => f.id === 'cch-html-long' || /cch-html/.test(f.id)), 'nagłówki dokumentu z webRequest → audyt (HTML z długim cache)', JSON.stringify(c && c.analysis.findings.map((f) => f.id)));
+      assertTrue(c && c.headers[url] && c.headers[url].src === 'webRequest' && c.analysis.findings.some((f) => f.id === 'cch-html-long'), 'nagłówki dokumentu z webRequest → audyt (HTML z długim cache: dokładnie cch-html-long)', JSON.stringify(c && c.analysis.findings.map((f) => f.id)));
       assertTrue(doc.getElementById('cache-headers-status').textContent.includes('webRequest'), 'status: źródło webRequest');
     } finally {
       sw.cleanup();

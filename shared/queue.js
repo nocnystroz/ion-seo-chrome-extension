@@ -54,6 +54,8 @@
     let paused = false;
     let cancelled = false;
     let resumeWaiters = [];
+    let wakeCancel;
+    const cancelledP = new Promise((r) => (wakeCancel = r));
 
     async function waitWhilePaused() {
       while (paused && !cancelled) await new Promise((r) => resumeWaiters.push(r));
@@ -86,6 +88,8 @@
           result = { ok: false, error: 'exception', message: String((err && err.message) || err).slice(0, 200) };
         }
         running--;
+        // v1.6.1 (WK-02): wynik zadania, które wisiało w chwili „Anuluj”, jest pomijany (run() już się zakończył).
+        if (cancelled && !opts.keepLateResults) continue;
         done++;
         if (opts.onResult) opts.onResult(item, result, index);
       }
@@ -95,7 +99,8 @@
       async run() {
         const lanes = [];
         for (let i = 0; i < Math.min(concurrency, list.length); i++) lanes.push(lane());
-        await Promise.all(lanes);
+        // „Anuluj” kończy run() od razu — nie czeka na zadanie, które wisi (WK-02).
+        await Promise.race([Promise.all(lanes), cancelledP]);
         return { done, total: list.length, cancelled };
       },
       pause() {
@@ -109,6 +114,7 @@
       },
       cancel() {
         cancelled = true;
+        wakeCancel();
         api.resume();
       },
       state() {

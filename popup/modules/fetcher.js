@@ -39,7 +39,7 @@
     }
     const pattern = Permissions.originFromUrl(url);
     if (!(await Permissions.contains([pattern]))) return { ok: false, error: 'needs-permission', origin: pattern, url };
-    return IonSEO.HttpRead.fetchResource(doFetch, url, { credentials: 'omit', maxBytes: LIMITS[kind] || LIMITS.page, gunzip: kind === 'sitemap', html: kind === 'page' });
+    return IonSEO.HttpRead.fetchResource(doFetch, url, { credentials: 'omit', maxBytes: LIMITS[kind] || LIMITS.page, gunzip: kind === 'sitemap', html: kind === 'page', timeoutMs: IonSEO.HttpRead.TIMEOUT_MS.default });
   };
 
   /*
@@ -85,12 +85,14 @@
     }
     const pattern = Permissions.originFromUrl(url);
     if (!(await Permissions.contains([pattern]))) return { ok: false, error: 'needs-permission', origin: pattern, url };
-    return IonSEO.HttpRead.fetchResource(doFetch, url, { credentials: 'omit', maxBytes: 64 * 1024, method });
+    return IonSEO.HttpRead.fetchResource(doFetch, url, { credentials: 'omit', maxBytes: 64 * 1024, method, timeoutMs: IonSEO.HttpRead.TIMEOUT_MS.status });
   }
 
   P.checkStatus = async function checkStatus(url) {
     if (!/^https?:\/\//i.test(String(url || '')) || !originOf(url)) return { ok: false, error: 'bad-url', url };
     const head = await statusRequest(url, 'HEAD');
+    // Host, który nie odpowiada w 10 s, nie odpowie też na GET — drugi limit czasu tylko wydłużyłby czekanie (WK-02: ≤ 11 s na adres).
+    if (head && head.error === 'timeout') return head;
     if (!IonSEO.UrlStatus.needsGetFallback(head)) return head;
     const get = await statusRequest(url, 'GET');
     // GET rozstrzyga; gdy sam GET padł, a HEAD dał odpowiedź — zostaje HEAD.

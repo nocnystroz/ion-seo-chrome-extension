@@ -69,7 +69,7 @@
     let current = null;
     const nameOf = (part) => (/^([a-z0-9_.-]+)/.exec(part) || [])[1] || '';
     for (const raw of String(value || '').split(',')) {
-      let part = raw.trim().toLowerCase();
+      let part = raw.slice(0, 2000).trim().toLowerCase(); // WK-07: część przycięta przed dopasowaniem wyrażeń
       if (!part) continue;
       const m = /^([a-z0-9_.-]+)\s*:\s*(.*)$/.exec(part);
       if (m && !DIRECTIVES.includes(m[1])) {

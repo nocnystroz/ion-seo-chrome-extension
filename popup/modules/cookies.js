@@ -214,7 +214,9 @@
 
   // Kopia do cofnięcia = PEŁNY stan ciasteczek serwisu przed operacją (cofnięcie przywraca go 1:1).
   async function backupAll(labelKey) {
-    await P.cookieBackup((await P.cookiesRead()) || [], labelKey);
+    const ok = await P.cookieBackup((await P.cookiesRead()) || [], labelKey);
+    if (!ok) els.ckiManageStatus.textContent = t('backupFailed'); // WK-03: bez kopii — bez operacji
+    return ok;
   }
 
   async function reload() {
@@ -231,7 +233,7 @@
       els.ckiManageStatus.textContent = t('opCancelled');
       return null;
     }
-    await backupAll('undoLabelDelete');
+    if (!(await backupAll('undoLabelDelete'))) return null;
     const n = await P.cookiesRemove([raw]);
     els.ckiManageStatus.textContent = t('ckiDeleted', n);
     await reload();
@@ -251,7 +253,7 @@
       els.ckiManageStatus.textContent = t('opCancelled');
       return null;
     }
-    await backupAll('undoLabelClear');
+    if (!(await backupAll('undoLabelClear'))) return null;
     const n = await P.cookiesRemove(list);
     els.ckiManageStatus.textContent = t('ckiCleared', n);
     await reload();
@@ -342,7 +344,7 @@
       const draft = { name: n, value: value.value, domain: d, hostOnly: !d.startsWith('.'), path: path.value.startsWith('/') ? path.value : '/', secure: sec, httpOnly: httpOnly.checked, sameSite: ss, session: dd === null, expirationDate: dd === null ? undefined : Math.round(Date.now() / 1000 + dd * 86400) };
       if (raw && raw.partitionKey) draft.partitionKey = raw.partitionKey;
       if (raw && raw.storeId) draft.storeId = raw.storeId;
-      await backupAll(raw ? 'undoLabelEdit' : 'undoLabelAdd');
+      if (!(await backupAll(raw ? 'undoLabelEdit' : 'undoLabelAdd'))) return (err.textContent = t('backupFailed'));
       if (raw && (raw.name !== n || raw.path !== draft.path || raw.domain !== d)) await P.cookiesRemove([raw]);
       const okN = await P.cookiesSet([draft]);
       if (!okN) return (err.textContent = t('ckErrSet'));
@@ -383,7 +385,7 @@
       els.ckiManageStatus.textContent = t('opCancelled');
       return null;
     }
-    await backupAll('undoLabelImport');
+    if (!(await backupAll('undoLabelImport'))) return null;
     const n = await P.cookiesSet(v.cookies);
     els.ckiManageStatus.textContent = t('ckiImported', n, v.cookies.length);
     await reload();
@@ -391,6 +393,13 @@
   };
 
   // ---------- F-CKI-05: tryb czysty ----------
+  const hostOfUrl = (u) => {
+    try {
+      return new URL(u).hostname;
+    } catch {
+      return '';
+    }
+  };
   async function snapshot(withSsr) {
     const a = state.analysis;
     const info = await P.resSend({ type: MSG.STORAGE_INFO });
@@ -403,7 +412,7 @@
     }
     return {
       cookies: cookies.length,
-      tracking: cookies.filter((c) => ['analytics', 'marketing'].includes(IonSEO.CookiePatterns.classify(c.name, c.domain).category)).length,
+      tracking: cookies.filter((c) => ['analytics', 'marketing'].includes(IonSEO.CookiePatterns.classify(c.name, c.domain, a && a.scan ? hostOfUrl(a.scan.url) : '').category)).length,
       banner: info && info.banner ? info.banner : null,
       local: info && info.local ? info.local.keys : null,
       sw: info ? info.registrations.length : null,
@@ -446,10 +455,19 @@
     const before = await snapshot(withSsr);
     const cookies = (await P.cookiesRead()) || [];
     const storage = await P.resSend({ type: MSG.STORAGE_BACKUP });
-    await P.Storage.set(P.CLEAN_KEY, { at: Date.now(), site, url: P.pageUrl(), cookies, storage: storage && storage.ok ? storage : null }, 'session');
+    // WK-03: kopia do cofnięcia MUSI się zapisać (storage.session ma limit 10 MB), inaczej czyszczenie nie rusza.
+    const saved = await P.Storage.set(P.CLEAN_KEY, { at: Date.now(), site, url: P.pageUrl(), cookies, storage: storage && storage.ok ? storage : null }, 'session');
+    if (!saved) {
+      statusEl.textContent = t('backupFailed');
+      return null;
+    }
     statusEl.textContent = t('cleanClearing');
     const what = ['cookies', 'localStorage', 'indexedDB', 'serviceWorkers', 'cacheStorage'].concat(hasBd ? ['cache'] : []);
-    await P.clearSiteData(what, cookies);
+    const cleared = await P.clearSiteData(what, cookies);
+    if (cleared && cleared.aborted) {
+      statusEl.textContent = t('backupFailed');
+      return null;
+    }
     const started = Date.now();
     statusEl.textContent = t('cleanReloading');
     await P.reloadAndWait(hasBd ? {} : { bypassCache: true });

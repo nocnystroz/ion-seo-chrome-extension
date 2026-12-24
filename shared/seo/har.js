@@ -27,10 +27,14 @@
 
   const LIMITS = { maxBytes: 50 * 1024 * 1024, maxDepth: 40, maxEntries: 5000, maxPages: 50, maxHeaders: 150, maxTotalHeaders: 200000, maxUrl: 8192, maxName: 200, maxValue: 4096, maxCookies: 100 };
   const REDACTED = '[redacted]';
-  const SENSITIVE_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|x-auth-token|x-csrf-token|x-xsrf-token|x-amz-security-token)$|token|secret|session|passw|api[-_]?key|signature/i;
+  // v1.6.1 (WK-01): wzorce sekretów są w JEDNYM miejscu — shared/seo/netRecords.js (NetRecords.SENSITIVE_HEADER / isSensitiveHeader).
+  const NRX = () => {
+    if (!IonSEO.NetRecords) throw new Error('Ion SEO: shared/seo/netRecords.js musi być załadowany przed har.js');
+    return IonSEO.NetRecords;
+  };
   const URL_HEADERS = /^(location|referer|content-location|link)$/i;
   const JWT_RE = /^eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*$/;
-  const EMAIL_RE = /[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+  const hasEmail = (s) => NRX().hasEmail(s);
   const PII_PARAM = /^(e-?mail|mail|email_?address|phone|tel|telefon|mobile|first_?name|last_?name|full_?name|imie|nazwisko|surname|address|adres|pesel)$/i;
   const WR_TYPES = { main_frame: 'document', sub_frame: 'document', stylesheet: 'stylesheet', script: 'script', image: 'image', font: 'font', xmlhttprequest: 'xhr', media: 'media', websocket: 'websocket', ping: 'ping', csp_report: 'other', object: 'other', other: 'other' };
   const RES_TO_INIT = { document: 'navigation', stylesheet: 'css', script: 'script', image: 'img', font: 'font', xhr: 'xmlhttprequest', fetch: 'fetch', media: 'video', ping: 'beacon', websocket: 'other', eventsource: 'fetch', manifest: 'link', texttrack: 'track', other: 'other' };
@@ -300,12 +304,12 @@
     for (const k of [...x.searchParams.keys()]) {
       const v = x.searchParams.get(k);
       if (v === REDACTED) continue;
-      if (PII_PARAM.test(k) || EMAIL_RE.test(v) || JWT_RE.test(v)) {
+      if (PII_PARAM.test(k) || hasEmail(v) || JWT_RE.test(v)) {
         x.searchParams.set(k, REDACTED);
         changed = true;
       }
     }
-    if (EMAIL_RE.test(decodeURIComponentSafe(x.pathname))) {
+    if (hasEmail(decodeURIComponentSafe(x.pathname))) {
       x.pathname = x.pathname.replace(/[^/]*(@|%40)[^/]*/g, 'redacted');
       changed = true;
     }
@@ -341,7 +345,8 @@
             bump(report.atCapture, name);
             return hd;
           }
-          if (SENSITIVE_HEADER.test(name)) {
+          // WK-01: po nazwie ALBO po wartości (Bearer/Basic/Digest, JWT, e-mail) — niezależnie od nazwy nagłówka.
+          if (NRX().isSensitiveHeader(name, hd.value) || (!URL_HEADERS.test(name) && hasEmail(hd.value))) {
             bump(report.headers, name);
             return on ? { name: hd.name, value: REDACTED } : hd;
           }
@@ -383,7 +388,10 @@
       }
       entries.push(c);
     }
-    const out = { log: Object.assign({}, src, { entries, pages: JSON.parse(JSON.stringify(src.pages || [])), _ionSeo: Object.assign({}, src._ionSeo || {}, { redacted: on }) }) };
+    // WK-01: tytuł strony bywa surowym adresem (strona bez <title>) — przez redactUrl.
+    const pages = JSON.parse(JSON.stringify(src.pages || []));
+    if (on) for (const pg of pages) if (pg && typeof pg.title === 'string' && /^https?:\/\//i.test(pg.title.trim())) pg.title = redactUrl(pg.title.trim());
+    const out = { log: Object.assign({}, src, { entries, pages, _ionSeo: Object.assign({}, src._ionSeo || {}, { redacted: on }) }) };
     if (on && out.log._ionSeo.url) out.log._ionSeo.url = redactUrl(out.log._ionSeo.url);
     return { har: out, report };
   }
@@ -746,5 +754,5 @@
     }));
   }
 
-  IonSEO.Har = { LIMITS, REDACTED, SENSITIVE_HEADER, build, redact, preview, redactUrl, parse, jsonDepth, pagesOf, entriesOf, toAnalysis, summarize, compare, rows, resourceType, headerList, parseSetCookie };
+  IonSEO.Har = { LIMITS, REDACTED, build, redact, preview, redactUrl, parse, jsonDepth, pagesOf, entriesOf, toAnalysis, summarize, compare, rows, resourceType, headerList, parseSetCookie };
 })(typeof window !== 'undefined' ? window : self);

@@ -38,7 +38,7 @@ const path = require('path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..');
-const TO_SW = new Set(['ionseo/rec-start', 'ionseo/rec-stop', 'ionseo/adv-hops', 'ionseo/adv-trace-begin', 'ionseo/adv-trace-end', 'ionseo/jsoff-set', 'ionseo/jsoff-reset', 'ionseo/har-status', 'ionseo/har-arm', 'ionseo/har-take', 'ionseo/badge-analysis']);
+const TO_SW = new Set(['ionseo/rec-start', 'ionseo/rec-stop', 'ionseo/adv-hops', 'ionseo/adv-trace-begin', 'ionseo/adv-trace-end', 'ionseo/jsoff-set', 'ionseo/jsoff-reset', 'ionseo/har-status', 'ionseo/har-arm', 'ionseo/har-take', 'ionseo/badge-analysis', 'ionseo/badge-values']);
 const OPTIONAL_APIS = ['webRequest', 'cookies', 'browsingData', 'declarativeNetRequestWithHostAccess'];
 const WR_EVENTS = ['onBeforeRequest', 'onSendHeaders', 'onResponseStarted', 'onBeforeRedirect', 'onCompleted', 'onErrorOccurred']; // v1.2.0: + onSendHeaders, onResponseStarted (HAR)
 
@@ -48,7 +48,11 @@ function clone(v) {
 
 // Obszar storage z callbackami i Promise; `onSet` dostaje (changes) do
 // emisji storage.onChanged.
-function makeStorageArea(data, onSet, log, name) {
+// v1.6.1 (WK-12, część): opcjonalny limit bajtów jak w chrome.storage.session (opts.quota; bajty = długość klucza +
+// JSON wartości) oraz chrome.runtime.lastError ustawiane na czas callbacku (opts.runtime) — `set` przekraczający limit
+// NIE zapisuje wartości i kończy się „bez wyjątku”, jak w Chrome (dlatego błąd był niewidoczny w testach).
+function makeStorageArea(data, onSet, log, name, opts = {}) {
+  const bytesOf = (obj) => Object.entries(obj).reduce((n, [k, v]) => n + k.length + JSON.stringify(v === undefined ? null : v).length, 0);
   const pick = (keys) => {
     if (keys == null) return clone(data);
     const list = typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys);
@@ -63,7 +67,26 @@ function makeStorageArea(data, onSet, log, name) {
       if (cb) cb(res);
       return Promise.resolve(res);
     },
+    getBytesInUse: (keys, cb) => {
+      const n = keys == null ? bytesOf(data) : bytesOf(pick(keys));
+      if (cb) cb(n);
+      return Promise.resolve(n);
+    },
+    QUOTA_BYTES: opts.quota || 10485760,
+    // v1.6.3 (WK-12): limit zmieniany w trakcie testu (np. „pamięć się wypełniła” po starcie nagrania).
+    setQuota: (n) => {
+      opts.quota = n;
+    },
     set: (obj, cb) => {
+      if (opts.quota) {
+        const next = Object.assign({}, data, obj);
+        if (bytesOf(next) > opts.quota) {
+          if (opts.runtime) opts.runtime.lastError = { message: `${name === 'session' ? 'Session' : 'Local'} storage quota bytes exceeded. Values were not stored.` };
+          if (cb) cb();
+          if (opts.runtime) opts.runtime.lastError = null;
+          return Promise.resolve();
+        }
+      }
       const changes = {};
       for (const [k, v] of Object.entries(obj)) {
         changes[k] = { oldValue: clone(data[k]), newValue: clone(v) };
@@ -92,7 +115,7 @@ function addWebApis(w) {
   for (const [k, v] of Object.entries({ TextEncoder, TextDecoder, ReadableStream, DecompressionStream })) if (!w[k]) w[k] = v;
 }
 
-function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnapprovedUrls = false, grantedApis = [], network = null, cookies = [], dnrHangUntilReload = false } = {}) {
+function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnapprovedUrls = false, grantedApis = [], network = null, cookies = [], dnrHangUntilReload = false, settle = { windowMs: 60, quietMs: 10, stepMs: 5 }, sessionQuota = 0, shortcuts = [] } = {}) {
   const tabs = new Map();
   const L = {
     updated: [],
@@ -137,7 +160,7 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
     for (const fn of [...L.storageChanged]) fn(changes, areaName);
   };
   const local = makeStorageArea({}, emitStorage('local'), eventLog, 'local');
-  const session = makeStorageArea({}, emitStorage('session'), eventLog, 'session');
+  const session = makeStorageArea({}, emitStorage('session'), eventLog, 'session', { quota: sessionQuota, runtime });
 
   function originOf(url) {
     try {
@@ -254,6 +277,7 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
     for (const fn of [...L.updated]) fn(tabId, info, tab ? publicTab(tab) : undefined);
   }
 
+  const fetchHangs = []; // adresy, które „zawisły” (spec.hang)
   const pagesOverride = new Map(); // dokumenty z nawigacji przez `network`
   function resolvePage(url) {
     if (pagesOverride.has(url)) return { html: pagesOverride.get(url) };
@@ -334,6 +358,14 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
         // odrzuca HEAD (405/403), a GET obsługuje normalnie.
         const isHead = init && init.method === 'HEAD';
         if (isHead && spec.headError) throw new TypeError('Failed to fetch');
+        if (spec.fail) throw new TypeError('Failed to fetch'); // serwer niedostępny / brak sieci dla tego adresu
+        // v1.6.1 (WK-02): serwer, który przyjmuje połączenie i nie odpowiada; żądanie kończy się dopiero po abort().
+        if (spec.hang) {
+          fetchHangs.push(current);
+          await new Promise((resolve, reject) => {
+            if (init && init.signal) init.signal.addEventListener('abort', () => reject(Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' })), { once: true });
+          });
+        }
         const raw = isHead ? '' : spec.body !== undefined ? spec.body : spec.html || '';
         const bytes = typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw);
         const headers = Object.assign({ 'content-type': spec.body !== undefined ? 'text/plain' : 'text/html; charset=utf-8' }, spec.headers || {});
@@ -442,6 +474,8 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
     addWebApis(w);
     if (!w.fetch) w.fetch = makeFetch(new URL(tab.url).origin);
     for (const file of files) w.eval(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+    // WK-09: stabilizacja „młodej” strony (2,5 s + 0,4 s w produkcji) nie może zależeć od zegara ściennego testu.
+    if (settle && w.IonSEO && w.IonSEO.PageScan && w.IonSEO.PageScan.SETTLE) Object.assign(w.IonSEO.PageScan.SETTLE, settle);
   }
 
   const api = {
@@ -449,7 +483,8 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
       get lastError() {
         return runtime.lastError;
       },
-      sendMessage: (msg, cb) => {
+      // v1.6.3 (WK-12): opcjonalny 3. argument = nadawca (jak sender w Chrome) — domyślnie strona rozszerzenia (panel).
+      sendMessage: (msg, cb, senderOverride) => {
         runtimeMessages.push(msg);
         eventLog.push(['runtime.sendMessage', msg && msg.type]);
         // Panel → service worker (nagrywanie): dostarczamy do listenerów SW
@@ -463,7 +498,7 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
               if (cb) setTimeout(() => cb(res), 0);
             };
             let keep = false;
-            for (const fn of [...L.runtime]) keep = fn(msg, { id: 'test', url: 'chrome-extension://test/popup/popup.html' }, respond) === true || keep;
+            for (const fn of [...L.runtime]) keep = fn(msg, Object.assign({ id: 'test', url: 'chrome-extension://test/popup/popup.html' }, senderOverride || {}), respond) === true || keep;
             if (!keep) respond(undefined);
           }, 0);
           return;
@@ -484,7 +519,15 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
       getManifest: () => ({ version: '0.1.0' }),
     },
     // v1.0.1 (PG-05): skróty klawiszowe (manifest „commands”).
-    commands: { onCommand: { addListener: (fn) => L.command.push(fn) } },
+    commands: {
+      onCommand: { addListener: (fn) => L.command.push(fn) },
+      // v1.6.3 (WU-13): przypisane skróty (opcja createFakeBrowser({ shortcuts }))
+      getAll: (cb) => {
+        const list = shortcuts.map((c) => Object.assign({}, c));
+        if (cb) cb(list);
+        return Promise.resolve(list);
+      },
+    },
     action: {
       onClicked: { addListener: (fn) => L.action.push(fn) },
       // v0.6.0 (F-HTTP-06): badge per karta.
@@ -862,6 +905,7 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
     runtimeMessages,
     contentMessages,
     fetchLog,
+    fetchHangs,
     panelFetch: makeFetch('panel'),
     listeners: L,
     grant: (origin) => grantedOrigins.add(origin),
@@ -945,7 +989,13 @@ function loadServiceWorker(browser) {
   return { IonSEO, cleanup };
 }
 
-function waitFor(predicate, timeoutMs = 3000, stepMs = 10) {
+// v1.6.1 (WK-09, D-209): domyślny limit 10 s (ścieżka sukcesu nie czeka — pętla kończy się przy pierwszym true);
+// jawnie podany limit niższy niż 10 s jest podnoszony do 10 s, bo testy nie mogą zależeć od obciążenia maszyny.
+// Każdy upłynięty limit trafia do `waitFor.timeouts` — runner zamienia go na porażkę, więc nie da się
+// „zapomnieć” o sprawdzeniu wyniku (WK-09 pkt 5).
+const WAIT_MIN_MS = 10000;
+function waitFor(predicate, timeoutMs = WAIT_MIN_MS, stepMs = 10) {
+  const limit = Math.max(timeoutMs, WAIT_MIN_MS);
   return new Promise((resolve) => {
     const started = Date.now();
     const tick = async () => {
@@ -956,12 +1006,16 @@ function waitFor(predicate, timeoutMs = 3000, stepMs = 10) {
         ok = false;
       }
       if (ok) return resolve(true);
-      if (Date.now() - started > timeoutMs) return resolve(false);
+      if (Date.now() - started > limit) {
+        waitFor.timeouts.push(String(predicate).replace(/\s+/g, ' ').slice(0, 140));
+        return resolve(false);
+      }
       setTimeout(tick, stepMs);
     };
     tick();
   });
 }
+waitFor.timeouts = [];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

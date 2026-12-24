@@ -67,7 +67,7 @@
     for (const c of rawCookies) {
       if (!c.name || seen.has(ckKey(c)) || cookies.length >= MAX_COOKIES) continue;
       seen.add(ckKey(c));
-      const cl = CP ? CP.classify(c.name, c.domain) : { category: 'unknown' };
+      const cl = CP ? CP.classify(c.name, c.domain, pageHost) : { category: 'unknown' };
       cookies.push({ name: c.name.slice(0, 120), domain: c.domain.slice(0, 120), category: cl.category, vendor: cl.vendor || '' });
     }
     const cm = (rep.cmp && rep.cmp.consentMode) || { defaults: [], updates: [] };

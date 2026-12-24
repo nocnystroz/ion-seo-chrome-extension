@@ -239,11 +239,13 @@ module.exports = async function run() {
     browser.revoke('https://inny.pl/*');
     doc.getElementById('batch-delay').value = '1000';
     doc.getElementById('batch-concurrency').value = '1';
+    const prevQueue = P.batch.queue;
     const p = P.batchRun(['https://blog.pl/a', 'https://blog.pl/b', 'https://inny.pl/']);
-    await sleep(20);
+    // v1.6.2 (WK-09): pauza po pierwszym wyniku NOWEJ kolejki (stan, nie zegar) — następne żądanie czeka jeszcze 1000 ms, więc pauza zdąży przed nim nawet pod obciążeniem.
+    assertTrue(await waitFor(() => P.batch.queue && P.batch.queue !== prevQueue && P.batch.queue.state().done >= 1, 15000), 'pierwszy wynik listy przed pauzą');
     doc.getElementById('btn-batch-pause').click();
     const pausedAt = P.batch.rows.length;
-    await sleep(60);
+    await sleep(250);
     assertTrue(P.batch.rows.length === pausedAt && !doc.getElementById('btn-batch-resume').classList.contains('ion-hidden'), 'pauza: brak nowych wyników, widoczne „Wznów”');
     doc.getElementById('btn-batch-stop').click();
     await p;

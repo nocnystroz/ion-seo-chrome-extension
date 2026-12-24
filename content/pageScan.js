@@ -142,13 +142,30 @@
   function scanLink(el) {
     const imgs = el.querySelectorAll('img');
     const alts = [...imgs].map((i) => TS.normalizeSpace(i.getAttribute('alt') || '')).filter(Boolean);
-    const href = el.getAttribute('href');
+    // v1.6.2 (WL-18): <a> w SVG ma `el.href` typu SVGAnimatedString („[object SVGAnimatedString]”), a stary zapis to xlink:href —
+    // adres liczymy z atrybutu względem document.baseURI.
+    const href = el.getAttribute('href') !== null ? el.getAttribute('href') : el.getAttribute('xlink:href');
+    let abs = null;
+    if (href !== null) {
+      try {
+        abs = new URL(href.trim(), document.baseURI).href;
+      } catch {
+        abs = typeof el.href === 'string' ? el.href : href;
+      }
+    }
+    const text = TS.clip(TS.normalizeSpace(el.textContent), LIMITS.textChars);
+    // v1.6.2 (WL-17): <a> bez href jest problemem tylko z onclick / role=link / data-href albo gdy ma tekst, a nie ma aria-current ani name
+    // (kotwice `<a name>`, `<a id>`, `<a aria-current>` to nie „linki niedostępne dla robotów”).
+    const bare = href === null && el.tagName.toUpperCase() === 'A';
+    const actsAsLink = el.hasAttribute('onclick') || el.getAttribute('role') === 'link' || el.hasAttribute('data-href');
+    const benign = bare && !actsAsLink && !(text && !el.hasAttribute('aria-current') && !el.hasAttribute('name'));
     return {
       id: ref(el),
       tag: el.tagName.toLowerCase(),
       href: href === null ? null : TS.clip(href, LIMITS.urlChars),
-      abs: href === null ? null : TS.clip(el.href, LIMITS.urlChars),
-      text: TS.clip(TS.normalizeSpace(el.textContent), LIMITS.textChars),
+      abs: abs === null ? null : TS.clip(abs, LIMITS.urlChars),
+      benign,
+      text,
       hasImg: imgs.length > 0 || !!el.querySelector('svg'),
       imgAlts: TS.clip(alts.join(' '), LIMITS.textChars),
       ariaLabel: TS.clip(TS.normalizeSpace(el.getAttribute('aria-label') || ''), LIMITS.textChars),
@@ -210,6 +227,8 @@
       sizes: el.getAttribute('sizes') || '',
       pictureSources: picture ? [...picture.querySelectorAll('source')].map((s) => s.getAttribute('type') || s.getAttribute('media') || 'source').slice(0, 10) : [],
       broken: !!(el.complete && currentSrc && el.naturalWidth === 0),
+      // v1.6.2 (WL-19): obraz dekoracyjny (aria-hidden / role=presentation / role=none) nie jest „brakiem alt”.
+      ariaHidden: el.getAttribute('aria-hidden') === 'true' || /^(presentation|none)$/i.test(el.getAttribute('role') || ''),
       bytes: resourceBytes(currentSrc),
       hidden: isHidden(el),
       linked: !!link,
@@ -257,10 +276,8 @@
       nav = null;
     }
     if (!nav) return { responseStatus: null, type: null, spaRoute: false, source: 'none' };
-    const strip = (u) => String(u || '').split('#')[0];
-    const spaRoute = !!nav.name && strip(nav.name) !== strip(location.href);
-    const st = typeof nav.responseStatus === 'number' && nav.responseStatus > 0 ? nav.responseStatus : null;
-    return { responseStatus: spaRoute ? null : st, type: nav.type || null, spaRoute, source: 'navigation-timing' };
+    const ns = IonSEO.HttpRead.navigationStatus(nav, location.href); // WL-02: wspólna reguła z rawFetch.js
+    return { responseStatus: ns.responseStatus, type: nav.type || null, spaRoute: ns.spaRoute, source: 'navigation-timing' };
   }
 
   /*
@@ -284,11 +301,23 @@
       h1: `${h1.length}|${h1.length ? TS.clip(TS.normalizeSpace(h1[0].textContent), 200) : ''}`,
       jsonld: doc.querySelectorAll('script[type="application/ld+json" i]').length,
       hreflang: doc.querySelectorAll('link[rel~="alternate" i][hreflang]').length,
+      // v1.6.3 (WL-21): treść dociągana po load (nagłówki h2–h6, linki) — liczby, porównywane z progiem względnym.
+      headings: doc.querySelectorAll('h2, h3, h4, h5, h6').length,
+      links: doc.querySelectorAll('a[href]').length,
     };
   }
   const FP_KEYS = ['title', 'description', 'canonical', 'robots', 'h1', 'jsonld', 'hreflang'];
+  // Pola liczbowe: zmiana dopiero od 20% (bez ponawiania analizy w pętli — D-155).
+  const FP_COUNTS = ['headings', 'links'];
+  const FP_RATIO = 0.2;
   function fpDiff(a, b) {
-    return FP_KEYS.filter((k) => a[k] !== b[k]);
+    const out = FP_KEYS.filter((k) => a[k] !== b[k]);
+    for (const k of FP_COUNTS) {
+      const x = Number(a[k]) || 0;
+      const y = Number(b[k]) || 0;
+      if (x !== y && Math.abs(y - x) / Math.max(x, 1) >= FP_RATIO) out.push(k);
+    }
+    return out;
   }
 
   /*
@@ -371,6 +400,8 @@
     for (const el of elements) {
       const tag = el.tagName.toUpperCase();
       // SVG <title> ma tagName „title” w innej przestrzeni nazw — pomijamy.
+      // v1.6.2 (WL-20): title / meta / link z otwartego shadow root nie są częścią <head> dokumentu (Google ich nie czyta).
+      if ((tag === 'TITLE' || tag === 'META' || tag === 'LINK') && el.getRootNode && el.getRootNode().host) continue;
       if (tag === 'TITLE' && el.namespaceURI === 'http://www.w3.org/1999/xhtml') {
         out.titles.push(TS.clip(TS.normalizeSpace(el.textContent), LIMITS.metaChars));
       } else if (tag === 'META') {
@@ -415,6 +446,7 @@
 
     out.words = countBodyWords(doc);
     out.nav = navInfo(); // v1.4.1 (F-01): status HTTP nawigacji bez sieci
+    out.contentType = String(doc.contentType || ''); // v1.6.2 (WU-04): PDF / obraz / JSON nie są stroną HTML
     out.nosnippet = doc.querySelectorAll('[data-nosnippet]').length; // F-IDX-03
     out.aeo = aeoFacts(doc); // v1.6.0 (F-06 pkt 3, F-09 b): fakty do wskazówek AEO i języka treści
     out.domNodes = elements.length;

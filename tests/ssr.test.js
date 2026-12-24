@@ -235,7 +235,7 @@ module.exports = async function run() {
     const sb = V.sandboxDoc('<html><head><meta http-equiv="refresh" content="0;url=/x"><script>alert(1)</script></head><body onload="x()"><a href="javascript:alert(1)">a</a><img src="/i.png" onerror="y()"><noscript><p>bez JS</p></noscript></body></html>', 'https://sklep.test/a/b', w.DOMParser);
     assertTrue(!/<script|http-equiv="refresh"|onload|onerror|javascript:/i.test(sb), 'sandbox: bez skryptów, meta refresh, on*, javascript:');
     assertTrue(/<base href="https:\/\/sklep\.test\/a\/b">/.test(sb) && /script-src 'none'/.test(sb), 'sandbox: <base href> strony i CSP script-src none');
-    assertTrue(/<noscript><p>bez JS<\/p><\/noscript>/.test(sb), 'sandbox: treść <noscript> zostaje (widok bez JS)');
+    assertTrue(!/noscript|bez JS/i.test(sb), 'sandbox: <noscript> usunięty (v1.6.1, WK-05: piksele GTM / Meta nie mogą się wykonać w podglądzie)');
     assertTrue(/<base href="https:\/\/inny\.test\/baza\/">/.test(V.sandboxDoc('<head><base href="https://inny.test/baza/"></head>', 'https://sklep.test/', w.DOMParser)), 'sandbox: własny <base> strony zachowany (rozwiązany)');
   }
 };

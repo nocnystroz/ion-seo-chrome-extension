@@ -69,6 +69,7 @@
       state.perf = { tabId, url: state.scan ? state.scan.url : res.url, result: res, analysis: IonSEO.Perf.analyze(res), at: Date.now() };
       render();
       if (P.refreshOverviewItem) P.refreshOverviewItem('cwv'); // v1.4.3: wiersz CWV w Przeglądzie (jeśli włączony)
+      if (P.sendBadgeValues) P.sendBadgeValues(); // v1.7.0: wartość LCP plakietki
       els.perfStatus.textContent = t('perfDone', Math.round(res.sinceMs / 100) / 10);
       return state.perf;
     })();

@@ -183,6 +183,8 @@ body {
   color: var(--ion-danger);
 }
 .ion-btn.danger:hover { background: rgba(192, 57, 43, 0.08); }
+/* v1.6.3 (WU-10): kolor stanu (nie marki, D-184) — #c0392b na ciemnym tle miał 3,03:1; #ff8a7a ma 7,4:1 */
+html[data-theme="dark"] .ion-btn.danger { color: #ff8a7a; border-color: #ff8a7a; }
 
 .ion-card {
   background: var(--ion-card-bg);
