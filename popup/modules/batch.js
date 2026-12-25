@@ -24,6 +24,7 @@
   // Stan listy jest niezależny od karty (lista to osobne zadanie).
   const B = (P.batch = { parsed: null, rows: [], running: false, queue: null, startedAt: null, finishedAt: null });
   let table = null;
+  const consent = P.consentState(); // v1.7.2 (F-02)
 
   function parseInput() {
     const text = els.batchInput.value;
@@ -55,7 +56,9 @@
     for (const r of p.rejected.slice(0, 20)) els.batchRejected.appendChild(P.el('li', null, t('batchRejectedRow', r.line, r.value, r.reason)));
     B.missing = await missingOrigins(p);
     P.show(els.batchPermission, B.missing.length > 0);
-    els.batchPermissionText.textContent = B.missing.length ? t('batchPermNeeded', B.missing.length, B.missing.map((o) => IonSEO.Permissions.hostnameFromOrigin(o)).slice(0, 10).join(', ')) : '';
+    els.batchPermissionText.textContent = B.missing.length ? t('batchPermNeeded', B.missing.length, B.missing.map((o) => IonSEO.Permissions.hostnameFromOrigin(o)).slice(0, IonSEO.Permissions.CONSENT_LIMIT).join(', ')) : '';
+    if (B.missing.length) P.consentRender({ extra: els.batchConsent, btn: els.btnBatchAllow, origins: B.missing, st: consent, rerender: renderParse });
+    P.consentGrantedRender(els.batchGranted, consent);
     els.btnBatchStart.disabled = !p.urls.length;
   }
 
@@ -188,12 +191,12 @@
     reader.readAsText(file);
   }
 
-  // Jedno natywne okno zgody na wszystkie brakujące domeny (gest: bez await przed request).
+  // Jedno natywne okno zgody (gest: bez await przed request). v1.7.2 (F-02): ≤ 10 domen, bez adresów lokalnych / IP bez opt-inu.
   function onAllow() {
     const list = [...(B.missing || [])];
     if (!list.length) return;
-    P.Permissions.request(list).then(async (granted) => {
-      if (!granted) els.batchParseInfo.textContent = t('bannerAllowDenied');
+    P.consentRequest(list, consent).then(async ({ granted, plan }) => {
+      if (plan.selected.length && !granted) els.batchParseInfo.textContent = t('bannerAllowDenied');
       await renderParse();
     });
   }

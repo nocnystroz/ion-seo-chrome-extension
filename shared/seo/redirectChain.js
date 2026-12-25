@@ -366,6 +366,75 @@
     return null;
   }
 
+  /*
+   * v1.7.2 (F-04, D-266): redakcja łańcucha przed zapisem do storage.session i przy KAŻDYM eksporcie (CSV / JSON / XLSX).
+   * Adresy i Location przechodzą przez NetRecords.redactUrl (parametry-sekrety, userinfo, fragment z parametrami, segmenty-tokeny),
+   * nagłówki przez NetRecords.isSensitiveHeader (jak w HAR i raportach); w wartościach pozostałych nagłówków (Refresh, Link,
+   * Content-Location…) zamieniamy parametry wyglądające na sekret. Wartości ciasteczek nigdy: Set-Cookie ma już same nazwy
+   * (sanitizeHeaders), a Cookie / Set-Cookie są wrażliwe z nazwy. Bez NetRecords (nie powinno się zdarzyć) — fail-closed:
+   * adresy bez zapytania i fragmentu, nagłówki wyzerowane.
+   */
+  function redactUrlSafe(u) {
+    if (u === null || u === undefined || u === '') return u;
+    const N = IonSEO.NetRecords;
+    return N ? N.redactUrl(u) : String(u).replace(/[?#].*$/, '');
+  }
+  function redactText(v) {
+    const N = IonSEO.NetRecords;
+    const str = String(v === null || v === undefined ? '' : v);
+    if (!N) return str.replace(/[?#].*$/, '');
+    return str.replace(/([?&;#])([A-Za-z0-9_.\-[\]]+)=([^&#\s<>"',;]*)/g, (m, sep, k) => (N.SECRET_PARAM.test(k) ? `${sep}${k}=[redacted]` : m));
+  }
+  function redactHeaderMap(h) {
+    const N = IonSEO.NetRecords;
+    if (!N) return {};
+    const out = {};
+    for (const [k, v] of Object.entries(h || {})) {
+      if (N.isSensitiveHeader(k, v)) {
+        out[k] = '[redacted]';
+        continue;
+      }
+      // Location / Content-Location zostają w postaci surowej (także względnej); sekrety w zapytaniu i fragmencie zamienia
+      // redactText, a pełny adres bezwzględny dodatkowo redactUrl (userinfo, segmenty-tokeny).
+      let val = redactText(String(v));
+      if (/^https?:\/\//i.test(val)) val = N.redactUrl(val);
+      out[k] = val;
+    }
+    return out;
+  }
+  function redactHop(h) {
+    if (!h || typeof h !== 'object') return h;
+    const o = Object.assign({}, h);
+    if (o.url) o.url = redactUrlSafe(o.url);
+    if (o.location) o.location = redactUrlSafe(o.location);
+    if (o.finalUrl) o.finalUrl = redactUrlSafe(o.finalUrl);
+    if (o.headers) o.headers = redactHeaderMap(h.headers);
+    if (typeof o.statusLine === 'string') o.statusLine = redactText(o.statusLine);
+    return o;
+  }
+  function redactChain(chain) {
+    if (!chain || typeof chain !== 'object') return chain === undefined ? null : chain;
+    const c = Object.assign({}, chain);
+    if (Array.isArray(chain.hops)) c.hops = chain.hops.map(redactHop);
+    if (chain.pending && chain.pending.url) c.pending = Object.assign({}, chain.pending, { url: redactUrlSafe(chain.pending.url) });
+    return c;
+  }
+  function redactDeep(v) {
+    if (typeof v === 'string') return /^https?:\/\//i.test(v) ? redactUrlSafe(v) : redactText(v);
+    if (Array.isArray(v)) return v.map(redactDeep);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, redactDeep(x)]));
+    return v;
+  }
+  // Wynik analyze() (hopy, finalUrl, problemy z adresami w parametrach) → kopia bez sekretów, do eksportu.
+  function redactResult(result) {
+    if (!result || typeof result !== 'object') return result === undefined ? null : result;
+    const o = Object.assign({}, result);
+    if (Array.isArray(result.hops)) o.hops = result.hops.map(redactHop);
+    if (result.finalUrl) o.finalUrl = redactUrlSafe(result.finalUrl);
+    if (Array.isArray(result.findings)) o.findings = redactDeep(result.findings);
+    return o;
+  }
+
   IonSEO.RedirectChain = {
     LIMITS,
     CLIENT_WINDOW_MS,
@@ -386,5 +455,8 @@
     analyze,
     badge,
     clientTarget,
+    redactChain,
+    redactResult,
+    redactHop,
   };
 })(typeof window !== 'undefined' ? window : self);

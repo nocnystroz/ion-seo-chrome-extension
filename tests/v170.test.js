@@ -192,7 +192,8 @@ module.exports = async function run() {
       assertDeepEqual([after.badgeOn, after.badgeMain, after.badgeSecond, after.badgePair], [true, 'score', '', true], 'import: klucze plakietki zapisane i zwalidowane (druga = główna → pusta)');
       const res2 = await O.settingsImport(JSON.stringify({ format: 'ion-seo-settings', v: 1, settings: { badgeOn: 'yes', badgeMain: { x: 1 }, badgeSecond: 7, badgePair: 'no' } }));
       const after2 = await sw2.IonSEO.Storage.getSettings();
-      assertTrue(res2.ok && after2.badgeOn === false && after2.badgeMain === 'chain' && after2.badgeSecond === 'index' && after2.badgePair === false, 'import: nieprawidłowe typy → domyślne, bez wyjątku');
+      // v1.7.2 (F-05, D-265): nieprawidłowy typ jest ODRZUCANY (zostaje poprzednia wartość), a nie zamieniany po cichu na domyślną.
+      assertTrue(res2.ok && after2.badgeOn === true && after2.badgeMain === 'score' && after2.badgeSecond === '' && after2.badgePair === true && res2.rejected.length === 4, 'import: nieprawidłowe typy odrzucone (poprzednie wartości zostają), bez wyjątku');
       assertTrue(!!doc.getElementById('badge-card'), 'karta plakietki w Ustawieniach');
     } finally {
       sw2.cleanup();
@@ -463,7 +464,7 @@ module.exports = async function run() {
     const man = JSON.parse(read('manifest.json'));
     const pkg = JSON.parse(read('package.json'));
     const lock = JSON.parse(read('package-lock.json'));
-    assertTrue(man.version === '1.7.0' && pkg.version === '1.7.0' && lock.version === '1.7.0' && lock.packages[''].version === '1.7.0', 'wersja 1.7.0 w manifest.json, package.json i package-lock.json');
+    assertTrue(/^1\.7\.\d+$/.test(man.version) && pkg.version === man.version && lock.version === man.version && lock.packages[''].version === man.version, 'wersja 1.7.x w manifest.json, package.json i package-lock.json (zgodne)');
     const dec = read('docs/DECYZJE.md');
     for (let i = 251; i <= 260; i++) assertTrue(dec.includes(`| D-${i} |`), `DECYZJE.md: D-${i}`);
     const prio = dec.split('| D-252 |')[1].split('\n')[0];
@@ -473,7 +474,7 @@ module.exports = async function run() {
     const chk = read('docs/RECZNA-LISTA-KONTROLNA.md');
     assertTrue(/## 6p\. Nowe w v1\.7\.0/.test(chk) && /6p\.1/.test(chk) && /webRequest/.test(chk.split('## 6p.')[1]) && /kolejno\w+ priorytet|priorytet/i.test(chk.split('## 6p.')[1]), 'lista ręczna: sekcja 6p (plakietka na pasku, okno zgody webRequest, kolejność priorytetów)');
     const readme = read('README.md');
-    assertTrue(/Current version: 1\.7\.0/.test(readme) && /Aktualna wersja: 1\.7\.0/.test(readme), 'README: wersja 1.7.0 (EN + PL)');
+    assertTrue(/Current version: 1\.7\.\d+/.test(readme) && /Aktualna wersja: 1\.7\.\d+/.test(readme), 'README: wersja 1.7.x (EN + PL)');
     assertTrue(/What’s new in 1\.7\.0/.test(readme) && /Nowości w 1\.7\.0/.test(readme), 'README: opis zmian 1.7.0 (EN + PL)');
     assertTrue(/v1\.7\.0/.test(read('ROADMAP.md')), 'ROADMAP: wpis v1.7.0');
     assertTrue(/plakietk|badge/i.test(read('docs/PRIVACY.md')), 'PRIVACY.md: opis plakietki (lokalnie, bez wysyłki)');

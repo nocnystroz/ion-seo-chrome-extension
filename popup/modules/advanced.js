@@ -198,7 +198,8 @@
   // Wiersze eksportu (hopy nawigacji karty albo ostatniego śledzenia z PPM).
   P.hopRows = function hopRows(result) {
     if (!result) return [];
-    return result.hops.map((h, i) => ({ n: i + 1, url: h.url, status: h.hidden ? '' : h.status === null ? h.error || '' : h.status, location: h.location || '', kind: kindLabel(h), ms: typeof h.ms === 'number' ? h.ms : '', headers: Object.entries(h.headers || {}).map(([k, v]) => `${k}: ${v}`).join(' | ') }));
+    // v1.7.2 (F-04): eksport CSV / XLSX tylko po redakcji (adresy, Location, nagłówki) — jak HAR i raporty.
+    return IonSEO.RedirectChain.redactResult(result).hops.map((h, i) => ({ n: i + 1, url: h.url, status: h.hidden ? '' : h.status === null ? h.error || '' : h.status, location: h.location || '', kind: kindLabel(h), ms: typeof h.ms === 'number' ? h.ms : '', headers: Object.entries(h.headers || {}).map(([k, v]) => `${k}: ${v}`).join(' | ') }));
   };
 
   P.bindAdvancedEvents = function bindAdvancedEvents() {

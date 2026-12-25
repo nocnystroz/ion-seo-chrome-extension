@@ -97,7 +97,30 @@
     };
   };
 
-  O.settingsImport = async function settingsImport(text) {
+  /*
+   * v1.7.2 (F-05, D-265): import ustawień przez białą listę.
+   *  - klucze tylko z Storage.DEFAULT_SETTINGS (nieznane, `adv` i próby zanieczyszczenia prototypu → odrzucone i wypisane),
+   *    typ każdej wartości zgodny z wartością domyślną (inaczej odrzucona — NIE „po cichu domyślna”), enumy sprawdzone;
+   *  - flagi zmieniające zachowanie sieciowe / prywatności (FLAG_KEYS) są zapisywane DOPIERO po potwierdzeniu użytkownika
+   *    (opts.confirm dostaje listę zmian: klucz, było, będzie); bez potwierdzenia reszta ustawień się zapisuje, flagi zostają;
+   *  - rozmiar pliku ≤ 1 MB sprawdzany także w logice, nie tylko w UI.
+   */
+  const FLAG_KEYS = ['autoFetch', 'recBodies', 'netHooks', 'netT3', 'badgeAnalysis', 'modules'];
+  const ENUMS = { lang: ['pl', 'en'], csvDelimiter: [';', ','], theme: ['auto', 'light', 'dark'], auditProfile: ['general', 'ecommerce', 'blog', 'local'], rawVariant: ['user', 'bot'] };
+  const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  function validSetting(key, v) {
+    const def = Storage.DEFAULT_SETTINGS[key];
+    if (typeof def === 'boolean') return typeof v === 'boolean';
+    if (typeof def === 'number') return typeof v === 'number' && Number.isFinite(v);
+    if (typeof def === 'string') return typeof v === 'string' && v.length <= 64 && (!ENUMS[key] || ENUMS[key].includes(v));
+    if (key === 'modules') return isPlain(v) && Object.values(v).every((x) => typeof x === 'boolean');
+    if (key === 'thresholds') return isPlain(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x));
+    return false;
+  }
+  const flagValue = (key, v) => (key === 'modules' ? JSON.stringify(Object.keys(v || {}).filter((k) => v[k] === false).sort()) : JSON.stringify(v));
+
+  O.settingsPlan = async function settingsPlan(text) {
+    if (typeof text !== 'string' || text.length > IO_MAX) return { ok: false, error: 'size' };
     let data;
     try {
       data = JSON.parse(text);
@@ -105,10 +128,38 @@
       return { ok: false, error: 'json' };
     }
     if (!data || data.format !== IO_FORMAT || data.v !== 1) return { ok: false, error: 'format' };
+    const accepted = {};
+    const rejected = [];
+    const flags = [];
+    if (isPlain(data.settings)) {
+      const cur = await Storage.getSettings();
+      for (const key of Object.keys(data.settings)) {
+        if (key === 'adv' || !Object.prototype.hasOwnProperty.call(Storage.DEFAULT_SETTINGS, key) || !validSetting(key, data.settings[key])) {
+          rejected.push(key);
+          continue;
+        }
+        accepted[key] = data.settings[key];
+        if (FLAG_KEYS.includes(key) && flagValue(key, accepted[key]) !== flagValue(key, cur[key])) flags.push({ key, from: cur[key], to: accepted[key] });
+      }
+    }
+    return { ok: true, data, accepted, rejected, flags, hasSettings: isPlain(data.settings) };
+  };
+
+  O.settingsImport = async function settingsImport(text, opts = {}) {
+    const plan = await O.settingsPlan(text);
+    if (!plan.ok) return plan;
+    const data = plan.data;
     const done = [];
-    if (data.settings && typeof data.settings === 'object') {
-      const patch = Object.assign({}, data.settings);
-      delete patch.adv;
+    let pendingFlags = [];
+    if (plan.hasSettings) {
+      const patch = Object.assign({}, plan.accepted);
+      if (plan.flags.length) {
+        const yes = opts && typeof opts.confirm === 'function' ? !!(await opts.confirm(plan.flags)) : false;
+        if (!yes) {
+          for (const f of plan.flags) delete patch[f.key];
+          pendingFlags = plan.flags.map((f) => f.key);
+        }
+      }
       settings = await Storage.updateSettings(patch);
       done.push('settings');
     }
@@ -126,7 +177,7 @@
       await saveBrand({ contractor: String(data.reportBrand.contractor || '').trim().slice(0, 120), logo });
       done.push('reportBrand');
     }
-    return { ok: true, done };
+    return { ok: true, done, pendingFlags, rejected: plan.rejected };
   };
 
   function mountSettingsIo() {
@@ -152,14 +203,19 @@
         r.onerror = () => resolve('');
         r.readAsText(f);
       });
-      const res = await O.settingsImport(text);
+      // v1.7.2 (F-05): flagi sieci / prywatności zmieniane przez plik — tylko po potwierdzeniu (okno natywne, lista zmian).
+      const fmt = (key, v) => (key === 'modules' ? `{${Object.keys(v || {}).filter((k) => v[k] === false).sort().join(', ')}}` : String(v));
+      const confirmFlags = (flags) => window.confirm(t('optSettingsImportFlags', flags.map((f) => t('optSettingsFlagLine', f.key, fmt(f.key, f.from), fmt(f.key, f.to))).join('\n')));
+      const res = await O.settingsImport(text, { confirm: confirmFlags });
       if (!res.ok) {
-        status.textContent = t('optSettingsImportBad');
+        status.textContent = t(res.error === 'size' ? 'optSettingsImportTooBig' : 'optSettingsImportBad');
         return;
       }
       mount(settings.lang);
       await O.renderDomains();
-      document.getElementById('settings-io-status').textContent = t('optSettingsImported', res.done.length);
+      const kept = res.pendingFlags && res.pendingFlags.length ? t('optSettingsImportedKept', res.done.length, res.pendingFlags.join(', ')) : t('optSettingsImported', res.done.length);
+      const rej = res.rejected && res.rejected.length ? ` ${t('optSettingsImportedRejected', res.rejected.slice(0, 10).join(', ') + (res.rejected.length > 10 ? ` (+${res.rejected.length - 10})` : ''))}` : '';
+      document.getElementById('settings-io-status').textContent = kept + rej;
     });
   }
 

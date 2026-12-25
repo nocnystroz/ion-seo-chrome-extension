@@ -99,8 +99,9 @@
     return writeChain;
   }
 
+  // Do storage.session trafia kopia BEZ pending / trace i ZREDAGOWANA (F-04): adresy, Location i nagłówki z tokenami nie zostają na dysku sesji.
   function strip(chain) {
-    const c = Object.assign({}, chain);
+    const c = RC().redactChain(chain);
     delete c.pending;
     delete c.trace;
     return c;

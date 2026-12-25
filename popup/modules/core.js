@@ -106,6 +106,39 @@
   P.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   P.show = (el, visible) => el && el.classList.toggle('ion-hidden', !visible);
 
+  /*
+   * v1.7.2 (F-08, D-267): adres karty trafiający do zewnętrznego narzędzia (PageSpeed Insights, Rich Results Test) przechodzi
+   * przez NetRecords.redactUrl — parametry wyglądające na sekret (token, code, session, key, sig…) są zamieniane na [redacted],
+   * a obok linku pojawia się wyjaśnienie. Wynik narzędzia może wtedy dotyczyć innej wersji strony — dlatego to widać.
+   */
+  P.toolUrl = function toolUrl(url) {
+    const N = IonSEO.NetRecords;
+    const clean = N ? N.redactUrl(url) : String(url || '').replace(/[?#].*$/, '');
+    const names = [];
+    try {
+      for (const k of new URL(url).searchParams.keys()) if (N && N.SECRET_PARAM.test(k) && !names.includes(k)) names.push(k);
+    } catch {
+      /* nie adres */
+    }
+    return { url: clean, redacted: clean !== String(url || ''), names };
+  };
+  P.setToolLink = function setToolLink(a, base, url) {
+    if (!a) return;
+    const info = P.toolUrl(url);
+    a.href = base + encodeURIComponent(info.url);
+    let note = a.nextElementSibling && a.nextElementSibling.hasAttribute('data-tool-url-note') ? a.nextElementSibling : null;
+    if (!info.redacted) {
+      if (note) note.remove();
+      return;
+    }
+    if (!note) {
+      note = P.el('span', 'ion-muted');
+      note.setAttribute('data-tool-url-note', '');
+      a.insertAdjacentElement('afterend', note);
+    }
+    note.textContent = ` ${P.t('toolUrlRedacted', info.names.join(', ') || '…')}`;
+  };
+
   P.hasAccess = () => P.state.access === 'granted' || P.state.access === 'temporary';
 
   // Wiadomość do content scriptu w ramce (domyślnie wybranej w panelu).

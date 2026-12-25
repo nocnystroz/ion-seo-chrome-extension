@@ -3916,6 +3916,25 @@
     rpDocs: "Dokumentacja",
     rpDocsNote: "Linki do oficjalnej dokumentacji (Google Search Central, web.dev, Chrome, MDN, W3C) — lista sprawdzona $1; otwierają się po kliknięciu.",
     rpDocsNoteStale: "Linki do oficjalnej dokumentacji — lista sprawdzona $1, może być nieaktualna; otwierają się po kliknięciu.",
+    ckiSkipBadDomain: "niepoprawna domena",
+    ckiImportDomains: "Domeny docelowe: $1.",
+    ckiImportMore: "+$1 więcej",
+    ckiImportInvalid: "Odrzucone wpisy z niepoprawną domeną: $1.",
+    consentListSummary: "Pokaż wszystkie domeny ($1)",
+    consentWindowInfo: "To okno zgody obejmie $1 z $2 domen; po sprawdzeniu zezwól na kolejne.",
+    consentLocalSkipped: "Pominięto $1 adresów IP / lokalnych / z sieci prywatnych (domyślnie nie są sprawdzane).",
+    consentLocalOptIn: "Uwzględnij adresy IP, localhost i sieci prywatne",
+    consentLocalWarning: "Uwaga: wtyczka wyśle żądania do adresów w Twojej sieci lokalnej lub wewnętrznej (router, drukarka, panele administracyjne). Włącz tylko wtedy, gdy ufasz stronie i wiesz, po co to robisz.",
+    consentHostLocal: "(IP / lokalny)",
+    btnAllowDomainsN: "Zezwól i sprawdź ($1 z $2)",
+    consentGrantedInfo: "W tym przebiegu nadano zgody na $1 domen. Możesz je cofnąć tutaj albo w Ustawieniach → Zatwierdzone domeny.",
+    btnConsentRevoke: "Cofnij zgody z tego przebiegu",
+    consentRevoked: "Cofnięto zgody: $1.",
+    optSettingsImportFlags: "Plik zmienia ustawienia sieci i prywatności:\n$1\n\nZapisać te zmiany?",
+    optSettingsFlagLine: "• $1: $2 → $3",
+    optSettingsImportedKept: "Zaimportowano części ustawień: $1. Flagi sieci i prywatności NIE zostały zmienione: $2.",
+    optSettingsImportedRejected: "Pominięto nieznane lub niepoprawne klucze: $1.",
+    toolUrlRedacted: "Adres w linku zawierał parametry wyglądające na sekret ($1) — zastąpiono je „[redacted]”, zanim adres trafi do zewnętrznego narzędzia. Wynik może dotyczyć innej wersji strony.",
   };
 
   const EN = {
@@ -7795,6 +7814,25 @@
     rpDocs: "Documentation",
     rpDocsNote: "Links to official documentation (Google Search Central, web.dev, Chrome, MDN, W3C) — list checked on $1; they open when clicked.",
     rpDocsNoteStale: "Links to official documentation — list checked on $1, it may be out of date; they open when clicked.",
+    ckiSkipBadDomain: "invalid domain",
+    ckiImportDomains: "Target domains: $1.",
+    ckiImportMore: "+$1 more",
+    ckiImportInvalid: "Entries rejected for an invalid domain: $1.",
+    consentListSummary: "Show all domains ($1)",
+    consentWindowInfo: "This permission window covers $1 of $2 domains; allow the rest afterwards.",
+    consentLocalSkipped: "Skipped $1 IP / local / private-network addresses (not checked by default).",
+    consentLocalOptIn: "Include IP addresses, localhost and private networks",
+    consentLocalWarning: "Warning: the extension will send requests to addresses on your local or internal network (router, printer, admin panels). Enable only if you trust the page and know why you need it.",
+    consentHostLocal: "(IP / local)",
+    btnAllowDomainsN: "Allow and check ($1 of $2)",
+    consentGrantedInfo: "Permissions were granted for $1 domains in this run. Revoke them here or in Settings → Approved domains.",
+    btnConsentRevoke: "Revoke permissions from this run",
+    consentRevoked: "Permissions revoked: $1.",
+    optSettingsImportFlags: "The file changes network and privacy settings:\n$1\n\nSave these changes?",
+    optSettingsFlagLine: "• $1: $2 → $3",
+    optSettingsImportedKept: "Settings parts imported: $1. Network and privacy flags were NOT changed: $2.",
+    optSettingsImportedRejected: "Unknown or invalid keys were skipped: $1.",
+    toolUrlRedacted: "The link's address contained parameters that look like secrets ($1) — they were replaced with “[redacted]” before the address goes to the external tool. The result may describe a different version of the page.",
   };
 
   const STR = { pl: PL, en: EN };
@@ -7837,11 +7875,15 @@
     });
     // v1.2.0: podstawienie {key, params} = zagnieżdżony napis (np. nazwa reguły w
     // zbiorczym komunikacie „Cache: <reguła> — zasoby: 3”). Zwykłe wartości — String(v).
-    subs.forEach((v, i) => {
-      const val = v && typeof v === 'object' && typeof v.key === 'string' ? t(v.key, ...(Array.isArray(v.params) ? v.params : [])) : String(v);
-      s = s.split(`$${i + 1}`).join(val);
+    // v1.7.2 (F-09, D-268): JEDEN przebieg po szablonie — wstawiona wartość nie jest już skanowana, więc tekst ze strony
+    // zawierający literalne „$2” nie zostaje podmieniony kolejnym parametrem (dawniej podstawienia szły po kolei).
+    // Brakujący parametr i „$0” zostają bez zmian (jak dotąd).
+    return s.replace(/\$(\d)/g, (m, d) => {
+      const i = Number(d) - 1;
+      if (i < 0 || i >= subs.length) return m;
+      const v = subs[i];
+      return v && typeof v === 'object' && typeof v.key === 'string' ? t(v.key, ...(Array.isArray(v.params) ? v.params : [])) : String(v);
     });
-    return s;
   }
 
   function applyStrings(root) {

@@ -17,6 +17,7 @@
 
   const T = (P.tfidf = { docs: null, result: null, missing: [], running: false, url: null });
   let table = null;
+  const consent = P.consentState(); // v1.7.2 (F-02)
   const MAX = IonSEO.Tfidf.LIMITS.docs;
 
   function parse() {
@@ -66,6 +67,8 @@
     T.missing = await missingOrigins(urls);
     P.show(els.btnTfidfAllow, T.missing.length > 0);
     if (T.missing.length) {
+      const again = () => P.consentRender({ extra: els.tfidfConsent, btn: els.btnTfidfAllow, origins: T.missing, st: consent, rerender: again });
+      again();
       setStatus(t('tfidfPermNeeded', T.missing.length, T.missing.map((o) => IonSEO.Permissions.hostnameFromOrigin(o)).slice(0, 10).join(', ')));
       return null;
     }
@@ -136,15 +139,19 @@
   function onAllow() {
     const list = [...(T.missing || [])];
     if (!list.length) return;
-    // Gest: chrome.permissions.request bez await przed wywołaniem.
-    P.Permissions.request(list).then(async (granted) => {
+    // Gest: chrome.permissions.request bez await przed wywołaniem. v1.7.2 (F-02): ≤ 10 domen, bez adresów lokalnych / IP bez opt-inu.
+    P.consentRequest(list, consent).then(async ({ granted, plan }) => {
+      if (!plan.selected.length) return;
       if (!granted) {
         setStatus(t('bannerAllowDenied'));
         return;
       }
-      T.missing = [];
-      P.show(els.btnTfidfAllow, false);
-      setStatus(t('tfidfAllowed'));
+      T.missing = list.filter((o) => !plan.selected.includes(o));
+      P.show(els.btnTfidfAllow, T.missing.length > 0);
+      if (T.missing.length) P.consentRender({ extra: els.tfidfConsent, btn: els.btnTfidfAllow, origins: T.missing, st: consent, rerender: () => P.consentRender({ extra: els.tfidfConsent, btn: els.btnTfidfAllow, origins: T.missing, st: consent }) });
+      else els.tfidfConsent.textContent = '';
+      P.consentGrantedRender(els.tfidfGranted, consent);
+      setStatus(T.missing.length ? t('tfidfPermNeeded', T.missing.length, T.missing.map((o) => IonSEO.Permissions.hostnameFromOrigin(o)).slice(0, IonSEO.Permissions.CONSENT_LIMIT).join(', ')) : t('tfidfAllowed'));
     });
   }
 
@@ -153,6 +160,8 @@
       tfidfInput: P.qs('#tfidf-input'),
       btnTfidfRun: P.qs('#btn-tfidf-run'),
       btnTfidfAllow: P.qs('#btn-tfidf-allow'),
+      tfidfConsent: P.qs('#tfidf-consent'),
+      tfidfGranted: P.qs('#tfidf-granted'),
       tfidfStatus: P.qs('#tfidf-status'),
       tfidfDocs: P.qs('#tfidf-docs'),
       tfidfOutput: P.qs('#tfidf-output'),

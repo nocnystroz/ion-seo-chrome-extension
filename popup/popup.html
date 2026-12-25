@@ -386,9 +386,11 @@
           <div id="lst-status" class="ion-muted" role="status"></div>
           <div id="lst-permission" class="ion-banner warn ion-hidden">
             <div class="ion-banner-text"><span id="lst-permission-text"></span>
-              <p class="ion-muted" data-str="permHint"></p></div>
+              <p class="ion-muted" data-str="permHint"></p>
+              <div id="lst-consent" class="ion-consent"></div></div>
             <div class="ion-banner-actions"><button id="btn-lst-allow" class="ion-btn" type="button" data-str="btnAllowAndCheck" data-tip="tipAllowCheck"></button></div>
           </div>
+          <div id="lst-granted" class="ion-banner ion-hidden" role="status"></div>
           <div id="lst-output" class="ion-hidden">
             <div id="lst-chips" class="ion-chips"></div>
             <div id="lst-findings"></div>
@@ -658,9 +660,11 @@
           <div id="hreflang-status" class="ion-muted" role="status"></div>
           <div id="hreflang-permission" class="ion-banner warn ion-hidden">
             <div class="ion-banner-text"><span id="hreflang-permission-text"></span>
-              <p class="ion-muted" data-str="permHint"></p></div>
+              <p class="ion-muted" data-str="permHint"></p>
+              <div id="hreflang-consent" class="ion-consent"></div></div>
             <div class="ion-banner-actions"><button id="btn-hreflang-allow" class="ion-btn" type="button" data-str="btnAllowAndCheck" data-tip="tipAllowCheck"></button></div>
           </div>
+          <div id="hreflang-granted" class="ion-banner ion-hidden" role="status"></div>
           <!-- v1.6.0 (F-09): lista żądań przed kliknięciem, języki strony, mapa witryny, macierz zwrotności -->
           <details id="hreflang-requests" class="ion-raw ion-hidden"><summary id="hreflang-requests-summary"></summary><ul id="hreflang-requests-list" class="ion-plain-list ion-wrap-anywhere"></ul></details>
           <div id="idx-hreflang-return"></div>
@@ -754,6 +758,8 @@
             <button id="btn-tfidf-run" class="ion-btn" type="button" data-str="btnTfidfRun" data-tip="tipTfidfRun"></button>
             <button id="btn-tfidf-allow" class="ion-btn ion-hidden" type="button" data-str="btnAllow" data-tip="tipAllowCheck"></button>
           </div>
+          <div id="tfidf-consent" class="ion-consent"></div>
+          <div id="tfidf-granted" class="ion-banner ion-hidden" role="status"></div>
           <div id="tfidf-status" class="ion-muted ion-wrap-anywhere" role="status"></div>
           <div id="tfidf-docs" class="ion-wrap-anywhere"></div>
           <div id="tfidf-output" class="ion-hidden">
@@ -1231,9 +1237,11 @@
         <ul id="batch-rejected" class="ion-list-small"></ul>
         <div id="batch-permission" class="ion-banner warn ion-hidden">
           <div class="ion-banner-text"><span id="batch-permission-text"></span>
-            <p class="ion-muted" data-str="permHint"></p></div>
+            <p class="ion-muted" data-str="permHint"></p>
+              <div id="batch-consent" class="ion-consent"></div></div>
           <div class="ion-banner-actions"><button id="btn-batch-allow" class="ion-btn" type="button" data-str="btnAllowDomains" data-tip="tipAllowDomains"></button></div>
         </div>
+          <div id="batch-granted" class="ion-banner ion-hidden" role="status"></div>
         <div class="ion-actions">
           <label class="ion-inline"><span data-str="queueConcurrency"></span>
             <select id="batch-concurrency"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>

@@ -174,6 +174,8 @@
   function site(host) {
     const h = bare(host);
     if (!h || /^[\d.]+$/.test(h) || h.includes(':') || !h.includes('.')) return h;
+    // v1.7.2 (F-01): napis, który nie jest nazwą hosta („bank.pl/.example.com”, „a?b.c.pl”), nie jest tnięty do dwóch etykiet.
+    if (/[\s/\\?#@%]/.test(h)) return h;
     const parts = h.split('.');
     const two = parts.slice(-2).join('.');
     return TWO_LEVEL.has(two) && parts.length >= 3 ? parts.slice(-3).join('.') : two;

@@ -128,6 +128,8 @@
     const s = Object.assign({}, DEFAULT_SETTINGS, raw || {});
     if (!LANGS.includes(s.lang)) s.lang = DEFAULT_SETTINGS.lang;
     if (!CSV_DELIMITERS.includes(s.csvDelimiter)) s.csvDelimiter = DEFAULT_SETTINGS.csvDelimiter;
+    // v1.7.2 (F-05): w zapisanych ustawieniach żyją tylko znane klucze (biała lista = DEFAULT_SETTINGS) — obcy klucz z importu / ręcznej edycji nie przeżyje.
+    for (const k of Object.keys(s)) if (!Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, k)) delete s[k];
     s.autoFetch = s.autoFetch === true;
     s.netHooks = s.netHooks !== false;
     s.recBodies = s.recBodies !== false;

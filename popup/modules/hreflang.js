@@ -9,6 +9,7 @@
   const P = window.IonPanel;
   const IonSEO = window.IonSEO;
   const { els, t, state } = P;
+  const consent = P.consentState(); // v1.7.2 (F-02): opt-in dla adresów lokalnych, zgody nadane w tym przebiegu
 
   const PROBLEM_KEYS = { format: 'hlpFormat', lang: 'hlpLang', 'lang-suspicious': 'hlpSuspicious', region: 'hlpRegion', 'region-numeric': 'hlpRegionNumeric' };
   const VERDICT_KEYS = { ok: 'hrOk', 'no-return': 'hrNoReturn', 'code-mismatch': 'hrCodeMismatch', status: 'hrStatus', redirect: 'hrRedirect', noindex: 'hrNoindex', 'canonical-other': 'hrCanonicalOther', blocked: 'hrBlocked', error: 'hrError' };
@@ -117,8 +118,10 @@
     const ret = P.hreflangReturnFor(a.scan);
     els.idxHreflangReturn.textContent = '';
     P.show(els.hreflangPermission, !!(ret && ret.blocked.length));
+    P.consentGrantedRender(els.hreflangGranted, consent);
     if (ret) {
-      els.hreflangPermissionText.textContent = ret.blocked.length ? t('permNeeded', ret.blocked.map((o) => IonSEO.Permissions.hostnameFromOrigin(o)).join(', ')) : '';
+      els.hreflangPermissionText.textContent = ret.blocked.length ? t('permNeeded', ret.blocked.map((o) => IonSEO.Permissions.hostnameFromOrigin(o)).slice(0, IonSEO.Permissions.CONSENT_LIMIT).join(', ')) : '';
+      if (ret.blocked.length) P.consentRender({ extra: els.hreflangConsent, btn: els.btnHreflangAllow, origins: ret.blocked, st: consent, rerender: () => renderHreflang(a) });
       els.idxHreflangReturn.appendChild(P.listTable([
         { labelKey: 'colHreflangCode', role: 'primary' },
         { labelKey: 'colVerdict', role: 'badge' },
@@ -171,12 +174,15 @@
     els.btnHreflangAllow.addEventListener('click', () => {
       const ret = state.scan && P.hreflangReturnFor(state.scan);
       if (!ret || !ret.blocked.length) return;
-      P.Permissions.request(ret.blocked).then((granted) => {
+      P.consentRequest(ret.blocked, consent).then(({ granted, plan }) => {
+        if (!plan.selected.length) return;
         if (!granted) {
           els.hreflangStatus.textContent = t('bannerAllowDenied');
           return;
         }
-        P.hreflangCheckReturn(ret.rows.filter((r) => r.verdict === 'blocked').map((r) => ({ url: r.url, code: r.code })));
+        const sel = new Set(plan.selected);
+        P.consentGrantedRender(els.hreflangGranted, consent);
+        P.hreflangCheckReturn(ret.rows.filter((r) => r.verdict === 'blocked' && sel.has(r.origin)).map((r) => ({ url: r.url, code: r.code })));
       });
     });
   };

@@ -52,12 +52,12 @@ module.exports = async function run() {
   assertDeepEqual([m.commands._execute_action.suggested_key.default, m.commands['pick-element'].suggested_key.default], ['Alt+Shift+S', 'Alt+Shift+E'], 'commands: sugerowane Alt+Shift+S / Alt+Shift+E');
   assertTrue(Object.values(m.commands).every((c) => /^__MSG_\w+__$/.test(c.description)), 'commands: opisy z _locales');
   assertTrue(!m.permissions.includes('commands'), 'commands bez wpisu w permissions');
-  assertEqual(m.content_security_policy && m.content_security_policy.extension_pages, "script-src 'self'; object-src 'self'", "CSP: script-src 'self'; object-src 'self'");
+  assertEqual(m.content_security_policy && m.content_security_policy.extension_pages, "script-src 'self'; object-src 'self'; form-action 'none'", "CSP: script-src 'self'; object-src 'self'; form-action 'none' (F-10, v1.7.2; base-uri 'none' wycofane — D-268)");
   assertEqual(m.minimum_chrome_version, '116', 'minimum_chrome_version 116 (sidePanel.open)');
 
   suite('manifest.json — pliki i wersja');
   assertEqual(m.version, pkg.version, `wersja manifest.json = package.json (${m.version})`);
-  assertEqual(m.version, '1.7.0', 'wersja 1.7.0 (plakietka na ikonie — bez nowych uprawnień ani hostów)');
+  assertEqual(m.version, '1.7.2', 'wersja 1.7.2 (poprawki bezpieczeństwa — bez nowych uprawnień ani hostów)');
   assertEqual(m.default_locale, 'pl', 'default_locale = pl (jak domyślny język panelu, D-95)');
   assertEqual(m.name, '__MSG_extName__', 'name z _locales');
   assertEqual(m.description, '__MSG_extDescription__', 'description z _locales');
@@ -220,7 +220,7 @@ module.exports = async function run() {
   assertTrue(botUrlLines.length > 0 && botUrlLines.every((l) => /^\s*const [A-Z_]+ = 'https:\/\/[^']+';$/.test(l) || /doc: 'https:\/\/[^']+'/.test(l)), 'bots.js: adresy tylko jako dokumentacja (stałe / doc), bez fetch');
   assertTrue(!/\bfetch\(|XMLHttpRequest/.test(botsSrc) && /a\.href = bot\.doc;\s*a\.target = '_blank';\s*a\.rel = 'noopener noreferrer';/.test(read('popup/modules/indexing.js')), 'dokumentacja botów: link w nowej karcie, noreferrer (bez żądań z wtyczki)');
   const rr = read('popup/modules/richResults.js');
-  assertTrue(/els\.schemaRrt\.href = RRT_URL \+ encodeURIComponent/.test(rr) && /a\.target = '_blank';\s*a\.rel = 'noopener noreferrer';/.test(rr), 'Rich Results Test i dokumentacja: linki w nowej karcie, noreferrer (bez żądań z wtyczki)');
+  assertTrue(/P\.setToolLink\(els\.schemaRrt, RRT_URL, a\.scan\.url\)/.test(rr) && /a\.target = '_blank';\s*a\.rel = 'noopener noreferrer';/.test(rr), 'Rich Results Test i dokumentacja: linki w nowej karcie, noreferrer (bez żądań z wtyczki)');
   const scriptLoaders = files.filter((f) => /createElement\('script'\)/.test(read(f)));
   assertDeepEqual(scriptLoaders, [path.join('popup', 'modules', 'richResults.js')], "createElement('script') tylko w richResults.js");
   assertTrue(/const VOCAB_SRC = '\.\.\/shared\/seo\/schemaorgVocab\.js';/.test(rr) && /s\.src = VOCAB_SRC;/.test(rr) && exists('shared/seo/schemaorgVocab.js'), 'jedyny dynamiczny skrypt = słownik schema.org z paczki (leniwie, CSP self)');
@@ -234,5 +234,5 @@ module.exports = async function run() {
   assertTrue(/id="perf-crux"[^>]*target="_blank" rel="noopener noreferrer"/.test(read('popup/popup.html')), 'CrUX Vis: link w nowej karcie (bez żądania z wtyczki)');
   const psiUsers = files.filter((f) => /pagespeed\.web\.dev/.test(read(f)));
   assertDeepEqual(psiUsers, [path.join('popup', 'modules', 'perf.js')], 'adres PageSpeed Insights tylko w perf.js (href linku)');
-  assertTrue(/els\.perfPsi\.href = PSI_URL \+ encodeURIComponent/.test(read('popup/modules/perf.js')) && /id="perf-psi"[^>]*target="_blank" rel="noopener noreferrer"/.test(read('popup/popup.html')), 'PSI: link w nowej karcie (bez żądania z wtyczki)');
+  assertTrue(/P\.setToolLink\(els\.perfPsi, PSI_URL, a\.scan\.url\)/.test(read('popup/modules/perf.js')) && /a\.href = base \+ encodeURIComponent\(info\.url\)/.test(read('popup/modules/core.js')) && /id="perf-psi"[^>]*target="_blank" rel="noopener noreferrer"/.test(read('popup/popup.html')), 'PSI: link w nowej karcie (bez żądania z wtyczki)');
 };

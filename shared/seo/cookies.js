@@ -56,6 +56,39 @@
 
   const site = (h) => (IonSEO.ThirdParty ? IonSEO.ThirdParty.site(h) : String(h || '').replace(/^www\./, ''));
 
+  /*
+   * v1.7.2 (F-01, D-261): domena ciasteczka to NAZWA HOSTA, nie dowolny napis. Dawniej `site()` tnął napis po kropkach
+   * i brał dwie ostatnie etykiety, więc „bank.pl/.example.com” wyglądał na serwis example.com, adres składany z tej domeny
+   * miał host bank.pl — ciasteczko lądowało na innej domenie niż karta. Teraz: po zdjęciu wiodącej kropki napis musi być
+   * dokładnie hostem, który zwróci parser URL (małe litery, bez / ? # @ : \ spacji i sterujących), z poprawnymi etykietami
+   * (≤ 63 znaki, bez pustych, bez myślnika na brzegu), całość ≤ 253. Zwraca hostname albo null.
+   */
+  function cleanDomain(domain) {
+    if (typeof domain !== 'string') return null;
+    const d = domain.startsWith('.') ? domain.slice(1) : domain;
+    if (!d || d.length > 253) return null;
+    if (d.includes(':')) {
+      // Adres IPv6 (bez nawiasów w polu domain ciasteczka).
+      if (!/^[0-9a-f:]{2,45}$/.test(d)) return null;
+      try {
+        return new URL(`https://[${d}]/`).hostname === `[${d}]` ? d : null;
+      } catch {
+        return null;
+      }
+    }
+    if (!/^[a-z0-9_.-]+$/.test(d)) return null;
+    const labels = d.split('.');
+    if (labels.some((l) => !l || l.length > 63 || l.startsWith('-') || l.endsWith('-'))) return null;
+    try {
+      return new URL(`https://${d}/`).hostname === d ? d : null;
+    } catch {
+      return null;
+    }
+  }
+  const urlHost = (d) => (d.includes(':') ? `[${d}]` : d);
+  // Ścieżka ciasteczka: od „/”, bez zapytania, fragmentu, spacji, ukośnika wstecznego i znaków sterujących.
+  const cleanPath = (p) => (typeof p === 'string' && p.startsWith('/') && !/[?#\s\\\u0000-\u001f\u007f]/.test(p) ? p : null);
+
   // document.cookie → [{name, value}] (bez atrybutów).
   function parseDocumentCookie(str) {
     const out = [];
@@ -211,9 +244,12 @@
   }
 
   // chrome.cookies.Cookie → szczegóły dla chrome.cookies.set (przywrócenie 1:1).
+  // v1.7.2 (F-01): URL powstaje WYŁĄCZNIE ze zwalidowanego hosta; niepoprawna domena / ścieżka → null.
   function toSetDetails(c) {
-    const domain = String(c.domain || '').replace(/^\./, '');
-    const d = { url: `${c.secure ? 'https' : 'http'}://${domain}${c.path || '/'}`, name: String(c.name || ''), value: String(c.value || ''), path: c.path || '/', secure: !!c.secure, httpOnly: !!c.httpOnly };
+    const host = cleanDomain(String((c && c.domain) || ''));
+    const path = cleanPath((c && c.path) || '/');
+    if (!host || !path) return null;
+    const d = { url: `${c.secure ? 'https' : 'http'}://${urlHost(host)}${path}`, name: String(c.name || ''), value: String(c.value || ''), path, secure: !!c.secure, httpOnly: !!c.httpOnly };
     if (!c.hostOnly && c.domain) d.domain = c.domain;
     if (SAMESITE.includes(c.sameSite)) d.sameSite = c.sameSite;
     if (!c.session && typeof c.expirationDate === 'number') d.expirationDate = c.expirationDate;
@@ -222,17 +258,26 @@
     return d;
   }
 
-  // Szczegóły dla chrome.cookies.remove.
+  // Szczegóły dla chrome.cookies.remove (null, gdy domena / ścieżka nie są poprawne).
   function toRemoveDetails(c) {
-    const domain = String(c.domain || '').replace(/^\./, '');
-    const d = { url: `${c.secure ? 'https' : 'http'}://${domain}${c.path || '/'}`, name: String(c.name || '') };
+    const host = cleanDomain(String((c && c.domain) || ''));
+    const path = cleanPath((c && c.path) || '/');
+    if (!host || !path) return null;
+    const d = { url: `${c.secure ? 'https' : 'http'}://${urlHost(host)}${path}`, name: String(c.name || '') };
     if (c.storeId) d.storeId = c.storeId;
     if (c.partitionKey) d.partitionKey = c.partitionKey;
     return d;
   }
 
   // Ciasteczko należy do serwisu strony (ta sama domena rejestrowa) — jedyny dozwolony zakres zapisu/usuwania.
-  const inScope = (c, pageUrl) => site(String(c.domain || '').replace(/^\./, '')) === site(hostOf(pageUrl));
+  // v1.7.2 (F-01): domena musi być poprawną nazwą hosta (cleanDomain) i leżeć w serwisie strony z granicą kropki.
+  function inScope(c, pageUrl) {
+    const d = cleanDomain(String((c && c.domain) || ''));
+    const ph = hostOf(pageUrl).replace(/^\[|\]$/g, '');
+    if (!d || !ph) return false;
+    const root = site(ph);
+    return site(d) === root && (d === root || d.endsWith('.' + root));
+  }
 
   const exportJson = (cookies, pageUrl, when) => ({ format: 'ion-seo-cookies', version: 1, exported: new Date(when || Date.now()).toISOString(), url: pageUrl, cookies: (cookies || []).map((c) => ({ name: c.name, value: c.value, domain: c.domain, hostOnly: !!c.hostOnly, path: c.path || '/', secure: !!c.secure, httpOnly: !!c.httpOnly, sameSite: SAMESITE.includes(c.sameSite) ? c.sameSite : 'unspecified', session: !!c.session, expirationDate: typeof c.expirationDate === 'number' ? c.expirationDate : undefined })) });
 
@@ -254,9 +299,11 @@
     const list = Array.isArray(data) ? data : data && Array.isArray(data.cookies) ? data.cookies : null;
     if (!list) return { ok: false, error: 'ckiImportBadFormat', cookies: [], skipped: [] };
     if (list.length > IMPORT_LIMIT) return { ok: false, error: 'ckiImportTooMany', cookies: [], skipped: [] };
-    const pageHost = hostOf(pageUrl);
+    const pageHost = hostOf(pageUrl).replace(/^\[|\]$/g, '');
     const cookies = [];
     const skipped = [];
+    const domains = [];
+    let invalid = 0;
     for (const c of list) {
       const name = c && typeof c.name === 'string' ? c.name : null;
       if (!c || typeof c !== 'object' || name === null || typeof (c.value === undefined ? '' : c.value) !== 'string') {
@@ -267,12 +314,22 @@
         skipped.push({ name, reason: 'ckiSkipName' });
         continue;
       }
-      const domain = typeof c.domain === 'string' && c.domain ? c.domain : pageHost;
+      // v1.7.2 (F-01): brak domeny = host strony; wszystko inne musi być poprawną nazwą hosta (a nie np. „bank.pl/.example.com”).
+      const domain = c.domain === undefined || c.domain === null || c.domain === '' ? pageHost : c.domain;
+      if (!cleanDomain(domain)) {
+        skipped.push({ name, reason: 'ckiSkipBadDomain' });
+        invalid++;
+        continue;
+      }
       if (!inScope({ domain }, pageUrl)) {
         skipped.push({ name, reason: 'ckiSkipDomain' });
         continue;
       }
-      const path = typeof c.path === 'string' && c.path.startsWith('/') ? c.path : '/';
+      const path = c.path === undefined || c.path === null || c.path === '' ? '/' : cleanPath(c.path);
+      if (!path) {
+        skipped.push({ name, reason: 'ckiSkipShape' });
+        continue;
+      }
       const secure = !!c.secure;
       const sameSite = SAMESITE.includes(c.sameSite) ? c.sameSite : 'unspecified';
       if (sameSite === 'no_restriction' && !secure) {
@@ -288,10 +345,18 @@
         continue;
       }
       const exp = typeof c.expirationDate === 'number' && Number.isFinite(c.expirationDate) ? c.expirationDate : undefined;
-      cookies.push(toSetDetails({ name, value: String(c.value || ''), domain, hostOnly: c.hostOnly !== false || /^__Host-/.test(name), path, secure, httpOnly: !!c.httpOnly, sameSite, session: exp === undefined, expirationDate: exp }));
+      const det = toSetDetails({ name, value: String(c.value || ''), domain, hostOnly: c.hostOnly !== false || /^__Host-/.test(name), path, secure, httpOnly: !!c.httpOnly, sameSite, session: exp === undefined, expirationDate: exp });
+      if (!det) {
+        skipped.push({ name, reason: 'ckiSkipBadDomain' });
+        invalid++;
+        continue;
+      }
+      const host = cleanDomain(domain);
+      if (!domains.includes(host)) domains.push(host);
+      cookies.push(det);
     }
-    return { ok: true, cookies, skipped };
+    return { ok: true, cookies, skipped, invalid, domains };
   }
 
-  IonSEO.Cookies = { MAX_COOKIE_BYTES, MAX_HEADER_BYTES, LONG_DAYS, IMPORT_LIMIT, bytes, mask, parseDocumentCookie, normalize, auditRow, sentFor, sessionParams, analyze, redact, toSetDetails, toRemoveDetails, inScope, exportJson, validateImport };
+  IonSEO.Cookies = { cleanDomain, MAX_COOKIE_BYTES, MAX_HEADER_BYTES, LONG_DAYS, IMPORT_LIMIT, bytes, mask, parseDocumentCookie, normalize, auditRow, sentFor, sessionParams, analyze, redact, toSetDetails, toRemoveDetails, inScope, exportJson, validateImport };
 })(typeof window !== 'undefined' ? window : self);

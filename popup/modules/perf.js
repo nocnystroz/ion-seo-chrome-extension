@@ -225,7 +225,7 @@
     render(a) {
       P.show(els.perfPlaceholder, false);
       P.show(els.perfResults, true);
-      els.perfPsi.href = PSI_URL + encodeURIComponent(a.scan.url);
+      P.setToolLink(els.perfPsi, PSI_URL, a.scan.url); // v1.7.2 (F-08): bez sekretów z zapytania
       const crux = P.qs('#perf-crux');
       try {
         crux.href = CRUX_URL + encodeURIComponent(new URL(a.scan.url).origin);

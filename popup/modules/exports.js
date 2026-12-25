@@ -284,7 +284,7 @@
       sheetKey: 'sheetHops',
       columns: HOP_COLUMNS,
       rows: (a) => P.hopRows(a.hops && a.hops.hops ? a.hops : null),
-      json: (a) => (a.hops && a.hops.hops ? { url: a.scan.url, redirects: a.hops.redirects, finalStatus: a.hops.finalStatus, hops: a.hops.hops, findings: a.hops.findings } : null),
+      json: (a) => (a.hops && a.hops.hops ? { url: IonSEO.NetRecords.redactUrl(a.scan.url), redirects: a.hops.redirects, finalStatus: a.hops.finalStatus, hops: IonSEO.RedirectChain.redactResult(a.hops).hops, findings: IonSEO.RedirectChain.redactResult(a.hops).findings } : null),
     },
     trace: {
       sheetKey: 'sheetTrace',
@@ -292,7 +292,7 @@
       fileKey: 'fileTrace',
       columns: HOP_COLUMNS,
       rows: () => P.hopRows(state.urlCheck && state.urlCheck.trace ? state.urlCheck.trace.result : null),
-      json: () => (state.urlCheck && state.urlCheck.trace ? { url: state.urlCheck.url, redirects: state.urlCheck.trace.result.redirects, hops: state.urlCheck.trace.hops, findings: state.urlCheck.trace.result.findings } : null),
+      json: () => (state.urlCheck && state.urlCheck.trace ? { url: IonSEO.NetRecords.redactUrl(state.urlCheck.url), redirects: state.urlCheck.trace.result.redirects, hops: IonSEO.RedirectChain.redactResult({ hops: state.urlCheck.trace.hops }).hops, findings: IonSEO.RedirectChain.redactResult(state.urlCheck.trace.result).findings } : null),
     },
     linkStatus: {
       sheetKey: 'sheetLinkStatus',

@@ -78,6 +78,51 @@
     return out;
   }
 
+  /*
+   * v1.7.2 (F-02, D-262): jedno okno zgody nie może obejmować setek domen ani adresów z sieci lokalnej.
+   * classifyHost(host) → '' (zwykła nazwa publiczna) albo powód pominięcia: 'localhost', 'local' (*.local, *.internal, *.lan,
+   * *.home.arpa, host bez kropki), 'private' (127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10, 0/8, ::1, fc00::/7,
+   * fe80::/10), 'ip' (każdy inny literał IP).
+   */
+  const CONSENT_LIMIT = 10;
+  function classifyHost(host) {
+    const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    if (!h) return '';
+    if (h.includes(':')) {
+      const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(h);
+      if (mapped) return classifyHost(mapped[1]) || 'ip';
+      if (h === '::1' || h === '::') return 'private';
+      const first = parseInt(h.split(':')[0] || '0', 16);
+      if (Number.isFinite(first) && ((first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80)) return 'private';
+      return 'ip';
+    }
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+    if (m) {
+      const a = Number(m[1]);
+      const b = Number(m[2]);
+      if (a === 127 || a === 10 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127)) return 'private';
+      return 'ip';
+    }
+    if (h === 'localhost' || h.endsWith('.localhost')) return 'localhost';
+    if (!h.includes('.') || /\.(local|internal|lan)$/.test(h) || h.endsWith('.home.arpa')) return 'local';
+    return '';
+  }
+  const isLocalHost = (host) => !!classifyHost(host);
+
+  /*
+   * planOrigins(origins, { limit, includeLocal, exempt }) → { all, selected, rest, local, skippedLocal }
+   * selected = ≤ limit pierwszych originów do jednego okna zgody; rest = reszta (kolejne okna); skippedLocal = adresy
+   * lokalne / IP pominięte (bez opt-inu). exempt = originy zawsze dozwolone (np. host bieżącej karty — strona developerska).
+   */
+  function planOrigins(origins, { limit = CONSENT_LIMIT, includeLocal = false, exempt = [] } = {}) {
+    const all = [...new Set((origins || []).filter(Boolean))];
+    const ex = new Set(exempt || []);
+    const isLocal = (o) => !ex.has(o) && isLocalHost(hostnameFromOrigin(o));
+    const local = all.filter(isLocal);
+    const pool = includeLocal ? all : all.filter((o) => !isLocal(o));
+    return { all, selected: pool.slice(0, limit), rest: pool.slice(limit), local, skippedLocal: includeLocal ? [] : local };
+  }
+
   function contains(origins) {
     return new Promise((resolve) => {
       chrome.permissions.contains({ origins }, (granted) => {
@@ -131,6 +176,10 @@
 
   IonSEO.Permissions = {
     HOSTNAME_RE,
+    CONSENT_LIMIT,
+    classifyHost,
+    isLocalHost,
+    planOrigins,
     originFromUrl,
     hostnameFromUrl,
     hostnameFromOrigin,

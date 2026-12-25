@@ -79,7 +79,7 @@
     const r = a.rich;
     const box = els.schemaRich;
     box.textContent = '';
-    els.schemaRrt.href = RRT_URL + encodeURIComponent(a.scan.url);
+    P.setToolLink(els.schemaRrt, RRT_URL, a.scan.url); // v1.7.2 (F-08): bez sekretów z zapytania
     els.richMeta.textContent = t('richMeta', IonSEO.RichResults.RULES_REVIEWED, r.rulesVersion, r.vocabVersion ? t('richVocabOn', r.vocabVersion) : t('richVocabOff'), r.visibleChecked ? t('richVisibleOn') : t('richVisibleOff'));
     // v1.4.1 (D-157): ostrzeżenie, gdy przegląd reguł jest starszy niż RULES_STALE_MONTHS.
     if (IonSEO.RichResults.isStale()) box.appendChild(P.el('p', 'ion-finding warning', t('richRulesStale', IonSEO.RichResults.RULES_STALE_MONTHS)));

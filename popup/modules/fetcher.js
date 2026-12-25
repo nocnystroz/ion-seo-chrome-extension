@@ -117,14 +117,110 @@
     if (pattern && !state.pendingOrigins.includes(pattern)) state.pendingOrigins.push(pattern);
   };
 
-  // Jedno natywne okno zgody na wszystkie brakujące domeny. Wywoływać
+  // Jedno natywne okno zgody na brakujące domeny (≤ CONSENT_LIMIT, bez adresów lokalnych / IP — F-02). Wywoływać
   // bezpośrednio w obsłudze kliknięcia (gest) — przed jakimkolwiek await.
   P.requestPendingOrigins = function requestPendingOrigins() {
     const list = [...new Set(state.pendingOrigins)];
     if (!list.length) return Promise.resolve(true);
-    return Permissions.request(list).then((granted) => {
-      if (granted) state.pendingOrigins = [];
+    const plan = P.consentPlan(list, null);
+    if (!plan.selected.length) return Promise.resolve(false);
+    return Permissions.request(plan.selected).then((granted) => {
+      if (granted) state.pendingOrigins = list.filter((o) => !plan.selected.includes(o));
       return granted;
     });
+  };
+
+  /*
+   * v1.7.2 (F-02, D-262…D-264): okno zgody na wiele originów — jeden wspólny mechanizm dla statusów linków, listy URL,
+   * linków zwrotnych hreflang i konkurencji (TF-IDF).
+   *  - consentPlan: ≤ 10 domen na okno, domyślnie bez IP / localhost / *.local / zakresów prywatnych (opt-in z ostrzeżeniem);
+   *    host bieżącej karty jest zawsze dozwolony (strona developerska na localhost);
+   *  - consentRender: zwijana pełna lista PRZED zgodą, opt-in dla adresów lokalnych, etykieta „(10 z 25)” na przycisku;
+   *  - consentRequest: wołać synchronicznie w geście kliknięcia; zapamiętuje, co nadano w tym przebiegu;
+   *  - consentGrantedRender: „Cofnij zgody z tego przebiegu” (permissions.remove) + wskazówka o Ustawieniach.
+   */
+  P.consentState = () => ({ includeLocal: false, granted: [], listOpen: false });
+
+  P.consentPlan = function consentPlan(origins, st) {
+    const tab = P.tabOrigin();
+    const own = tab ? Permissions.originFromUrl(tab) : null;
+    return Permissions.planOrigins(origins, { limit: Permissions.CONSENT_LIMIT, includeLocal: !!(st && st.includeLocal), exempt: own ? [own] : [] });
+  };
+
+  P.consentRequest = function consentRequest(origins, st) {
+    const plan = P.consentPlan(origins, st);
+    if (!plan.selected.length) return Promise.resolve({ granted: false, plan });
+    return Permissions.request(plan.selected).then((granted) => {
+      if (granted && st) st.granted = [...new Set([...(st.granted || []), ...plan.selected])];
+      return { granted, plan };
+    });
+  };
+
+  P.consentRender = function consentRender({ extra, btn, origins, st, rerender }) {
+    if (!extra || !btn) return null;
+    extra.textContent = '';
+    const plan = P.consentPlan(origins || [], st);
+    const t = P.t;
+    const cls = new Set(plan.local);
+    if (plan.all.length) {
+      const det = P.el('details', 'ion-raw');
+      det.open = !!st.listOpen;
+      det.addEventListener('toggle', () => {
+        st.listOpen = det.open;
+      });
+      det.appendChild(P.el('summary', null, t('consentListSummary', plan.all.length)));
+      const ul = P.el('ul', 'ion-plain-list ion-wrap-anywhere');
+      for (const o of plan.all) ul.appendChild(P.el('li', null, Permissions.hostnameFromOrigin(o) + (cls.has(o) ? ` ${t('consentHostLocal')}` : '')));
+      det.appendChild(ul);
+      extra.appendChild(det);
+    }
+    const pool = plan.selected.length + plan.rest.length;
+    if (plan.rest.length) extra.appendChild(P.el('p', 'ion-muted', t('consentWindowInfo', plan.selected.length, pool)));
+    if (plan.local.length) {
+      const label = P.el('label', 'ion-inline');
+      const cb = P.el('input');
+      cb.type = 'checkbox';
+      cb.checked = !!st.includeLocal;
+      cb.dataset.consent = 'local';
+      cb.addEventListener('change', () => {
+        st.includeLocal = cb.checked;
+        if (rerender) rerender();
+      });
+      label.append(cb, P.el('span', null, ` ${t('consentLocalOptIn')} (${plan.local.length})`));
+      extra.appendChild(label);
+      if (st.includeLocal) {
+        const w = P.el('p', 'ion-finding warning', t('consentLocalWarning'));
+        w.dataset.consent = 'warning';
+        extra.appendChild(w);
+      } else extra.appendChild(P.el('p', 'ion-muted', t('consentLocalSkipped', plan.skippedLocal.length)));
+    }
+    btn.disabled = !plan.selected.length;
+    btn.textContent = plan.rest.length ? t('btnAllowDomainsN', plan.selected.length, pool) : t(btn.dataset.str || 'btnAllowDomains');
+    return plan;
+  };
+
+  P.consentGrantedRender = function consentGrantedRender(container, st, onRevoked) {
+    if (!container) return;
+    container.textContent = '';
+    const n = st && st.granted ? st.granted.length : 0;
+    P.show(container, n > 0);
+    if (!n) return;
+    const box = P.el('div', 'ion-banner-text');
+    box.appendChild(P.el('span', null, P.t('consentGrantedInfo', n)));
+    const btn = P.el('button', 'ion-btn secondary', P.t('btnConsentRevoke'));
+    btn.type = 'button';
+    btn.dataset.consent = 'revoke';
+    btn.addEventListener('click', () => {
+      const list = [...st.granted];
+      Permissions.remove(list).then(() => {
+        st.granted = [];
+        // Zamiast przycisku — krótkie potwierdzenie (czytnik ekranu: role=status).
+        container.textContent = '';
+        container.appendChild(P.el('span', 'ion-banner-text', P.t('consentRevoked', list.length)));
+        if (onRevoked) onRevoked(list.length);
+      });
+    });
+    container.append(box, P.el('div', 'ion-banner-actions'));
+    container.lastChild.appendChild(btn);
   };
 })();

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.7.0",
+  "version": "1.7.2",
   "description": "__MSG_extDescription__",
   "default_locale": "pl",
   "icons": {
@@ -39,6 +39,6 @@
   },
   "minimum_chrome_version": "116",
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'"
+    "extension_pages": "script-src 'self'; object-src 'self'; form-action 'none'"
   }
 }

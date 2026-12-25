@@ -193,7 +193,8 @@
     let n = 0;
     for (const c of list) {
       try {
-        if (await chrome.cookies.remove(IonSEO.Cookies.toRemoveDetails(c))) n++;
+        const d = IonSEO.Cookies.toRemoveDetails(c);
+        if (d && (await chrome.cookies.remove(d))) n++;
       } catch {
         /* pojedyncze niepowodzenie nie przerywa */
       }
@@ -207,6 +208,7 @@
     const now = Date.now() / 1000;
     for (const c of list) {
       const d = c.url ? c : IonSEO.Cookies.toSetDetails(c);
+      if (!d) continue; // v1.7.2 (F-01): niepoprawna domena / ścieżka — nigdy nie budujemy adresu z niezwalidowanego napisu
       if (typeof d.expirationDate === 'number' && d.expirationDate <= now) continue;
       try {
         if (await chrome.cookies.set(d)) n++;

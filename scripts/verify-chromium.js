@@ -22,6 +22,7 @@
  *  O — v1.6.2 trafność reguł: wyniki wstępne poza migawką, dokument inny niż HTML (obraz), fałszywe alarmy w prawdziwym DOM
  *      (kotwice, SVG, obraz 2×, piksel, meta w shadow root), deklaratywny shadow DOM; w E: nagłówki cache bez pamięci podręcznej):
  *  P — v1.6.3 panel: porcjowanie na dużej stronie (WU-08 / 16), kontrast i rozmiar tekstu, nagłówki, treść dociągana (WL-21);
+ *  (v1.7.2: w D dodatkowo import złośliwego pliku ciasteczek — F-01; reszta poprawek v1.7.2 w jsdom, D-270)
  *  Q — v1.7.0 plakietka na ikonie: Ustawienia (podgląd, wybór wartości), wartości z analizy w panelu, opt-in webRequest (status
  *      i przekierowania każdej strony), kolejka priorytetów, restart service workera, zamknięcie karty (Q_SHOT=plik.png zapisuje zrzut karty);
  *  A) rozpakowany ZIP bez zmian — uprawnienia, menu, panel, opcje, baner „Kliknij ikonę”;
@@ -1694,6 +1695,25 @@ async function partD() {
     await confirmYes(panel, '#clean-confirm');
     const restored = await sw.evaluate(async () => { for (let i = 0; i < 60; i++) { const c = (await chrome.cookies.getAll({ domain: '127.0.0.1', name: 'sid' }))[0]; if (c && c.httpOnly) return true; await new Promise((r) => setTimeout(r, 100)); } return false; });
     ok(restored, 'D: „Przywróć poprzedni stan” — HttpOnly z powrotem');
+
+    // v1.7.2 (F-01, D-261): import złośliwego pliku — wpisy z „domeną” zawierającą / albo ? są odrzucane (dawniej przechodziły jako ten sam serwis).
+    {
+      await openView(panel, 'cookies');
+      const evil = { format: 'ion-seo-cookies', version: 1, cookies: [
+        { name: 'zly1', value: 'x', domain: 'localhost/.127.0.0.1', path: '/' },
+        { name: 'zly2', value: 'x', domain: 'localhost?.127.0.0.1', path: '/' },
+        { name: 'dobre171', value: 'ok', domain: '127.0.0.1', path: '/' },
+      ] };
+      const pimp = panel.evaluate((t) => window.IonPanel.cookiesImportText(t), JSON.stringify(evil));
+      await panel.waitForSelector('#cki-import-confirm [data-confirm="yes"]', { timeout: 8000 });
+      const boxText = await panel.$eval('#cki-import-confirm', (e) => e.textContent);
+      await panel.click('#cki-import-confirm [data-confirm="yes"]');
+      const imported = await pimp;
+      const names = await sw.evaluate(async () => (await chrome.cookies.getAll({})).map((c) => `${c.name}@${c.domain}`));
+      ok(imported === 1 && names.some((x) => x.startsWith('dobre171@')) && !names.some((x) => /^zly/.test(x)), 'D: v1.7.2 F-01 — import złośliwego pliku: tylko poprawny wpis zapisany, zły host nie dostał ciasteczek', JSON.stringify({ imported, names }));
+      ok(/niepoprawn/i.test(boxText) && boxText.includes('127.0.0.1'), 'D: v1.7.2 F-01 — okno potwierdzenia: domeny docelowe i liczba odrzuconych', boxText.slice(0, 200));
+      await sw.evaluate(async () => { await chrome.cookies.remove({ url: 'http://127.0.0.1/', name: 'dobre171' }); });
+    }
 
     // --- „Wyłącz JS na tej karcie” (F-DEV-06) ---
     await target.goto(`${srv.base}/js/`);

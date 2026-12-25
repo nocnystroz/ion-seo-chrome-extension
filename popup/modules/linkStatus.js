@@ -18,6 +18,7 @@
   const CAT_KEYS = { ok: 'lstOk', redirect: 'lstRedirect', 'client-error': 'lstClientError', 'server-error': 'lstServerError', network: 'lstNetwork', blocked: 'lstBlocked' };
   const CAT_CLS = { ok: 'ok', redirect: 'warn', 'client-error': 'err', 'server-error': 'err', network: 'err', blocked: '' };
   let table = null;
+  const consent = P.consentState(); // v1.7.2 (F-02): opt-in dla adresów lokalnych i zgody nadane w tym przebiegu
 
   P.linkStatusFor = function linkStatusFor() {
     const s = state.linkStatus;
@@ -57,8 +58,12 @@
     const s = P.linkStatusFor();
     P.show(els.lstOutput, !!(s && s.rows.length));
     P.show(els.lstPermission, !!(s && s.summary && s.summary.blockedOrigins.length && !s.running));
+    P.consentGrantedRender(els.lstGranted, consent);
     if (!s) return;
-    if (s.summary && s.summary.blockedOrigins.length) els.lstPermissionText.textContent = t('lstPermNeeded', s.summary.blockedOrigins.length, s.summary.blockedOrigins.map((o) => IonSEO.Permissions.hostnameFromOrigin(o)).slice(0, 8).join(', '));
+    if (s.summary && s.summary.blockedOrigins.length) {
+      els.lstPermissionText.textContent = t('lstPermNeeded', s.summary.blockedOrigins.length, s.summary.blockedOrigins.map((o) => IonSEO.Permissions.hostnameFromOrigin(o)).slice(0, IonSEO.Permissions.CONSENT_LIMIT).join(', '));
+      P.consentRender({ extra: els.lstConsent, btn: els.btnLstAllow, origins: s.summary.blockedOrigins, st: consent, rerender: render });
+    }
     if (!s.rows.length) return;
     els.lstChips.textContent = '';
     // WU-06: w trakcie sprawdzania `summary` jest jeszcze null — częściowe wyniki liczymy na bieżąco.
@@ -126,18 +131,21 @@
     return s.promise;
   };
 
-  // „Zezwól i sprawdź” — okno zgody w geście (przed jakimkolwiek await).
+  // „Zezwól i sprawdź” — okno zgody w geście (przed jakimkolwiek await). v1.7.2 (F-02): ≤ 10 domen na okno, bez adresów
+  // lokalnych / IP (chyba że opt-in); kolejne domeny — kolejnym kliknięciem.
   function onAllow() {
     const s = P.linkStatusFor();
     if (!s || !s.summary || !s.summary.blockedOrigins.length) return;
-    const origins = [...s.summary.blockedOrigins];
-    P.Permissions.request(origins).then((granted) => {
+    P.consentRequest(s.summary.blockedOrigins, consent).then(({ granted, plan }) => {
+      if (!plan.selected.length) return;
       if (!granted) {
         els.lstStatus.textContent = t('bannerAllowDenied');
         return;
       }
-      const blocked = s.rows.filter((r) => r.result.category === 'blocked').map((r) => r.target);
-      P.linkStatusRun(blocked);
+      const sel = new Set(plan.selected);
+      const blocked = s.rows.filter((r) => r.result.category === 'blocked' && sel.has(r.result.origin)).map((r) => r.target);
+      P.consentGrantedRender(els.lstGranted, consent);
+      return P.linkStatusRun(blocked);
     });
   }
 

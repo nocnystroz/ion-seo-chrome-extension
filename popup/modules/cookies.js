@@ -380,7 +380,12 @@
       return null;
     }
     const skipped = v.skipped.map((s) => `${s.name}: ${t(s.reason)}`).join(' · ');
-    const ok = await P.confirmBox(els.ckiImportConfirm, { text: t('ckiImportConfirm', v.cookies.length, v.skipped.length, P.pageSite()), detail: skipped || null });
+    // v1.7.2 (F-01): okno wypisuje DOMENY DOCELOWE (unikalne, do 8, „+N więcej”) i liczbę wpisów odrzuconych za niepoprawną domenę.
+    const SHOW = 8;
+    const doms = v.domains || [];
+    const domLine = doms.length ? t('ckiImportDomains', doms.slice(0, SHOW).join(', ') + (doms.length > SHOW ? ` ${t('ckiImportMore', doms.length - SHOW)}` : '')) : '';
+    const invalidLine = v.invalid ? t('ckiImportInvalid', v.invalid) : '';
+    const ok = await P.confirmBox(els.ckiImportConfirm, { text: t('ckiImportConfirm', v.cookies.length, v.skipped.length, P.pageSite()), detail: [domLine, invalidLine, skipped].filter(Boolean).join(' ') || null });
     if (!ok) {
       els.ckiManageStatus.textContent = t('opCancelled');
       return null;

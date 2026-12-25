@@ -1,4 +1,4 @@
-# Ion SEO 1.6.1 — checklista publikacji w Chrome Web Store
+# Ion SEO 1.7.2 — checklista publikacji w Chrome Web Store
 
 Te kroki wykonuje **właściciel**: konto, płatność, weryfikacja i publikacja to działania nieodwracalne / na zewnętrznym koncie (Claude ich nie wykonuje — D-98).
 
@@ -20,7 +20,7 @@ Te kroki wykonuje **właściciel**: konto, płatność, weryfikacja i publikacja
 
 ## 3. Paczka
 
-- [ ] `./scripts/build-zip.sh` → **`dist/ion-seo-v1.6.3.zip`** (skrypt sprawdza, że `_locales` są aktualne i że w ZIP-ie nie ma tests/docs/scripts/node_modules/package*.json)
+- [ ] `./scripts/build-zip.sh` → **`dist/ion-seo-v1.7.2.zip`** (skrypt sprawdza, że `_locales` są aktualne i że w ZIP-ie nie ma tests/docs/scripts/node_modules/package*.json)
 - [ ] `npm test` zielony i `scripts/verify-chromium.js` na rozpakowanym ZIP-ie (instrukcja w nagłówku skryptu)
 - [ ] Ręczna lista kontrolna w Chrome stabilnym: [docs/RECZNA-LISTA-KONTROLNA.md](../RECZNA-LISTA-KONTROLNA.md) — co najmniej sekcje „blokujące wydanie”
 - [ ] Upload ZIP-a w Dashboard → New item
@@ -64,6 +64,7 @@ Recenzja „zwykle kilka dni, może potrwać kilka tygodni”; dłużej przy **s
 - [ ] **v1.4.3 (konfigurowalny Przegląd):** bez nowych uprawnień, typów danych i połączeń; nowy klucz `chrome.storage.local` `ionseo_overview` (identyfikatory i kolejność kart, bez danych stron) — „Website content” / „User activity” bez zmian. Zrzut `assets/screenshots/{pl,en}/01-przeglad.png` odświeżony (przycisk „✎ Dostosuj”); opcjonalnie w opisie listingu: „customisable Overview”. Zaktualizuj politykę pod publicznym adresem do 1.4.3 ([docs/PRIVACY.md](../PRIVACY.md))
 - [ ] **v1.6.0 (AEO i hreflang):** bez nowych uprawnień i typów danych; „Pobierz jak GPTBot” używa istniejącego opcjonalnego `declarativeNetRequestWithHostAccess` (uzasadnienie „jak bot” w [PRIVACY-PRACTICES.md](PRIVACY-PRACTICES.md) obejmuje GPTBota od v1.4.0); nowe linki zewnętrzne tylko do dokumentacji (developers.google.com, web.dev, developer.chrome.com, developer.mozilla.org, w3.org, ogp.me), otwierane kliknięciem, bez adresu analizowanej strony. Opcjonalnie w listingu: „hreflang checks and AI bot readiness (hints, not a score)” — **nie** pisać „AEO score” ani obietnic widoczności w AI. Zrzuty w `assets/screenshots/{pl,en}` odświeżone; zaktualizuj politykę pod publicznym adresem do wersji 1.6.0 ([docs/PRIVACY.md](../PRIVACY.md))
 - [ ] **v1.7.0 (plakietka na ikonie):** bez nowych uprawnień, typów danych i połączeń — status i przekierowania każdej strony korzystają z już opisanego, opcjonalnego `webRequest` (tryb zaawansowany, domeny ze zgodą); w uzasadnieniu uprawnienia `webRequest` dopisz, że dane służą też plakietce na ikonie (lokalnie, `storage.session`, bez wysyłki). Zrzuty ekranu bez zmian (plakietki nie widać w panelu); opcjonalnie dodaj zrzut karty „Plakietka na ikonie” z Ustawień. Przed publikacją lista 6p (O-10).
+- [ ] **v1.7.2 (poprawki bezpieczeństwa):** bez nowych uprawnień, typów danych i połączeń; zgody na domeny są węższe (≤ 10 domen na okno, adresy lokalne tylko po opt-inie, cofnięcie zgód z przebiegu) — w uzasadnieniu opcjonalnych zgód na hosty możesz dopisać, że są nadawane per domena na kliknięcie i cofane z poziomu panelu / Ustawień; CSP stron rozszerzenia dostało `form-action 'none'` (`base-uri 'none'` wycofane — D-268). Zaktualizuj politykę pod publicznym adresem do 1.7.2 ([docs/PRIVACY.md](../PRIVACY.md)). Przed publikacją lista 6q (O-11): import ciasteczek ze złośliwym plikiem i okno zgody z wieloma domenami w prawdziwym Chrome.
 - [ ] **v1.6.4 (ikona):** bez nowych uprawnień, typów danych i połączeń. Ikona 128 px w paczce jest nowa (litera „o” z logo ion301) — wgraj ją i **nowe kafelki** (`assets/promo-small-440x280.png`, `assets/promo-marquee-1400x560.png`); zrzuty ekranu bez zmian (pokazują panel, nie ikonę paska). Przed publikacją właściciel akceptuje wygląd ikony (D-246, lista 6o).
 - [ ] Kod nie jest zaciemniony (minifikowane są tylko biblioteki z `lib/` z banerami i licencjami — `THIRD-PARTY.md`); polityka zabrania obfuskacji, minifikacja jest dozwolona [W: przy pytaniu recenzenta wskazać źródła bibliotek]
 - [ ] **Ocena ryzyka v1.1.0 (D-118):** trzy nowe opcjonalne uprawnienia zwiększają ryzyko dłuższej recenzji i pytań o „single purpose”/minimalne uprawnienia; najbardziej wrażliwe: `browsingData` (ostrzeżenie Chrome) i `cookies` (dane uwierzytelniające). Kod działa bez nich (przyciski opt-in zwracają „nie przyznano”).

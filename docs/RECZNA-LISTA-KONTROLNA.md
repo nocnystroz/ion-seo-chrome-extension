@@ -334,6 +334,24 @@ Niezweryfikowane w prawdziwym Chrome (headless nie ma paska narzędzi, a okno zg
 | 6p.13 | Przełącz język UI PL ↔ EN i wyświetl podpowiedzi (najazd, klawiatura) na elementach karty | Teksty i tooltipy w obu językach, ten sam sens; podpowiedź ikony w języku UI | |
 | 6p.14 | Ikona przy powiększeniu systemu 200 % i na ekranie HiDPI | Plakietka czytelna, tekst nie ucięty (≤ 4 znaki) | |
 
+## 6q. Nowe w v1.7.2 — poprawki bezpieczeństwa (B)
+
+Niezweryfikowane w prawdziwym Chrome (natywne okno zgody `permissions.request` i zapis ciasteczek to UI / silnik przeglądarki; D-261…D-270, O-11). Testy jsdom i Chromium (Playwright) pokrywają logikę, ale nie to, co użytkownik widzi w oknie Chrome.
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6q.1 | **F-01 — import ciasteczek ze złośliwym plikiem.** Na stronie `https://example.com/` włącz pełny dostęp do ciasteczek (opt-in), wyeksportuj JSON, zapisz kopię i edytuj: dopisz wpisy z `domain` równym `bank.pl/.example.com`, `evil.com?.example.com`, `EXAMPLE.COM`, `user@bank.pl` oraz poprawne `.example.com` i `cdn.example.com`. Import pliku | Okno potwierdzenia wypisuje domeny docelowe (`example.com`, `cdn.example.com`) i liczbę odrzuconych wpisów z niepoprawną domeną (4); po potwierdzeniu w `chrome://settings/content/all?searchSubpage=bank.pl` **brak** ciasteczek od wtyczki, na example.com tylko poprawne wpisy; „Cofnij” przywraca poprzedni stan | |
+| 6q.2 | Import pliku z ≥ 12 różnymi subdomenami tego samego serwisu | Okno potwierdzenia pokazuje 8 domen i „+N więcej”; brak ucięcia przycisków w wąskim panelu | |
+| 6q.3 | **F-02 — okno zgody z wieloma domenami.** Otwórz stronę z linkami do ≥ 25 różnych domen zewnętrznych (np. lista partnerów, katalog), Linki → zakres „Wszystkie” → „Sprawdź statusy” | Baner: „Nie sprawdzono celów w N domenach…”, **zwijana** pełna lista wszystkich domen, przycisk „Zezwól i sprawdź (10 z N)” | |
+| 6q.4 | Kliknij przycisk | Natywne okno Chrome wymienia **≤ 10** domen (czy lista jest czytelna i czy ostrzeżenie Chrome jest zrozumiałe); po zgodzie sprawdzone tylko te domeny, baner zostaje z kolejnymi („10 z N − 10”); kolejne kliknięcia — kolejne okna | |
+| 6q.5 | Strona z linkami do `http://localhost:3000/`, `http://127.0.0.1/`, `http://192.168.0.5/`, `http://10.0.0.1/`, `http://printer.local/` | Domyślnie pominięte (informacja „Pominięto N adresów IP / lokalnych…”), zero żądań do nich; po zaznaczeniu opt-inu pojawia się wyraźne ostrzeżenie, a okno Chrome obejmuje te hosty | |
+| 6q.6 | Po przebiegu: „Cofnij zgody z tego przebiegu” | Zgody znikają: `chrome://extensions` → Szczegóły wtyczki → Dostęp do witryny oraz Ustawienia → Zatwierdzone domeny nie zawierają domen z przebiegu; zgoda na domenę bieżącej karty nietknięta | |
+| 6q.7 | Lista URL z 25 domenami i dwoma adresami lokalnymi; hreflang: strona z ≥ 11 wersjami językowymi na różnych domenach → „Sprawdź linki zwrotne” → „Zezwól…” | To samo zachowanie: ≤ 10 domen w oknie, pełna lista przed zgodą, filtr lokalnych, cofnięcie zgód | |
+| 6q.8 | **F-04 — tryb zaawansowany.** Włącz tryb zaawansowany, wejdź na adres z przekierowaniem i parametrem `?access_token=ABC123`, HTTP → „Łańcuch przekierowań”, eksport CSV / JSON / XLSX | W tabeli i w plikach `[redacted]` zamiast tokenu; kody i kolejność hopów bez zmian | |
+| 6q.9 | **F-05 — import ustawień.** Wyeksportuj ustawienia, w pliku ustaw `"autoFetch": true`, `"netT3": true` i dopisz klucz `"zlosliwy": 1`, zaimportuj | Natywne okno potwierdzenia wymienia flagi; po „Anuluj” flagi bez zmian, reszta ustawień zapisana, status informuje o niezmienionych flagach i pominiętym kluczu | |
+| 6q.10 | **F-08 — linki narzędzi.** Karta z adresem `?token=SEKRET&page=2` → Wydajność → „PageSpeed Insights”; Dane strukturalne → „Rich Results Test” | Adres w otwartej karcie narzędzia ma `token=[redacted]` i `page=2`; obok linku informacja o zmianie | |
+| 6q.11 | **F-10 — CSP.** Przejdź po panelu, Ustawieniach, raporcie do druku i eksporcie; konsola stron rozszerzenia | Brak błędów CSP (`form-action`); „Kopiuj jako Markdown” zachowuje linki względne jako bezwzględne, podgląd „bez JS” ładuje obrazy i style strony; wszystko działa jak w 1.7.0 | |
+
 ## 7. Trafność i odporność na realnych stronach (J)
 
 | # | Krok | Oczekiwany wynik | Wynik |
