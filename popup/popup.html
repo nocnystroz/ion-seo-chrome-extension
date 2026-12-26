@@ -975,6 +975,12 @@
           <a id="perf-psi" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnPsi" data-tip="tipPsi"></a>
           <a id="perf-crux" class="ion-btn secondary" href="#" target="_blank" rel="noopener noreferrer" data-str="btnCruxVis" data-tip="tipCrux"></a>
         </div>
+        <!-- Polecana wtyczka ion301: zwykły link na kliknięcie (bez żądań z rozszerzenia) -->
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="perfRecoTitle" role="heading" aria-level="2"></div>
+          <p class="ion-muted" data-str="perfRecoText"></p>
+          <a id="perf-reco" class="ion-btn secondary" href="https://ion301.com/pl/narzedzia/deploy-quality-lab/?utm_source=ion-seo&amp;utm_medium=browser-extension-perf" target="_blank" rel="noopener noreferrer" data-str="btnPerfReco" data-tip="tipPerfReco"></a>
+        </div>
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="perfTitle" data-gloss="cwv" role="heading" aria-level="2"></div>
@@ -1115,15 +1121,15 @@
     <section id="view-cookies" class="ion-view" role="tabpanel">
       <p id="cookies-placeholder" class="ion-muted" data-str="needAnalysis"></p>
       <div id="cookies-results" class="ion-hidden">
+        <div id="cki-perm" class="ion-banner warn ion-hidden">
+          <div class="ion-banner-text"><span data-str="ckiPermText"></span>
+            <p class="ion-muted" data-str="ckiPermHint"></p></div>
+          <div class="ion-banner-actions"><button id="btn-cki-perm" class="ion-btn" type="button" data-str="btnCkiPerm" data-tip="tipCkiPerm"></button></div>
+        </div>
         <div class="ion-card">
           <div class="ion-card-head">
             <div class="ion-card-title" data-str="ckiTitle" role="heading" aria-level="2"></div>
             <button id="btn-cki-read" class="ion-btn secondary" type="button" data-str="btnCkiRead" data-tip="tipCkiRead"></button>
-          </div>
-          <div id="cki-perm" class="ion-banner warn ion-hidden">
-            <div class="ion-banner-text"><span data-str="ckiPermText"></span>
-              <p class="ion-muted" data-str="ckiPermHint"></p></div>
-            <div class="ion-banner-actions"><button id="btn-cki-perm" class="ion-btn" type="button" data-str="btnCkiPerm" data-tip="tipCkiPerm"></button></div>
           </div>
           <p id="cki-mode" class="ion-muted"></p>
           <div id="cki-status" class="ion-muted" role="status"></div>
@@ -1320,19 +1326,27 @@
           <div id="har-findings"></div>
           <div class="ion-card-title" data-str="resByTypeTitle" role="heading" aria-level="2"></div>
           <div id="har-types"></div>
-          <div class="ion-card-title" data-str="resPartyTitle" role="heading" aria-level="2"></div>
-          <p id="har-party" class="ion-muted"></p>
-          <div id="har-domains"></div>
-          <p id="har-list-note" class="ion-muted"></p>
-          <div class="ion-card-title" data-str="resWaterfallTitle" role="heading" aria-level="2"></div>
-          <div id="har-waterfall" class="ion-waterfall"></div>
-          <div class="ion-card-title" data-str="harCacheTitle" role="heading" aria-level="2"></div>
-          <div id="har-cache-findings"></div>
-          <div id="har-cache"></div>
+        </div>
+        <!-- v1.7.3: przebieg wczytywania zamiast powtórzenia zakładek Zasoby / Cache (shared/seo/loadPath.js) -->
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="harLcpTitle" role="heading" aria-level="2"></div>
+          <p class="ion-muted" data-str="harLcpIntro"></p>
+          <div id="har-lcp"></div>
+        </div>
+        <div class="ion-card">
+          <div class="ion-card-title" data-str="harWfTitle" role="heading" aria-level="2"></div>
+          <p class="ion-muted" data-str="harWfLegend"></p>
+          <label id="har-wf-filter-row" class="ion-www-row ion-hidden"><input id="har-wf-critical" type="checkbox" checked /> <span id="har-wf-critical-label" data-str="harWfBlockingOnly"></span></label>
+          <p id="har-wf-note" class="ion-muted" role="status"></p>
+          <div id="har-wf" class="ion-hwf"></div>
+        </div>
+        <div class="ion-card">
           <div class="ion-card-title" data-str="harCookiesTitle" role="heading" aria-level="2"></div>
           <p class="ion-muted" data-str="harCookiesHint"></p>
           <div id="har-cookies-findings"></div>
           <div id="har-cookies"></div>
+        </div>
+        <div class="ion-card">
           <div class="ion-card-title" data-str="harEntriesTitle" role="heading" aria-level="2"></div>
           <div id="har-entries"></div>
           <div class="ion-actions ion-export-bar" data-export-bar="harEntries" data-formats="csv,xlsx"></div>
@@ -1675,6 +1689,7 @@
   <script src="../shared/seo/cookiePatterns.js"></script>
   <script src="../shared/seo/cookies.js"></script>
   <script src="../shared/seo/har.js"></script>
+  <script src="../shared/seo/loadPath.js"></script>
   <script src="../shared/seo/cmp.js"></script>
   <script src="../shared/seo/trackers.js"></script>
   <script src="../shared/seo/banner.js"></script>

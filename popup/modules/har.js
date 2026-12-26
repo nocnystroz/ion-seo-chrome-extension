@@ -8,8 +8,10 @@
  *  F-HAR-02 zapis .har z redakcją domyślnie WŁĄCZONĄ, podglądem tego, co
  *           zniknie, i potwierdzeniem przy wyłączonej redakcji;
  *  F-HAR-03 import .har (DevTools / inne narzędzia) — tylko lokalnie, limity i
- *           walidacja w shared/seo/har.js; analiza: zasoby, wodospad, cache,
- *           ciasteczka (bez wartości), lista wpisów;
+ *           walidacja w shared/seo/har.js; analiza: zasoby (chipy, typy),
+ *           v1.7.3 ścieżka do LCP i czytelny wodospad (shared/seo/loadPath.js,
+ *           bez powtórzenia tabel z zakładek Zasoby / Cache), ciasteczka (bez
+ *           wartości), lista wpisów;
  *  F-HAR-04 porównanie dwóch HAR / nagrań (przed / po).
  * Nagrania i importy żyją wyłącznie w pamięci panelu (state.har) — nic w
  * storage.local, nic poza urządzeniem; zamknięcie panelu je usuwa.
@@ -200,6 +202,246 @@
     return els.harPage.value === '__first' ? undefined : els.harPage.value;
   }
 
+  // ---------- v1.7.3: przebieg wczytywania (ścieżka do LCP, wodospad) ----------
+  const STAGE_KEYS = { ttfb: 'lpStageTtfb', delay: 'lpStageDelay', load: 'lpStageLoad', render: 'lpStageRender' };
+  const STAGE_DESC = { ttfb: 'lpStageDescTtfb', delay: 'lpStageDescDelay', load: 'lpStageDescLoad', render: 'lpStageDescRender' };
+  const MARK = { fcp: 'FCP', lcp: 'LCP', dcl: 'DCL', load: 'load' };
+  const WF_MAX_ROWS = 500;
+  const ms0 = (v) => `${Math.round(v)} ms`;
+  // Krótka nazwa wpisu: ostatni segment ścieżki (+ zapytanie skrócone); host jest w nagłówku grupy.
+  function shortName(url) {
+    try {
+      const u = new URL(H().redactUrl(url));
+      const seg = u.pathname.split('/').filter(Boolean).pop() || u.pathname || '/';
+      return decodeURIComponentSafe(seg).slice(0, 80) + (u.search ? ` ${u.search.slice(0, 30)}${u.search.length > 30 ? '…' : ''}` : '');
+    } catch {
+      return String(url).slice(0, 80);
+    }
+  }
+  function decodeURIComponentSafe(s) {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  }
+  const typeLabel = (type) => t((P.RES_TYPE_KEYS || {})[type] || 'resOther');
+
+  function renderLcp(item, A, W) {
+    const box = els.harLcp;
+    box.textContent = '';
+    const L = W.path;
+    if (!L.available) {
+      const key = L.reason === 'no-ttfb' ? 'lpNoTtfb' : item.source === 'import' ? 'lpNoLcpImport' : 'lpNoLcpRecord';
+      box.appendChild(P.el('p', 'ion-muted', t(key)));
+      return;
+    }
+    const head = P.el('p', 'ion-hlp-head', t('lpHead', Math.round(L.lcp), Math.round(L.ttfb)));
+    box.appendChild(head);
+    const facts = [];
+    if (L.el && L.el.tag) facts.push(t('lpElement', `<${L.el.tag}>${L.el.loading ? ` loading=${L.el.loading}` : ''}${L.el.fetchPriority ? ` fetchpriority=${L.el.fetchPriority}` : ''}`));
+    if (L.resource) facts.push(t('lpResource', H().redactUrl(L.resource.url)));
+    for (const f of facts) box.appendChild(P.el('p', 'ion-muted ion-wrap-anywhere', f));
+    if (L.text) box.appendChild(P.el('p', 'ion-muted', t('lpText')));
+    if (L.resourceMissing) box.appendChild(P.el('p', 'ion-muted', t('lpMissing')));
+    if (L.resource && L.resource.cached) box.appendChild(P.el('p', 'ion-muted', t('lpCached')));
+    // Pasek etapów (∝ czasowi, dekoracja) + legenda z przyciskami etapów (klawiatura, czytnik ekranu).
+    const bar = P.el('div', 'ion-hlp-bar');
+    bar.setAttribute('aria-hidden', 'true');
+    const legend = P.el('div', 'ion-hlp-legend');
+    legend.setAttribute('role', 'group');
+    legend.setAttribute('aria-label', t('harLcpTitle'));
+    const shown = L.stages.filter((s) => s.ms > 0 || s.key === 'ttfb');
+    if (!item.view.stage || !shown.some((s) => s.key === item.view.stage)) item.view.stage = L.dominant;
+    const detail = P.el('div', 'ion-hlp-detail');
+    detail.setAttribute('role', 'status');
+    for (const s of shown) {
+      const seg = P.el('span', `s-${s.key}`);
+      seg.style.flexGrow = String(Math.max(1, s.ms));
+      bar.appendChild(seg);
+      const b = P.el('button', `ion-btn secondary ion-btn-small ion-hlp-btn${s.over ? ' over' : ''}`);
+      b.type = 'button';
+      b.append(P.el('i', `s-${s.key}`), document.createTextNode(t('lpStageBtn', t(STAGE_KEYS[s.key]), s.ms, s.pct)));
+      b.dataset.stage = s.key;
+      b.setAttribute('aria-pressed', s.key === item.view.stage ? 'true' : 'false');
+      P.tip(b, 'tipLpStage');
+      b.addEventListener('click', () => {
+        item.view.stage = s.key;
+        for (const x of legend.children) x.setAttribute('aria-pressed', x.dataset.stage === s.key ? 'true' : 'false');
+        renderStage(detail, L.stages.find((y) => y.key === s.key), L);
+      });
+      legend.appendChild(b);
+    }
+    box.append(bar, legend, detail);
+    renderStage(detail, L.stages.find((y) => y.key === item.view.stage), L);
+    if (L.advice.length) {
+      box.appendChild(P.el('div', 'ion-card-subtitle', t('lpAdviceTitle')));
+      const ul = P.el('ul', 'ion-hlp-advice');
+      for (const a of L.advice) ul.appendChild(P.el('li', null, t(a.key, ...a.params)));
+      box.appendChild(ul);
+    }
+    // Łańcuch zależności: tylko z _initiator (DevTools); inaczej jawnie „brak danych”.
+    if (L.resource) {
+      const C = IonSEO.LoadPath.chain(A, L.resource.url, W.rows);
+      box.appendChild(P.el('div', 'ion-card-subtitle', t('lpChainTitle')));
+      if (C.available && C.steps.length > 1) {
+        const ol = P.el('ol', 'ion-hlp-chain');
+        for (const st of C.steps) ol.appendChild(P.el('li', 'ion-wrap-anywhere', `${shortName(st.url)} · ${typeLabel(st.type)} · ${ms0(st.start)}–${ms0(st.end)}${st.initiatorType ? ` · ${st.initiatorType}` : ''}`));
+        box.append(ol, P.el('p', 'ion-muted', t('lpChainFrom')));
+      } else if (C.available) box.appendChild(P.el('p', 'ion-muted', t('lpChainDirect')));
+      else {
+        box.appendChild(P.el('p', 'ion-muted', t('lpChainNone')));
+        if (L.resource.initiator && L.resource.initiator.rt) box.appendChild(P.el('p', 'ion-muted', t('lpChainRt', L.resource.initiator.type)));
+      }
+    }
+    box.appendChild(P.el('p', 'ion-muted', t('lpNote')));
+  }
+
+  function renderStage(box, s, L) {
+    box.textContent = '';
+    if (!s) return;
+    box.appendChild(P.el('p', null, `${t(STAGE_KEYS[s.key])}: ${t(STAGE_DESC[s.key])}`));
+    box.appendChild(P.el('p', 'ion-muted', t('lpStageRange', Math.round(s.start), Math.round(s.end), s.inFlight) + (s.over ? ` · ${t('lpOver', IonSEO.LoadPath.IDEAL[s.key])}` : '')));
+    if (!s.top.length) {
+      box.appendChild(P.el('p', 'ion-muted', t('lpStageNone')));
+      return;
+    }
+    const ul = P.el('ul', 'ion-list-small');
+    for (const r of s.top) {
+      const blk = r.blocking === 'yes' ? ` · ${t('harWfBlockYes')}` : r.blocking === 'inferred' ? ` · ${t('harWfBlockInferred')}` : '';
+      const li = P.el('li', 'ion-wrap-anywhere', `${shortName(r.url)} (${r.host}) · ${typeLabel(r.type)} · ${ms0(r.start)}–${ms0(r.end)}${r.transfer ? ` · ${kb(r.transfer)}` : ''}${blk}${r === L.resource ? ` · ${t('harWfLcpRes')}` : ''}`);
+      li.title = H().redactUrl(r.url);
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+  }
+
+  // Tło ścieżki: przerwy bez ruchu sieci (kreskowane) i kreski znaczników — jeden napis CSS na wszystkie wiersze.
+  function trackBackground(W) {
+    const pc = (v) => `${Math.min(100, Math.max(0, (v / W.end) * 100)).toFixed(2)}%`;
+    const layers = [];
+    for (const m of W.markers) layers.push(`linear-gradient(to right, transparent calc(${pc(m.t)} - 1px), var(--ion-hwf-${m.key}) calc(${pc(m.t)} - 1px), var(--ion-hwf-${m.key}) ${pc(m.t)}, transparent ${pc(m.t)})`);
+    for (const g of W.gaps) layers.push(`linear-gradient(to right, transparent ${pc(g.start)}, var(--ion-hwf-gap) ${pc(g.start)}, var(--ion-hwf-gap) ${pc(g.end)}, transparent ${pc(g.end)})`);
+    return layers.join(', ');
+  }
+
+  function rowDetail(r) {
+    const parts = [r.known && r.waitEnd !== null ? t('harWfRowDetail', Math.round(r.start), Math.round(r.end), Math.round(r.waitEnd - r.start), Math.round(r.end - r.waitEnd)) : t('harWfRowDetailNoPhases', Math.round(r.start), Math.round(r.end))];
+    parts.push(`${typeLabel(r.type)}${r.status ? ` · HTTP ${r.status}` : ''}${r.transfer ? ` · ${kb(r.transfer)}` : ''}${r.size ? ` (${t('colDecoded')}: ${kb(r.size)})` : ''}${r.cached ? ` · ${t('harWfCached')}` : ''}`);
+    if (r.blocking === 'yes') parts.push(t('harWfBlockYes'));
+    else if (r.blocking === 'inferred') parts.push(t('harWfBlockInferred'));
+    else if (r.blocking === 'unknown') parts.push(t('harWfBlockUnknown'));
+    if (r.priority) parts.push(t('harWfPriority', r.priority));
+    if (r.initiator && r.initiator.url) parts.push(t('harWfInitiator', H().redactUrl(r.initiator.url)));
+    else if (r.initiator && r.initiator.type) parts.push(t('harWfInitiatorType', r.initiator.type));
+    if (r.cacheControl) parts.push(t('harWfCacheControl', r.cacheControl));
+    return parts;
+  }
+
+  function renderWf(item, W) {
+    const box = els.harWf;
+    box.textContent = '';
+    const v = item.view;
+    const canFilter = !!W.cutoff || W.blockingKnown;
+    if (v.critical === null) v.critical = canFilter;
+    P.show(els.harWfFilterRow, canFilter);
+    els.harWfCritical.checked = canFilter && v.critical;
+    els.harWfCriticalLabel.textContent = W.cutoff ? t('harWfCritical', MARK[W.cutoff.key]) : t('harWfBlockingOnly');
+    const on = canFilter && v.critical;
+    const visible = W.rows.filter((r) => !on || r.critical);
+    const capped = visible.slice(0, WF_MAX_ROWS);
+    const capSet = new Set(capped);
+    els.harWfNote.textContent = [t('harWfShown', capped.length, W.rows.length), W.blockingKnown ? '' : t('harWfBlockingNote')].filter(Boolean).join(' ');
+    const pc = (x) => `${Math.min(100, Math.max(0, (x / W.end) * 100))}%`;
+    const bg = trackBackground(W);
+    // Oś: znaczniki (te same czasy łączone w jedną etykietę) i skala.
+    const axis = P.el('div', 'ion-hwf-axis');
+    axis.setAttribute('aria-hidden', 'true');
+    const merged = [];
+    for (const m of W.markers.slice().sort((a, b) => a.t - b.t)) {
+      const last = merged[merged.length - 1];
+      if (last && (m.t - last.t) / W.end < 0.06) last.label += `/${MARK[m.key]}`;
+      else merged.push({ t: m.t, key: m.key, label: MARK[m.key] });
+    }
+    for (const m of merged) {
+      const lab = P.el('span', `ion-hwf-mark m-${m.key}`, `${m.label} ${Math.round(m.t)}`);
+      const x = (m.t / W.end) * 100;
+      lab.style.left = pc(m.t);
+      // Przy krawędziach etykieta wyrównana do środka osi, żeby nie wychodziła poza wodospad.
+      if (x > 80) lab.classList.add('edge-r');
+      else if (x < 12) lab.classList.add('edge-l');
+      axis.appendChild(lab);
+    }
+    box.appendChild(axis);
+    const markText = W.markers.map((m) => `${MARK[m.key]} ${ms0(m.t)}`).concat(`${t('harWfAxis')} 0–${ms0(W.end)}`).join(' · ');
+    if (markText) box.appendChild(P.el('p', 'ion-muted ion-hwf-marks', markText));
+    if (W.gaps.length) {
+      const longest = W.gaps.slice().sort((a, b) => b.ms - a.ms)[0];
+      box.appendChild(P.el('p', 'ion-muted', t('harWfGaps', W.gaps.length, IonSEO.LoadPath.GAP_MIN_MS, longest.ms, Math.round(longest.start))));
+    }
+    for (const g of W.groups) {
+      const rows = g.rows.filter((r) => capSet.has(r));
+      if (!rows.length) continue;
+      const det = P.el('details', `ion-hwf-group${g.first ? '' : ' third'}`);
+      const open = v.open[g.host];
+      det.open = open === undefined ? g.critical > 0 || W.groups.length <= 3 : open;
+      det.addEventListener('toggle', () => (v.open[g.host] = det.open));
+      const cat = g.first ? t('partyFirst') : `${t(P.TP_CAT_KEYS[g.category] || 'tpOther')}${g.operator ? ` (${g.operator})` : ''}`;
+      const sum = P.el('summary', 'ion-hwf-sum');
+      sum.append(P.el('span', 'ion-hwf-host ion-wrap-anywhere', g.host), P.el('span', 'ion-muted', ` · ${cat} · ${t('harWfGroupLine', rows.length === g.count ? g.count : `${rows.length}/${g.count}`, kb(g.transfer), Math.round(g.start), Math.round(g.end))}`));
+      const span = P.el('span', 'ion-hwf-track ion-hwf-span');
+      span.setAttribute('aria-hidden', 'true');
+      const sb = P.el('span', 'ion-hwf-bar');
+      sb.style.left = pc(g.start);
+      sb.style.width = `max(2px, ${pc(g.end - g.start)})`;
+      span.appendChild(sb);
+      sum.appendChild(span);
+      det.appendChild(sum);
+      const ol = P.el('ol', 'ion-hwf-list');
+      for (const r of rows) {
+        const li = P.el('li', `ion-hwf-row t-${r.type}${r.critical ? ' critical' : ''}${r.lcp ? ' lcp' : ''}`);
+        li.dataset.hwf = String(r.i);
+        const flag = r.lcp ? '★ ' : r.blocking === 'yes' ? '⛔ ' : r.blocking === 'inferred' ? '⛔? ' : '';
+        const name = P.el('span', 'ion-hwf-name ion-wrap-anywhere', `${flag}${shortName(r.url)}`);
+        const meta = P.el('span', 'ion-hwf-meta', `${typeLabel(r.type)} · ${ms0(r.end - r.start)}${r.cached ? ` · ${t('harWfCached')}` : r.transfer ? ` · ${kb(r.transfer)}` : ''}`);
+        const track = P.el('span', 'ion-hwf-track');
+        track.setAttribute('aria-hidden', 'true');
+        if (bg) track.style.backgroundImage = bg;
+        const b = P.el('span', 'ion-hwf-bar');
+        b.style.left = pc(r.start);
+        b.style.width = `max(2px, ${pc(r.end - r.start)})`;
+        if (r.known && r.waitEnd !== null && r.end > r.start) {
+          const w = P.el('span', 'ion-hwf-wait');
+          w.style.width = `${Math.min(100, ((r.waitEnd - r.start) / (r.end - r.start)) * 100)}%`;
+          b.appendChild(w);
+        }
+        track.appendChild(b);
+        li.append(name, meta, track);
+        const extra = P.el('div', 'ion-hwf-detail ion-wrap-anywhere ion-hidden');
+        li.appendChild(extra);
+        const toggle = () => {
+          const open2 = extra.classList.contains('ion-hidden');
+          extra.textContent = '';
+          if (open2) {
+            extra.appendChild(P.el('div', null, H().redactUrl(r.url)));
+            for (const line of rowDetail(r)) extra.appendChild(P.el('div', null, line));
+          }
+          P.show(extra, open2);
+          li.setAttribute('aria-expanded', open2 ? 'true' : 'false');
+        };
+        P.makeClickable(li, (e) => {
+          if (e && e.target && e.target.closest && e.target.closest('.ion-hwf-detail')) return;
+          toggle();
+        }, 'tipHwfRow');
+        li.setAttribute('aria-expanded', 'false');
+        ol.appendChild(li);
+      }
+      det.appendChild(ol);
+      box.appendChild(det);
+    }
+    if (visible.length > capped.length) box.appendChild(P.el('p', 'ion-muted', t('harWfTruncated', WF_MAX_ROWS)));
+  }
+
   function renderAnalysis(item) {
     const har = item.har;
     const pages = H().pagesOf(har);
@@ -218,24 +460,14 @@
     const src = item.source === 'import' ? t('harSrcImport', har.log.creator.name || '—') : t(item.limited ? 'harSrcRecordLimited' : 'harSrcRecordFull');
     els.harSummary.textContent = t('harSummary', IonSEO.NetRecords.redactUrl(A.url) || '—', A.entries.length, src);
     P.show(els.harLimited, !!item.limited);
-    // Zasoby i wodospad (ten sam model co zakładka Zasoby; bez elementów strony).
+    // Zasoby: chipy, problemy i typy (ten sam model co zakładka Zasoby). Tabeli cache tu nie ma — to zakładka Cache;
+    // HAR pokazuje przebieg wczytywania: ścieżkę do LCP i czytelny wodospad (IonSEO.LoadPath).
     const R = IonSEO.Resources.analyze(A.scan, P.thresholds());
-    P.renderResourceAnalysis(R, { chips: els.harChips, findings: els.harFindings, types: els.harTypes, party: els.harParty, domains: els.harDomains, listNote: els.harListNote, waterfall: els.harWaterfall }, { highlight: false });
-    // Cache (F-CCH-03 z nagłówków HAR).
-    const C = IonSEO.CacheAudit.analyze(A.cache);
-    P.renderFindings(els.harCacheFindings, C.findings);
-    const ct = P.createTable({
-      container: els.harCache,
-      pageSize: 50,
-      columns: [
-        { labelKey: 'colUrl', role: 'primary', value: (r) => H().redactUrl(r.url) },
-        { labelKey: 'colType', role: 'badge', value: (r) => t((P.RES_TYPE_KEYS || {})[r.type] || 'resOther') },
-        { labelKey: 'colStatus', value: (r) => r.status || '' },
-        { labelKey: 'colCacheControl', role: 'secondary', value: (r) => P.cachePolicyText(r) || t('harNoHeaders') },
-        { labelKey: 'colIssues', value: (r) => (r.findings || []).map((f) => t(f.msgKey, ...f.params)).join(' · ') },
-      ],
-    });
-    ct.setRows(C.rows);
+    P.renderResourceAnalysis(R, { chips: els.harChips, findings: els.harFindings, types: els.harTypes, party: null, domains: null, listNote: null, waterfall: null }, { highlight: false });
+    const W = IonSEO.LoadPath.waterfall(A);
+    item.view = item.view || { stage: null, critical: null, open: {}, detail: null };
+    renderLcp(item, A, W);
+    renderWf(item, W);
     // Ciasteczka (Set-Cookie / response.cookies) — atrybuty bez wartości.
     const K = IonSEO.Cookies.analyze(A.cookies);
     P.renderFindings(els.harCookiesFindings, K.findings.filter((f) => f.id !== 'cki-document-mode'));
@@ -439,12 +671,12 @@
       harChips: P.qs('#har-chips'),
       harFindings: P.qs('#har-findings'),
       harTypes: P.qs('#har-types'),
-      harParty: P.qs('#har-party'),
-      harDomains: P.qs('#har-domains'),
-      harListNote: P.qs('#har-list-note'),
-      harWaterfall: P.qs('#har-waterfall'),
-      harCacheFindings: P.qs('#har-cache-findings'),
-      harCache: P.qs('#har-cache'),
+      harLcp: P.qs('#har-lcp'),
+      harWf: P.qs('#har-wf'),
+      harWfFilterRow: P.qs('#har-wf-filter-row'),
+      harWfCritical: P.qs('#har-wf-critical'),
+      harWfCriticalLabel: P.qs('#har-wf-critical-label'),
+      harWfNote: P.qs('#har-wf-note'),
       harCookiesFindings: P.qs('#har-cookies-findings'),
       harCookies: P.qs('#har-cookies'),
       harEntries: P.qs('#har-entries'),
@@ -464,10 +696,18 @@
       const item = activeItem();
       if (item) renderPreview(item);
     });
+    els.harWfCritical.addEventListener('change', () => {
+      const item = activeItem();
+      if (!item || !item.view) return;
+      item.view.critical = els.harWfCritical.checked;
+      const A = H().toAnalysis(item.har, pageref());
+      renderWf(item, IonSEO.LoadPath.waterfall(A));
+    });
     els.harPage.addEventListener('change', () => {
       const item = activeItem();
       if (!item) return;
       item.page = els.harPage.value;
+      item.view = null; // inna strona HAR = inny przebieg
       renderAnalysis(item);
     });
     const file = P.qs('#har-file');

@@ -96,6 +96,7 @@
     if (!http) list.unshift({ url: c.url.replace(/#.*$/, ''), type: 'document' });
     let done = 0;
     let skipped = 0;
+    const failed = new Map();
     const out = Object.assign({}, c.headers);
     els.cacheHeadersStatus.textContent = t('cchHeadersRunning', 0, list.length);
     const queue = list.slice();
@@ -105,18 +106,27 @@
         const res = await P.checkStatus(item.url);
         if (res && res.error === 'needs-permission') skipped++;
         else if (res && res.ok !== false && res.headers) out[item.url] = { status: res.status, headers: res.headers, src: 'head' };
+        else {
+          // Bez nagłówków z innego powodu niż brak zgody — liczymy powody, żeby status je pokazał (dawniej: cisza).
+          const why = (res && (res.error || (res.status ? `HTTP ${res.status}` : ''))) || 'no-response';
+          failed.set(why, (failed.get(why) || 0) + 1);
+        }
         done++;
         els.cacheHeadersStatus.textContent = t('cchHeadersRunning', done, list.length);
       }
     };
     await Promise.all([worker(), worker(), worker()]);
     c = P.cacheFor();
-    if (!c) return null;
+    if (!c) {
+      els.cacheHeadersStatus.textContent = t('cchHeadersStale'); // dawniej: ciche porzucenie wyniku po zmianie karty / adresu
+      return null;
+    }
     c.headers = out;
     c.skipped = skipped;
     c.analysis = analyze(c.scan);
     render();
-    els.cacheHeadersStatus.textContent = t('cchHeadersDone', c.analysis.checked, skipped);
+    const failedTotal = [...failed.values()].reduce((a, b) => a + b, 0);
+    els.cacheHeadersStatus.textContent = t('cchHeadersDone', c.analysis.checked, skipped) + (failedTotal ? ` ${t('cchHeadersFailed', failedTotal, [...failed].map(([k, v]) => `${k} ×${v}`).join(', '))}` : '');
     P.setExtraFindings('cache', c.analysis.findings);
     return c;
   };

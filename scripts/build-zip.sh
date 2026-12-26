@@ -90,7 +90,8 @@ REQUIRED=(shared/seo/ssrMatch.js shared/seo/ssrClassify.js shared/seo/wordDiff.j
   shared/overviewLayout.js shared/overviewEditor.js
   shared/compare.js popup/modules/compare.js popup/modules/fullAudit.js popup/modules/longOp.js
   shared/tooltip.js
-  shared/seo/aeo.js shared/seo/langDetect.js shared/seo/ruleDocs.js)
+  shared/seo/aeo.js shared/seo/langDetect.js shared/seo/ruleDocs.js
+  shared/seo/loadPath.js)
 
 # _locales muszą odpowiadać shared/strings.js (inaczej paczka miałaby stary opis).
 if ! node scripts/build-locales.js --check >/dev/null; then

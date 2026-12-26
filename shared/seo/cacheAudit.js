@@ -176,6 +176,8 @@
       counts[from]++;
       const h = heads[url];
       const row = { url, type, from, transfer: e && e.transferSize > 0 ? e.transferSize : null, findings: [] };
+      // Status znamy też bez nagłówków (HAR z ograniczeniami, Resource Timing) — nie gubimy go.
+      if (e && e.responseStatus) row.status = e.responseStatus;
       if (h && h.headers) {
         row.status = h.status;
         row.policy = policy(h.headers);

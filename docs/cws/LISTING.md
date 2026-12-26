@@ -1,5 +1,7 @@
 # Ion SEO — listing Chrome Web Store (PL i EN)
 
+**Opublikowany wpis / published item:** <https://chromewebstore.google.com/detail/ion-seo/ofombgfdaodchmafncopmjilokobnmod> — Extension ID: `ofombgfdaodchmafncopmjilokobnmod`
+
 Gotowe do wklejenia w Developer Dashboard → **Store listing**. Stan wiedzy o wymaganiach: dokumentacja CWS sprawdzona 2026-12-20 (szczegóły i źródła w [CHECKLISTA-PUBLIKACJI.md](CHECKLISTA-PUBLIKACJI.md)).
 
 | Pole | Wartość |

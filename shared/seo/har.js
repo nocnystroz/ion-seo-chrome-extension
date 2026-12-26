@@ -113,6 +113,20 @@
     return { document: 'document', script: 'script', css: 'stylesheet', img: 'image', font: 'font', fetch: e.initiatorType === 'fetch' ? 'fetch' : 'xhr', media: 'media' }[t] || 'other';
   }
 
+  // Resource Timing → pola własne wpisu: blokowanie renderowania (Chrome) i typ inicjatora (link, css, script, img…).
+  const BLOCKING_VALUES = /^(blocking|non-blocking|in_body_parser_blocking)$/;
+  function rtExtras(rt, e) {
+    if (typeof rt.renderBlockingStatus === 'string' && BLOCKING_VALUES.test(rt.renderBlockingStatus)) e._renderBlocking = rt.renderBlockingStatus;
+    if (typeof rt.initiatorType === 'string' && /^[a-z-]{1,30}$/.test(rt.initiatorType)) e._ionInitiatorType = rt.initiatorType;
+  }
+
+  // Opis elementu LCP: tylko znane, krótkie pola (adres http/https).
+  function cleanLcp(x) {
+    if (!x || typeof x !== 'object') return null;
+    const url = str(x.url, LIMITS.maxUrl);
+    return { url: /^https?:\/\//i.test(url) ? url : '', tag: str(x.tag, 20).toLowerCase(), loading: str(x.loading, 20).toLowerCase(), fetchPriority: str(x.fetchPriority, 20).toLowerCase(), size: Math.max(0, num(x.size, 0)) };
+  }
+
   /*
    * build({url, title, res, records, wr, version, comment, limitedComment}) → HAR (wewnętrzny, przed redakcją).
    *  res     — wynik RES_SCAN (timeOrigin, nav, resources, paints),
@@ -202,6 +216,7 @@
         if (!e.response.redirectURL && !w.error) {
           const rt = w.type === 'main_frame' ? null : takeRt(w.url);
           if (rt) {
+            rtExtras(rt, e);
             const s = rtSizes(rt);
             if (s.known) {
               e.response.content.size = s.size;
@@ -240,6 +255,7 @@
         e.response.status = num(rt.responseStatus, 0) > 0 ? rt.responseStatus : 0;
         e._resourceType = type;
         e._ionSource = 'resource-timing';
+        if (type !== 'document') rtExtras(rt, e);
         if (rt.nextHopProtocol) e.response.httpVersion = e.request.httpVersion = String(rt.nextHopProtocol).toUpperCase().slice(0, 20);
         if (h) {
           e.request.headers = headerList(h.headers);
@@ -275,6 +291,13 @@
     entries.sort((a, b) => Date.parse(a.startedDateTime) - Date.parse(b.startedDateTime));
     const nav = res.nav || {};
     const page = { startedDateTime: iso(T0), id: pageId, title: String(input.title || input.url || '').slice(0, 300), pageTimings: { onContentLoad: num(nav.domContentLoadedEventEnd, 0) > 0 ? round(nav.domContentLoadedEventEnd) : -1, onLoad: num(nav.loadEventEnd, 0) > 0 ? round(nav.loadEventEnd) : -1 } };
+    // Ścieżka do LCP (pola własne „_”, dozwolone w HAR 1.2): FCP i LCP z RES_SCAN, zasób i element LCP (bez treści).
+    const pt = res.paints || {};
+    if (num(pt.fcp, 0) > 0) page.pageTimings._fcp = round(pt.fcp);
+    if (num(pt.lcp, 0) > 0) {
+      page.pageTimings._lcp = round(pt.lcp);
+      page._lcp = cleanLcp({ url: pt.lcpUrl, tag: pt.lcpEl && pt.lcpEl.tag, loading: pt.lcpEl && pt.lcpEl.loading, fetchPriority: pt.lcpEl && pt.lcpEl.fetchPriority, size: pt.lcpEl && pt.lcpEl.size });
+    }
     const limited = !wr;
     return {
       log: {
@@ -356,6 +379,10 @@
           }
           return hd;
         });
+      if (c._initiator && c._initiator.url) {
+        const iu = redactUrl(c._initiator.url, stat);
+        if (on) c._initiator.url = iu;
+      }
       c.request.headers = doHeaders(c.request.headers);
       c.response.headers = doHeaders(c.response.headers);
       const u = redactUrl(c.request.url, stat);
@@ -391,6 +418,7 @@
     // WK-01: tytuł strony bywa surowym adresem (strona bez <title>) — przez redactUrl.
     const pages = JSON.parse(JSON.stringify(src.pages || []));
     if (on) for (const pg of pages) if (pg && typeof pg.title === 'string' && /^https?:\/\//i.test(pg.title.trim())) pg.title = redactUrl(pg.title.trim());
+    if (on) for (const pg of pages) if (pg && pg._lcp && pg._lcp.url) pg._lcp.url = redactUrl(pg._lcp.url);
     const out = { log: Object.assign({}, src, { entries, pages, _ionSeo: Object.assign({}, src._ionSeo || {}, { redacted: on }) }) };
     if (on && out.log._ionSeo.url) out.log._ionSeo.url = redactUrl(out.log._ionSeo.url);
     return { har: out, report };
@@ -451,6 +479,22 @@
     }));
   }
 
+  // _initiator z DevTools: {type, url, lineNumber} albo {type:'script', stack:{callFrames:[{url}]}} — tylko typ i adres http/https.
+  function cleanInitiator(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const type = str(own(x, 'type') ? x.type : '', 20);
+    let url = str(own(x, 'url') ? x.url : '', LIMITS.maxUrl);
+    if (!url && own(x, 'stack') && x.stack && typeof x.stack === 'object' && Array.isArray(x.stack.callFrames)) {
+      const f = x.stack.callFrames.find((c) => c && typeof c === 'object' && typeof c.url === 'string' && c.url);
+      if (f) url = str(f.url, LIMITS.maxUrl);
+    }
+    if (url && !/^https?:\/\//i.test(url)) url = '';
+    if (!type && !url) return null;
+    const out = { type: /^[a-z-]*$/i.test(type) ? type : 'other' };
+    if (url) out.url = url;
+    return out;
+  }
+
   /*
    * parse(text, {bytes, name}) → {ok, har, warnings:[{key, params}], error?, errorParams?}
    * Wynik ma strukturę jak build() (te same funkcje analizy), log._ionSeo.imported = true.
@@ -484,7 +528,15 @@
       const st = Date.parse(str(p.startedDateTime, 40));
       if (!id) continue;
       const pt = p.pageTimings && typeof p.pageTimings === 'object' ? p.pageTimings : {};
-      pages.push({ startedDateTime: Number.isFinite(st) ? new Date(st).toISOString() : '', id, title: str(p.title, 300), pageTimings: { onContentLoad: num(pt.onContentLoad), onLoad: num(pt.onLoad) } });
+      const page = { startedDateTime: Number.isFinite(st) ? new Date(st).toISOString() : '', id, title: str(p.title, 300), pageTimings: { onContentLoad: num(pt.onContentLoad), onLoad: num(pt.onLoad) } };
+      // Pola własne Ion SEO (nagranie zapisane wcześniej): FCP, LCP i element LCP.
+      if (ms(pt._fcp) > 0) page.pageTimings._fcp = ms(pt._fcp);
+      if (ms(pt._lcp) > 0) page.pageTimings._lcp = ms(pt._lcp);
+      if (own(p, '_lcp')) {
+        const l = cleanLcp(p._lcp);
+        if (l) page._lcp = l;
+      }
+      pages.push(page);
     }
     if (Array.isArray(L.pages) && L.pages.length > LIMITS.maxPages) warnings.push({ key: 'harWarnPages', params: [LIMITS.maxPages] });
     const entries = [];
@@ -527,6 +579,11 @@
       if (typeof e._fromCache === 'string') out._fromCache = str(e._fromCache, 20);
       if (typeof e.serverIPAddress === 'string') out.serverIPAddress = str(e.serverIPAddress, 64);
       if (typeof e._error === 'string') out._error = str(e._error, 100);
+      if (typeof e._renderBlocking === 'string' && BLOCKING_VALUES.test(e._renderBlocking)) out._renderBlocking = e._renderBlocking;
+      if (typeof e._priority === 'string' && /^[A-Za-z]{1,20}$/.test(e._priority)) out._priority = e._priority;
+      if (typeof e._ionInitiatorType === 'string' && /^[a-z-]{1,30}$/.test(e._ionInitiatorType)) out._ionInitiatorType = e._ionInitiatorType;
+      const ini = cleanInitiator(e._initiator);
+      if (ini) out._initiator = ini;
       entries.push(out);
     }
     if (warn.skipped) warnings.push({ key: 'harWarnSkipped', params: [warn.skipped] });
@@ -612,7 +669,12 @@
       responseEnd: known ? responseStart + Math.max(0, t.receive) : 0,
       deliveryType: fromCache && e._fromCache ? 'cache' : null,
       responseStatus: e.response.status,
-      renderBlockingStatus: null,
+      renderBlockingStatus: e._renderBlocking || null,
+      // v1.7.3: pola dla ścieżki do LCP i wodospadu w HAR (IonSEO.LoadPath); Resources.analyze ich nie używa.
+      priority: e._priority || '',
+      initiator: e._initiator ? { type: e._initiator.type || '', url: e._initiator.url || '' } : e._ionInitiatorType ? { type: e._ionInitiatorType, url: '', rt: true } : null,
+      cacheControl: headerValue(e.response.headers, 'cache-control') || '',
+      fromCacheKind: e._fromCache || '',
     };
   }
 
@@ -644,7 +706,10 @@
         jar.set(JSON.stringify([domain, c.path || '/', c.name]), { name: c.name, value: '', domain, hostOnly: !c.domain, path: c.path || '/', secure: !!c.secure, httpOnly: !!c.httpOnly, sameSite: ss === 'none' ? 'no_restriction' : ss === 'lax' ? 'lax' : ss === 'strict' ? 'strict' : 'unspecified', session: !Number.isFinite(exp), expirationDate: Number.isFinite(exp) ? exp : undefined });
       }
     }
-    return { url, title: page ? page.title : '', scan: { url, nav, resources, elements: [], dom: {} }, cache: { url, nav, resources, headers }, cookies: { source: 'api', url, cookies: [...jar.values()], urls: list.map((e) => e.request.url) }, entries: list };
+    const pt = page ? page.pageTimings || {} : {};
+    const paint = { fcp: pt._fcp > 0 ? pt._fcp : null, lcp: pt._lcp > 0 ? pt._lcp : null, lcpUrl: page && page._lcp ? page._lcp.url : '', lcpEl: page && page._lcp ? page._lcp : null };
+    const redirects = list.filter((e) => e.response.status >= 300 && e.response.status < 400 && e.response.redirectURL && doc && Date.parse(e.startedDateTime) <= Date.parse(doc.startedDateTime)).length;
+    return { url, title: page ? page.title : '', paint, redirects, scan: { url, nav, resources, elements: [], dom: {} }, cache: { url, nav, resources, headers }, cookies: { source: 'api', url, cookies: [...jar.values()], urls: list.map((e) => e.request.url) }, entries: list };
   }
 
   function parseSetCookie(line) {

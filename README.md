@@ -2,6 +2,8 @@
 
 # Ion SEO
 
+**Chrome Web Store:** <https://chromewebstore.google.com/detail/ion-seo/ofombgfdaodchmafncopmjilokobnmod> (ID: `ofombgfdaodchmafncopmjilokobnmod`)
+
 **[English](#en)** · **[Polski](#pl)**
 
 ![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-237b23) ![100% local](https://img.shields.io/badge/data-100%25%20local-2e7d32) ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
@@ -67,7 +69,7 @@ Ion SEO is a Chrome extension (Manifest V3) for **on-page SEO analysis of the cu
 | Indexing & HTTP | indexability verdict per bot, meta robots vs `X-Robots-Tag` vs raw HTML, robots.txt tester (RFC 9309) with **one bot table** grouped into search engines / AI search / user-triggered fetches / training (1.6.0), sitemaps, **hreflang** with page language consistency, sitemap `xhtml:link` and a reciprocity matrix (1.6.0), **AI readiness**: three decisions and citability signals with sources, no score (1.6.0), `llms.txt` (information only), redirect chain (advanced mode), URL list (up to 500 URLs) |
 | SERP (1.4.0) | numbering of Google organic results on the page, TOP N export, “send to URL list / TF-IDF”, People also ask, related searches, AI Overview source domains — read from the open tab only, no requests, no clicks |
 | Performance & resources | LCP, CLS, INP, FCP, TTFB with attribution (web-vitals), **LCP breakdown and LCP element hints** (1.6.0), resources by type, 1st / 3rd party, budgets, waterfall, links to PageSpeed Insights and CrUX Vis |
-| Cache, cookies, HAR | cache headers audit, reload without cache, cold vs warm start, cookie audit and management (optional permission), HAR 1.2 with redaction, import and diff |
+| Cache, cookies, HAR | cache headers audit, reload without cache, cold vs warm start, cookie audit and management (optional permission), HAR 1.2 with redaction, import and diff; path to LCP (stages with the resources in each) and a loading waterfall (FCP/LCP/load lines, domain groups, idle-network gaps) |
 | Privacy / GDPR | consent platforms (11 CMPs, TCF, Consent Mode v2), trackers before consent, consent banner assessment, semi-automatic consent test (you click the banner), printable report. **Technical tool, not legal advice** — see the disclaimer below |
 | Tools | element picker (CSS selector, XPath, SEO data), disable CSS, outlines, zoom, disable JS on a tab (optional permission), context menu “Ion SEO ▸” |
 | Export | CSV (with formula-injection protection), JSON, XLSX (multi-sheet report), Markdown |
@@ -130,7 +132,7 @@ Scraping and data extraction, crawling / spidering, link score, recipes, schedul
 
 ```bash
 npm ci                           # jsdom only (tests)
-npm test                         # 3948 unit and integration tests in jsdom
+npm test                         # 4012 unit and integration tests in jsdom
 node scripts/build-locales.js    # after changing the name/description in shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<version>.zip (checks _locales and package contents)
 ```
@@ -196,7 +198,7 @@ Ion SEO to rozszerzenie Chrome (Manifest V3) do **analizy SEO bieżącej strony 
 | Indeksacja i HTTP | werdykt indeksowalności per bot, meta robots vs `X-Robots-Tag` vs surowy HTML, tester robots.txt (RFC 9309) z **jedną tabelą botów** w grupach: wyszukiwarki / wyszukiwanie AI / na żądanie / trenowanie (1.6.0), sitemapy, **hreflang** ze spójnością języka strony, `xhtml:link` z mapy witryny i macierzą zwrotności (1.6.0), **gotowość na AI**: trzy decyzje i sygnały cytowalności ze źródłem, bez oceny (1.6.0), `llms.txt` (tylko informacyjnie), łańcuch przekierowań (tryb zaawansowany), lista URL (do 500 adresów) |
 | SERP (1.4.0) | numeracja wyników organicznych Google na stronie, eksport TOP N, „Wyślij do listy URL / TF-IDF”, podobne pytania (PAA), podobne wyszukiwania, domeny źródeł przeglądu od AI — tylko z otwartej karty, bez żądań i kliknięć |
 | Wydajność i zasoby | LCP, CLS, INP, FCP, TTFB z atrybucją (web-vitals), **rozbicie LCP i wskazówki dla elementu LCP** (1.6.0), zasoby wg typu, 1st / 3rd party, budżety, wodospad, linki do PageSpeed Insights i CrUX Vis |
-| Cache, ciasteczka, HAR | audyt nagłówków cache, przeładowanie bez cache, zimny / ciepły start, audyt i zarządzanie ciasteczkami (opcjonalne uprawnienie), HAR 1.2 z redakcją, importem i porównaniem |
+| Cache, ciasteczka, HAR | audyt nagłówków cache, przeładowanie bez cache, zimny / ciepły start, audyt i zarządzanie ciasteczkami (opcjonalne uprawnienie), HAR 1.2 z redakcją, importem i porównaniem; ścieżka do LCP (etapy z zasobami w każdym) i wodospad wczytywania (kreski FCP/LCP/load, grupy domen, przerwy sieci) |
 | Prywatność / RODO | platformy zgód (11 CMP, TCF, Consent Mode v2), trackery przed zgodą, ocena banera, półautomatyczny test zgód (to Ty klikasz w baner), raport do druku. **Narzędzie techniczne, nie porada prawna** — zastrzeżenie niżej |
 | Narzędzia | wskazywanie elementu (selektor CSS, XPath, dane SEO), wyłączenie CSS, obrysy, zoom, „Wyłącz JS na tej karcie” (opcjonalne uprawnienie), menu PPM „Ion SEO ▸” |
 | Eksport | CSV (z ochroną przed formułami), JSON, XLSX (raport wieloarkuszowy), Markdown |
@@ -253,7 +255,7 @@ Scrapowanie i ekstrakcja danych, crawling / spider, link score, przepisy, harmon
 
 ```bash
 npm ci                           # tylko jsdom (testy)
-npm test                         # 3948 testów jednostkowych i integracyjnych w jsdom
+npm test                         # 4012 testów jednostkowych i integracyjnych w jsdom
 node scripts/build-locales.js    # po zmianie nazwy/opisu w shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<wersja>.zip (sprawdza _locales i zawartość paczki)
 ```

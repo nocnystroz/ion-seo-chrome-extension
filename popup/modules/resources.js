@@ -104,7 +104,7 @@
     if (r && r.ok) await P.scrollToElement(items[0].id);
   }
 
-  // v1.2.0: ten sam wodospad dla importu/nagrania HAR (opts.highlight = false — bez elementów strony).
+  // Wodospad zakładki Zasoby (v1.7.3: HAR ma własny — popup/modules/har.js + shared/seo/loadPath.js).
   function renderWaterfall(A, box, opts) {
     box.textContent = '';
     const end = Math.max(1, A.waterfallEnd);
@@ -143,7 +143,7 @@
   /*
    * Analiza zasobów do wskazanych kontenerów (zakładka Zasoby; v1.2.0 także
    * analiza HAR z nagrania lub importu — opts.highlight:false, bez elementów strony).
-   * T = {chips, findings, types, party, domains, listNote, budgets, issues, waterfall}.
+   * T = {chips, findings, types, party, domains, listNote, budgets, issues, waterfall} — party, domains i waterfall opcjonalne (HAR, v1.7.3).
    */
   P.renderResourceAnalysis = function renderResourceAnalysis(A, T, opts = {}) {
     const S = A.totals;
@@ -155,8 +155,8 @@
     // W wąskim panelu 5 kolumn; nagłówki bez „(B)”, bo wartości są w KB (zakodowany rozmiar i cache — w eksporcie).
     listInto(T.types, [{ labelKey: 'colType', role: 'primary' }, { labelKey: 'resTransfer', role: 'badge' }, { labelKey: 'colResLine', role: 'secondary', listOnly: true }, { labelKey: 'colCount' }, { labelKey: 'resTransfer' }, { labelKey: 'colDecoded' }, { labelKey: 'resUnknown' }],
       A.byType.map((x) => ({ cells: [t(TYPE_KEYS[x.type]), kb(x.transfer), t('resTypeLine', x.count, kb(x.decoded), x.unknown), x.count, kb(x.transfer), kb(x.decoded), x.unknown] })));
-    T.party.textContent = t('resPartySummary', A.party.first.count, kb(A.party.first.transfer), A.party.third.count, kb(A.party.third.transfer), A.party.third.unknown);
-    listInto(T.domains, [{ labelKey: 'colHost', role: 'primary', cls: 'ion-col-url' }, { labelKey: 'colParty', role: 'badge' }, { labelKey: 'colResLine', role: 'secondary', listOnly: true }, { labelKey: 'colCategory' }, { labelKey: 'colCount' }, { labelKey: 'resTransfer' }, { labelKey: 'colTime' }],
+    if (T.party) T.party.textContent = t('resPartySummary', A.party.first.count, kb(A.party.first.transfer), A.party.third.count, kb(A.party.third.transfer), A.party.third.unknown);
+    if (T.domains) listInto(T.domains, [{ labelKey: 'colHost', role: 'primary', cls: 'ion-col-url' }, { labelKey: 'colParty', role: 'badge' }, { labelKey: 'colResLine', role: 'secondary', listOnly: true }, { labelKey: 'colCategory' }, { labelKey: 'colCount' }, { labelKey: 'resTransfer' }, { labelKey: 'colTime' }],
       A.domains.map((d) => {
         const cat = d.first ? '—' : `${t(CAT_KEYS[d.category] || 'tpOther')}${d.operator ? ` (${d.operator})` : ''}`;
         const size = d.unknown === d.count ? t('resSizeUnknown') : kb(d.transfer);
@@ -166,7 +166,7 @@
     if (T.budgets) listInto(T.budgets, [{ labelKey: 'colBudget', role: 'primary' }, { labelKey: 'colStatus', role: 'badge' }, { labelKey: 'colResLine', role: 'secondary', listOnly: true }, { labelKey: 'colValue' }, { labelKey: 'colLimit' }],
       A.budgets.map((b) => { const v = (b.atLeast ? '≥ ' : '') + b.value; return { cells: [t(BUDGET_KEYS[b.key]), b.over ? t('budgetOver') : t('budgetOk'), t('resBudgetLine', v, b.limit), v, b.limit], cls: b.over ? 'ion-row-warn' : null }; }));
     if (T.issues) renderIssues(A, T.issues, opts);
-    renderWaterfall(A, T.waterfall, opts);
+    if (T.waterfall) renderWaterfall(A, T.waterfall, opts);
   };
 
   function render() {

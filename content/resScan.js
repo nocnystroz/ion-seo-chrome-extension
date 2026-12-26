@@ -63,7 +63,7 @@
 
   // FCP z osi czasu; LCP tylko przez PerformanceObserver z buffered (nie ma go w getEntriesByType).
   function paints() {
-    const out = { fcp: null, lcp: null };
+    const out = { fcp: null, lcp: null, lcpUrl: '', lcpEl: null };
     try {
       const p = performance.getEntriesByType('paint').find((x) => x.name === 'first-contentful-paint');
       if (p) out.fcp = num(p.startTime);
@@ -80,7 +80,12 @@
         if (!global.PerformanceObserver || !(PerformanceObserver.supportedEntryTypes || []).includes('largest-contentful-paint')) return resolve(out);
         po = new PerformanceObserver((list) => {
           const e = list.getEntries().pop();
-          if (e) out.lcp = num(e.renderTime || e.loadTime || e.startTime);
+          if (!e) return;
+          out.lcp = num(e.renderTime || e.loadTime || e.startTime);
+          // Ścieżka do LCP w HAR: który zasób i jaki element (bez treści elementu, bez sieci).
+          const el = e.element && e.element.nodeType === 1 ? e.element : null;
+          out.lcpUrl = typeof e.url === 'string' && /^https?:/i.test(e.url) ? e.url.slice(0, MAX_URL) : '';
+          out.lcpEl = el ? { tag: el.tagName.toLowerCase().slice(0, 20), loading: String(el.getAttribute('loading') || '').slice(0, 20).toLowerCase(), fetchPriority: String(el.getAttribute('fetchpriority') || '').slice(0, 20).toLowerCase(), size: num(e.size) } : null;
         });
         po.observe({ type: 'largest-contentful-paint', buffered: true });
         setTimeout(done, 60);

@@ -178,6 +178,15 @@
     els.btnCkiExport.disabled = !api || !c;
     els.ckiImportFile.disabled = !api;
     els.btnCleanRun.disabled = !api;
+    // Wyłączony <button> nie dostaje zdarzeń wskaźnika — dymek z przyczyną ustawiamy też na kontenerze przycisku.
+    for (const b of [els.btnCkiClear, els.btnCkiAdd, els.btnCkiExport, els.btnCleanRun]) {
+      if (!b) continue;
+      const own = b.dataset.tipDefault || (b.dataset.tipDefault = b.dataset.tip || '');
+      P.tip(b, api ? own || null : 'tipCkiNoAccess');
+      // Dymek na kontenerze tylko, gdy wszystkie jego kontrolki są wyłączone (np. obok przycisku nie ma działającego filtra).
+      const box = b.parentElement;
+      if (box && box.classList.contains('ion-actions')) P.tip(box, !api && [...box.querySelectorAll('button, input, select')].every((x) => x.disabled) ? 'tipCkiNoAccess' : null);
+    }
     els.ckiChips.textContent = '';
     els.ckiFindings.textContent = '';
     els.ckiTable.textContent = '';

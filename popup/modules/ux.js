@@ -305,6 +305,18 @@
         });
         title.insertBefore(btn, title.firstChild);
       }
+      // Klik w sam śródtytuł działa jak „ptaszek” (klawiatura: przycisk). Raz na tytuł; elementy interaktywne w tytule zostają swoje.
+      if (!title.dataset.toggleBound) {
+        title.dataset.toggleBound = '1';
+        title.classList.add('ion-card-title-toggle');
+        title.addEventListener('click', (e) => {
+          // Bez zwijania przy klikach w kontrolki, w rozwiniętą definicję ze słowniczka („?”) i przy zaznaczaniu tekstu tytułu.
+          if (e.target.closest('button, a, input, select, label, .ion-term-def')) return;
+          const sel = window.getSelection ? window.getSelection() : null;
+          if (sel && !sel.isCollapsed && sel.anchorNode && title.contains(sel.anchorNode)) return;
+          P.toggleCard(card);
+        });
+      }
       if (btn.dataset.label !== label) btn.dataset.label = label;
       const want = isCollapsed(view, card.dataset.cardKey);
       if (card.classList.contains('ion-collapsed') !== want || btn.getAttribute('aria-expanded') !== (want ? 'false' : 'true') || !btn.hasAttribute('aria-label')) setCollapsed(card, btn, want, label);

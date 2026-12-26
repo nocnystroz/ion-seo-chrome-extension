@@ -1,5 +1,7 @@
 # Opis repozytorium GitHub / GitHub repository description
 
+**Chrome Web Store:** <https://chromewebstore.google.com/detail/ion-seo/ofombgfdaodchmafncopmjilokobnmod>
+
 ## Description (pole „About”, ≤ 350 znaków)
 
 **EN:** Chrome extension (MV3) for on-page SEO in the side panel — SSR vs CSR per element, AJAX map (which request filled which element), structured data, indexability, hreflang, AI bot readiness, Core Web Vitals, SERP tools. 100% local: no servers, no telemetry, minimal permissions.
