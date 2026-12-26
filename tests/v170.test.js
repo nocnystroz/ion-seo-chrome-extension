@@ -138,7 +138,7 @@ module.exports = async function run() {
 
   suite('v1.7.0 — kolejka priorytetów (jeden właściciel plakietki)');
   {
-    assertDeepEqual(B.PRIORITY, ['nojs', 'adv-critical', 'metric', 'adv', 'analysis'], 'kolejność: NOJS > błąd łańcucha > plakietka z Ustawień > R<n> / NI (ADV) > NI / CSR po analizie');
+    assertDeepEqual(B.PRIORITY, ['quick', 'nojs', 'adv-critical', 'metric', 'adv', 'analysis'], 'kolejność: komunikat szybkiej akcji (kilka sekund) > NOJS > błąd łańcucha > plakietka z Ustawień > R<n> / NI (ADV) > NI / CSR po analizie');
     const e = (text, extra) => Object.assign({ text, color: '#000', title: 't' }, extra || {});
     const all = [
       { source: 'analysis', entry: e('CSR') },

@@ -56,6 +56,7 @@
       });
     }
     mountBadge();
+    mountQuickActions();
     mountNav();
     mountModules();
     mountOverview();
@@ -114,6 +115,7 @@
     if (typeof def === 'number') return typeof v === 'number' && Number.isFinite(v);
     if (typeof def === 'string') return typeof v === 'string' && v.length <= 64 && (!ENUMS[key] || ENUMS[key].includes(v));
     if (key === 'modules') return isPlain(v) && Object.values(v).every((x) => typeof x === 'boolean');
+    if (key === 'quickActions') return Array.isArray(v) && v.length <= 16 && v.every((x) => typeof x === 'string' && x.length <= 32);
     if (key === 'thresholds') return isPlain(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x));
     return false;
   }
@@ -387,7 +389,118 @@
     }
     // v1.4.3: wyłączony moduł → jego karty Przeglądu z uwagą „moduł wyłączony”.
     if (ovEditor) ovEditor.render(ovLayout || IonSEO.OverviewLayout.defaults());
+    // Szybkie akcje wyłączonego modułu: uwaga „ukryta w menu”.
+    if (O.renderQuickActions) O.renderQuickActions();
   }
+
+  /*
+   * Szybkie akcje w menu PPM ikony (shared/quickActions.js): lista wyboru (settings.quickActions) i potwierdzenie
+   * drugim kliknięciem (settings.quickConfirm). Zapis przez Storage.updateSettings — SW przerejestrowuje menu
+   * (storage.onChanged). Komunikat „potrzebne uprawnienie” (storage.session ionseo_qa_notice) zostawia SW, gdy Chrome
+   * odrzucił prośbę z service workera; przycisk prosi o uprawnienie w geście (bez await przed request).
+   */
+  const QA_NOTICE_KEY = 'ionseo_qa_notice';
+  let qaNotice = null;
+  function mountQuickActions() {
+    const confirmBox = document.getElementById('qa-confirm');
+    confirmBox.checked = settings.quickConfirm !== false;
+    confirmBox.addEventListener('change', async () => {
+      settings = await Storage.updateSettings({ quickConfirm: confirmBox.checked });
+      document.getElementById('qa-status').textContent = t('optSaved');
+    });
+    document.getElementById('btn-qa-grant').addEventListener('click', () => O.grantQuickNotice());
+    O.renderQuickActions();
+    O.loadQuickNotice();
+  }
+
+  O.renderQuickActions = function renderQuickActions() {
+    const Q = IonSEO.QuickActions;
+    const list = document.getElementById('qa-list');
+    if (!Q || !list) return null;
+    list.textContent = '';
+    const chosen = new Set(Q.normalize(settings.quickActions));
+    for (const a of Q.ACTIONS) {
+      const li = document.createElement('li');
+      li.className = 'ion-module';
+      const label = document.createElement('label');
+      label.className = 'ion-www-row';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = `qa-${a.id}`;
+      box.dataset.quickAction = a.id;
+      box.checked = chosen.has(a.id);
+      box.addEventListener('change', () => O.setQuickAction(a.id, box.checked));
+      const name = document.createElement('strong');
+      name.textContent = t(a.titleKey);
+      label.append(box, document.createTextNode(' '), name);
+      const tag = (text, cls) => {
+        const s = document.createElement('span');
+        s.className = `ion-qa-tag${cls ? ` ${cls}` : ''}`;
+        s.textContent = text;
+        label.appendChild(s);
+      };
+      if (a.destructive) tag(t('optQaDestructive'), 'danger');
+      tag(a.perm || t('optQaNoPerm'));
+      const desc = document.createElement('p');
+      desc.className = 'ion-muted';
+      const off = a.module && !IonSEO.Modules.isOn(settings, a.module);
+      desc.textContent = t(a.descKey) + (off ? ` ${t('optQaModuleOff')}` : '');
+      li.append(label, desc);
+      list.appendChild(li);
+    }
+    return [...chosen];
+  };
+
+  O.setQuickAction = async function setQuickAction(id, on) {
+    const cur = new Set(IonSEO.QuickActions.normalize(settings.quickActions));
+    if (on) cur.add(id);
+    else cur.delete(id);
+    settings = await Storage.updateSettings({ quickActions: [...cur] });
+    document.getElementById('qa-status').textContent = t('optSaved');
+    return settings.quickActions;
+  };
+
+  // Komunikat od SW: która akcja, jakie uprawnienie, dla jakiej domeny (zgoda na hosta tylko dla cookies / DNR).
+  O.loadQuickNotice = async function loadQuickNotice() {
+    const box = document.getElementById('qa-notice');
+    if (!box) return null;
+    const n = chrome.storage.session ? await Storage.get(QA_NOTICE_KEY, null, 'session') : null;
+    const a = n && IonSEO.QuickActions.byId(n.action);
+    qaNotice = a && a.perm === n.perm ? { action: a, host: a.hostAccess ? Permissions.cleanHostname(n.host || '') : '' } : null;
+    box.classList.toggle('ion-hidden', !qaNotice);
+    if (!qaNotice) return null;
+    const host = qaNotice.host ? t('optQaNoticeHost', qaNotice.host) : '';
+    document.getElementById('qa-notice-text').textContent = t('optQaNotice', t(a.titleKey), a.perm, host);
+    const card = document.getElementById('quick-actions');
+    if (card && card.scrollIntoView) card.scrollIntoView({ block: 'start' });
+    return qaNotice;
+  };
+
+  O.grantQuickNotice = function grantQuickNotice() {
+    if (!qaNotice) return Promise.resolve(false);
+    const a = qaNotice.action;
+    const req = { permissions: [a.perm] };
+    if (qaNotice.host) req.origins = Permissions.originsForHostname(qaNotice.host, { includeWww: true });
+    // Bez await przed request — gest.
+    return new Promise((resolve) => {
+      try {
+        chrome.permissions.request(req, (ok) => {
+          void chrome.runtime.lastError;
+          resolve(!!ok);
+        });
+      } catch {
+        resolve(false);
+      }
+    }).then(async (ok) => {
+      document.getElementById('qa-status').textContent = t(ok ? 'permGranted' : 'permDenied', a.perm);
+      if (ok) {
+        await Storage.removeKeys([QA_NOTICE_KEY], 'session');
+        await O.loadQuickNotice();
+      }
+      renderOptionalPerms();
+      return ok;
+    });
+  };
 
   // ---------- v1.4.3 (D-166): zawartość Przeglądu — lustro trybu „Dostosuj” ----------
   // Ten sam komponent (shared/overviewEditor.js) i ten sam zapis
@@ -795,6 +908,8 @@
       chrome.storage.onChanged.addListener((changes, areaName) => {
         // SW ustawia/kasuje flagę „wymaga ponownego uruchomienia” (D-93).
         if (areaName === 'session' && changes.ionseo_adv_restart) renderAdvState();
+        // Szybka akcja z menu ikony potrzebuje uprawnienia, którego Chrome nie dał nadać z service workera.
+        if (areaName === 'session' && changes[QA_NOTICE_KEY]) O.loadQuickNotice();
         if (areaName === 'local' && changes[Storage.KEYS.DOMAINS]) O.renderDomains();
         // v1.4.3: układ Przeglądu zmieniony w panelu („Dostosuj”) → lustro tutaj.
         if (areaName === 'local' && changes[IonSEO.OverviewLayout.KEY]) O.reloadOverview();

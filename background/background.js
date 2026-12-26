@@ -20,12 +20,14 @@
  * (8) v1.0.1: skrót „Wskaż element” (commands) i moduły (shared/modules.js) —
  *     wyłączony moduł nie ma pozycji PPM, nagrywania ani nasłuchu ADV;
  * (9) v1.1.0: „Wyłącz JS na tej karcie” (background/jsOff.js, sesyjna reguła
- *     declarativeNetRequest; uprawnienie opcjonalne daje wyłącznie panel w geście).
+ *     declarativeNetRequest; uprawnienie opcjonalne daje wyłącznie panel w geście);
+ * (10) szybkie akcje w menu PPM ikony wybrane w Ustawieniach (background/quickActions.js) —
+ *     prośba o opcjonalne uprawnienie w geście kliknięcia pozycji menu.
  *
  * Bez stanu w zmiennych (SW usypia): stan w chrome.storage. Listenery
  * rejestrowane synchronicznie na górze skryptu. Nigdy nie łączy się z serwerem.
  */
-importScripts('../shared/messaging.js', '../shared/strings.js', '../shared/permissions.js', '../shared/badge.js', '../shared/storage.js', '../shared/modules.js', '../shared/seo/redirectChain.js', '../shared/seo/netRecords.js', 'contextMenu.js', 'recorder.js', 'badge.js', 'advanced.js', 'harCapture.js', 'jsOff.js');
+importScripts('../shared/messaging.js', '../shared/strings.js', '../shared/permissions.js', '../shared/badge.js', '../shared/storage.js', '../shared/modules.js', '../shared/seo/redirectChain.js', '../shared/seo/netRecords.js', 'contextMenu.js', 'recorder.js', 'badge.js', 'advanced.js', 'harCapture.js', 'jsOff.js', '../shared/seo/thirdParty.js', '../shared/seo/cookies.js', '../shared/quickActions.js', 'quickActions.js');
 
 const MSG = IonSEO.MSG;
 
@@ -202,6 +204,8 @@ IonSEO.Badge.init(); // v1.7.0: plakietki kart odtworzone ze storage.session po 
 // Synchronicznie na najwyższym poziomie — Chrome dostarcza kliknięcie także
 // uśpionemu workerowi.
 chrome.contextMenus.onClicked.addListener((info, tab) => {
+  // Szybkie akcje z menu ikony (Ustawienia → Szybkie akcje): prośba o uprawnienie pada synchronicznie w tym geście.
+  if (IonSEO.QuickMenu.owns(info && info.menuItemId)) return IonSEO.QuickMenu.handleClick(info, tab);
   return IonSEO.ContextMenu.handleClick(info, tab);
 });
 
@@ -223,7 +227,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   const newS = changes[IonSEO.Storage.KEYS.SETTINGS].newValue || {};
   const mods = (s) => JSON.stringify(IonSEO.Modules.normalize(s.modules));
   const modulesChanged = mods(oldS) !== mods(newS);
-  if (oldS.lang !== newS.lang || modulesChanged) IonSEO.ContextMenu.registerMenus();
+  const quick = (s) => JSON.stringify(IonSEO.QuickActions.normalize(s.quickActions));
+  if (oldS.lang !== newS.lang || modulesChanged || quick(oldS) !== quick(newS)) IonSEO.ContextMenu.registerMenus();
   // Wyłączenie ADV (albo modułu Indeksacja): listenery zdjęte, hopy i badge usunięte (D-79).
   if (oldS.adv !== newS.adv || modulesChanged) {
     IonSEO.Advanced.onSettingsChanged(oldS, newS);

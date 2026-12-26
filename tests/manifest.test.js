@@ -230,9 +230,11 @@ module.exports = async function run() {
   // v1.4.0 (F-HTTP-07): adresy google.com / bing.com / openai.com to fragmenty ciągów User-Agent botów, nie żądania.
   assertDeepEqual(files.filter((f) => f !== path.join('shared', 'seo', 'bots.js') && /https?:\/\/(www\.google\.com|www\.bing\.com|openai\.com)/.test(read(f))), [path.join('popup', 'modules', 'botUa.js')], 'adresy z ciągów User-Agent botów tylko w botUa.js (bots.js: dokumentacja, sprawdzona wyżej)');
   // v1.4.0 (F-CWV-04): CrUX Vis — ten sam wzorzec (link na kliknięcie, origin strony).
-  assertDeepEqual(files.filter((f) => /cruxvis\.withgoogle\.com/.test(read(f))), [path.join('popup', 'modules', 'perf.js')], 'adres CrUX Vis tylko w perf.js (href linku)');
+  // Szybkie akcje w menu ikony: ten sam adres otwierany w nowej karcie (chrome.tabs.create) dopiero po kliknięciu użytkownika.
+  assertDeepEqual(files.filter((f) => /cruxvis\.withgoogle\.com/.test(read(f))).sort(), [path.join('popup', 'modules', 'perf.js'), path.join('shared', 'quickActions.js')].sort(), 'adres CrUX Vis tylko w perf.js (href linku) i szybkich akcjach');
+  assertTrue(!/\bfetch\(|XMLHttpRequest/.test(read('shared/quickActions.js') + read('background/quickActions.js')) && /chrome\.tabs\.create\(props\)/.test(read('background/quickActions.js')), 'szybkie akcje PSI / CrUX: nowa karta po kliknięciu (bez żądań z wtyczki)');
   assertTrue(/id="perf-crux"[^>]*target="_blank" rel="noopener noreferrer"/.test(read('popup/popup.html')), 'CrUX Vis: link w nowej karcie (bez żądania z wtyczki)');
   const psiUsers = files.filter((f) => /pagespeed\.web\.dev/.test(read(f)));
-  assertDeepEqual(psiUsers, [path.join('popup', 'modules', 'perf.js')], 'adres PageSpeed Insights tylko w perf.js (href linku)');
+  assertDeepEqual(psiUsers.sort(), [path.join('popup', 'modules', 'perf.js'), path.join('shared', 'quickActions.js')].sort(), 'adres PageSpeed Insights tylko w perf.js (href linku) i szybkich akcjach (nowa karta)');
   assertTrue(/P\.setToolLink\(els\.perfPsi, PSI_URL, a\.scan\.url\)/.test(read('popup/modules/perf.js')) && /a\.href = base \+ encodeURIComponent\(info\.url\)/.test(read('popup/modules/core.js')) && /id="perf-psi"[^>]*target="_blank" rel="noopener noreferrer"/.test(read('popup/popup.html')), 'PSI: link w nowej karcie (bez żądania z wtyczki)');
 };

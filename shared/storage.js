@@ -33,7 +33,7 @@
   const THRESHOLD_LIMITS = { titleMin: [1, 200], titleMax: [10, 300], titleMaxPx: [200, 1200], descMin: [1, 400], descMax: [20, 600], descMaxPx: [300, 2000], minWords: [0, 5000], maxImageKb: [10, 5000], resMaxRequests: [5, 2000], resMaxKb: [100, 100000], resMaxJsKb: [10, 50000], resMaxImgKb: [10, 100000], resMaxThirdDomains: [0, 500] };
   const AUDIT_PROFILES = ['general', 'ecommerce', 'blog', 'local'];
   const RAW_VARIANTS = ['user', 'bot'];
-  const DEFAULT_SETTINGS = { lang: 'pl', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false, badgeOn: false, badgeMain: 'chain', badgeSecond: 'index', badgePair: false };
+  const DEFAULT_SETTINGS = { lang: 'pl', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false, badgeOn: false, badgeMain: 'chain', badgeSecond: 'index', badgePair: false, quickActions: [], quickConfirm: true };
   const LANGS = ['pl', 'en'];
   const CSV_DELIMITERS = [';', ','];
   const THEMES = ['auto', 'light', 'dark'];
@@ -143,6 +143,9 @@
     s.badgeMain = bc.main;
     s.badgeSecond = bc.second;
     s.badgePair = bc.pair;
+    // Szybkie akcje w menu ikony (shared/quickActions.js): domyślnie żadna; akcje usuwające dane — z potwierdzeniem drugim kliknięciem.
+    s.quickActions = IonSEO.QuickActions ? IonSEO.QuickActions.normalize(s.quickActions) : Array.isArray(s.quickActions) ? [...new Set(s.quickActions.filter((x) => typeof x === 'string' && /^[a-z-]{1,32}$/.test(x)))].slice(0, 16) : [];
+    s.quickConfirm = s.quickConfirm !== false;
     s.queueConcurrency = clampInt(s.queueConcurrency, 1, 4, DEFAULT_SETTINGS.queueConcurrency);
     s.queueDelayMs = clampInt(s.queueDelayMs, 0, 60000, DEFAULT_SETTINGS.queueDelayMs);
     const th = Object.assign({}, DEFAULT_THRESHOLDS, (raw && raw.thresholds) || {});
