@@ -297,3 +297,17 @@ html[data-theme="dark"] .ion-footer-links a { color: var(--ion-primary); }
 .ion-ov-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
 .ion-ov-live { min-height: 1.2em; font-size: 12px; }
 @media (forced-colors: active) { .ion-ov-item.drop-before, .ion-ov-item.drop-after { box-shadow: none; outline: 2px solid Highlight; } }
+
+/* v1.8.0 (czytelność, D-272): wyróżnienia w napisach (**…** → strong.ion-key) i długie wyjaśnienia pod „Więcej”.
+   Etykieta „Więcej” pochodzi z data-label (CSS), więc textContent akapitu = pełne zdanie bez dopisków. */
+.ion-key { font-weight: 700; color: var(--ion-text); }
+.ion-muted .ion-key { color: var(--ion-text); }
+.ion-more { display: block; margin-top: 1px; }
+.ion-more > summary { display: inline-block; list-style: none; cursor: pointer; min-height: 24px; line-height: 24px; color: var(--ion-primary); font-size: 12px; font-weight: 600; border-radius: 4px; }
+.ion-more > summary::-webkit-details-marker { display: none; }
+.ion-more > summary::before { content: attr(data-label) " ▸"; }
+.ion-more[open] > summary::before { content: attr(data-label) " ▾"; }
+.ion-more > summary:hover { text-decoration: underline; }
+.ion-more > summary:focus-visible { outline: 2px solid var(--ion-primary); outline-offset: 2px; }
+.ion-more-body { display: block; }
+@media (forced-colors: active) { .ion-more > summary { color: LinkText; } }

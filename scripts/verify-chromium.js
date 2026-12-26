@@ -23,6 +23,7 @@
  *      (kotwice, SVG, obraz 2×, piksel, meta w shadow root), deklaratywny shadow DOM; w E: nagłówki cache bez pamięci podręcznej):
  *  P — v1.6.3 panel: porcjowanie na dużej stronie (WU-08 / 16), kontrast i rozmiar tekstu, nagłówki, treść dociągana (WL-21);
  *  (v1.7.2: w D dodatkowo import złośliwego pliku ciasteczek — F-01; reszta poprawek v1.7.2 w jsdom, D-270)
+ *  R — v1.8.0 „Włącz pełne możliwości” (pierwsze uruchomienie, gest, flaga restartu), plakietka domyślnie, werdykt audytu i „Więcej” w 300 px;
  *  Q — v1.7.0 plakietka na ikonie: Ustawienia (podgląd, wybór wartości), wartości z analizy w panelu, opt-in webRequest (status
  *      i przekierowania każdej strony), kolejka priorytetów, restart service workera, zamknięcie karty (Q_SHOT=plik.png zapisuje zrzut karty);
  *  A) rozpakowany ZIP bez zmian — uprawnienia, menu, panel, opcje, baner „Kliknij ikonę”;
@@ -274,6 +275,59 @@ async function badgeText(sw, tabId, expected, ms = 4000) {
     await new Promise((r) => setTimeout(r, 60));
   } while (Date.now() - t0 < ms);
   return text;
+}
+
+// ---------------- R: v1.8.0 — „Włącz pełne możliwości”, plakietka domyślnie, czytelność ----------------
+async function partR() {
+  console.log('\n— R: v1.8.0 — karta „Włącz pełne możliwości” (pierwsze uruchomienie, gest, restart), plakietka domyślnie, „Więcej” i werdykt w 300 px —');
+  const { startRedirectServer } = require(path.join(__dirname, '..', 'tests', 'server', 'redirectServer.js'));
+  const srv = await startRedirectServer();
+  const C = srv.chains;
+  const dir = makeAdvCopy();
+  const userDataDir = tmpDir(path.dirname(dir), 'profile-');
+  const ctx = await chromium.launchPersistentContext(userDataDir, { executablePath: exe, headless: true, ignoreHTTPSErrors: true, args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`] });
+  const errors = [];
+  try {
+    const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 15000 }));
+    const extId = new URL(sw.url()).host;
+    const s0 = await sw.evaluate(async () => self.IonSEO.Storage.getSettings());
+    ok(s0.badgeOn === true && s0.adv === false, 'R: świeży profil — plakietka domyślnie włączona, tryb zaawansowany wyłączony', JSON.stringify({ badgeOn: s0.badgeOn, adv: s0.adv }));
+    const target = await ctx.newPage();
+    await target.goto(C.chain.urls[C.chain.urls.length - 1]);
+    await target.bringToFront();
+    const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0].id);
+    const panel = await ctx.newPage();
+    trackErrors(errors, panel, 'panel-R');
+    await panel.setViewportSize({ width: 300, height: 900 });
+    await panel.goto(`chrome-extension://${extId}/popup/popup.html?tabId=${tabId}`);
+    await panel.click('#btn-privacy-accept');
+    await panel.waitForSelector('#full-card:not(.ion-hidden)', { timeout: 6000 }).catch(soft());
+    const card = await panel.evaluate(() => { const c = document.getElementById('full-card'); return { shown: !!c && !c.classList.contains('ion-hidden'), gains: c ? c.querySelectorAll('.ion-full-gains li').length : 0, restartNote: /ponownym uruchomieniu/.test(c ? c.textContent : ''), skip: document.getElementById('btn-full-skip').textContent, overflow: document.documentElement.scrollWidth - window.innerWidth }; });
+    ok(card.shown && card.gains === 3 && card.restartNote && card.skip === 'Na razie pomiń', 'R/Blink: po bramce karta „Włącz pełne możliwości” (3 korzyści, zdanie o restarcie, „Na razie pomiń”)', JSON.stringify(card));
+    ok(card.overflow <= 0, 'R/Blink: 300 px — bez poziomego przewijania', `nadmiar: ${card.overflow}px`);
+    await panel.click('#btn-full-enable');
+    const granted = await sw.evaluate(async () => { for (let i = 0; i < 50; i++) { if (await chrome.permissions.contains({ permissions: ['webRequest'] })) return true; await new Promise((r) => setTimeout(r, 100)); } return false; });
+    ok(granted, 'R/Blink: klik (gest) → permissions.request z webRequest przyznane (headless bez okna)');
+    await panel.waitForFunction(() => !document.getElementById('btn-full-restart').classList.contains('ion-hidden'), null, { timeout: 5000 }).catch(soft());
+    const after = await panel.evaluate(() => ({ state: document.getElementById('full-state').textContent, restart: !document.getElementById('btn-full-restart').classList.contains('ion-hidden'), enable: !document.getElementById('btn-full-enable').classList.contains('ion-hidden') }));
+    ok(after.restart && /Uruchom ponownie/.test(after.state) && !after.enable, 'R/Blink: uczciwie — „uruchom ponownie wtyczkę” + przycisk (D-93)', after.state.slice(0, 80));
+    const adv = await sw.evaluate(async () => ({ adv: (await self.IonSEO.Storage.getSettings()).adv, flag: (await chrome.storage.session.get('ionseo_adv_restart')).ionseo_adv_restart === true, events: self.IonSEO.Advanced.stats.events, nav: (await chrome.storage.local.get('ionseo_nav')).ionseo_nav }));
+    ok(adv.adv === true && adv.flag && adv.events === 0 && adv.nav.fullPending === false, 'R/Blink: adv:true, flaga restartu z SW, zero zdarzeń przed restartem, decyzja zapisana', JSON.stringify(adv));
+    // Czytelność: werdykt audytu i „Więcej” w prawdziwym Blinku (300 px, jasny / ciemny).
+    for (const theme of ['light', 'dark']) {
+      await sw.evaluate((th) => chrome.storage.local.get('ionseo_settings').then((r) => chrome.storage.local.set({ ionseo_settings: Object.assign({}, r.ionseo_settings, { theme: th }) })), theme);
+      await panel.waitForFunction((th) => document.documentElement.dataset.theme === th || (th === 'light' && document.documentElement.dataset.theme !== 'dark'), theme, { timeout: 3000 }).catch(soft());
+      await panel.evaluate(() => window.IonPanel.switchView('audit'));
+      await panel.waitForSelector('#audit-score .ion-score-verdict strong', { timeout: 6000 }).catch(soft());
+      const v = await panel.evaluate(() => { const b = document.querySelector('#audit-score .ion-score-verdict'); const d = document.querySelector('#view-audit details.ion-more'); const sum = d && d.querySelector('summary'); if (d) d.open = false; const before = d && d.open; if (sum) sum.click(); const label = sum ? getComputedStyle(sum, '::before').content : ''; const k = document.querySelector('#view-audit .ion-key'); return { text: b ? b.textContent : '', before, open: d && d.open, label, keyWeight: k ? getComputedStyle(k).fontWeight : '', overflow: document.documentElement.scrollWidth - window.innerWidth }; });
+      ok(/^(✅|⚠️|⛔) (Dobrze|Do poprawy|Słabo) — /.test(v.text) && v.before === false && v.open === true && /Więcej/.test(v.label) && Number(v.keyWeight) >= 700 && v.overflow <= 0, `R/Blink (${theme}): werdykt słowem + ikoną, „Więcej ▸” rozwija, wyróżnienie pogrubione, bez przewijania w poziomie`, JSON.stringify(v));
+      if (process.env.UX_OUT) await panel.screenshot({ path: path.join(process.env.UX_OUT, `r-audit-300-${theme}.png`), fullPage: false });
+    }
+    ok(errors.length === 0, 'R: brak błędów konsoli', errors.slice(0, 3).join(' | '));
+  } finally {
+    await ctx.close();
+    srv.close();
+  }
 }
 
 // ---------------- A: paczka bez zmian ----------------
@@ -1256,7 +1310,9 @@ async function partC() {
   try {
     let sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 15000 }));
     const extId = new URL(sw.url()).host;
-    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true }));
+    // v1.8.0 (D-274): plakietka z Ustawień jest domyślnie włączona i ma pierwszeństwo przed „R<n>” / „NI” trybu zaawansowanego —
+    // przebieg C sprawdza badge samego trybu (F-HTTP-06), więc plakietka jest tu świadomie wyłączona (zapis jak po 1.8.0).
+    await sw.evaluate(() => chrome.storage.local.set({ ionseo_privacy_accepted: true, ionseo_settings: { badgeOn: false, settingsRev: 2 } }));
     const st0 = await sw.evaluate(async () => ({ api: typeof chrome.webRequest, has: await chrome.permissions.contains({ permissions: ['webRequest'] }) }));
     ok(st0.api === 'undefined' && !st0.has, 'C: przed włączeniem ADV brak chrome.webRequest i uprawnienia', JSON.stringify(st0));
 
@@ -3668,7 +3724,8 @@ async function partQ() {
     await opts.setViewportSize({ width: 900, height: 1000 });
     await opts.goto(`chrome-extension://${extId}/options/options.html`);
     await opts.waitForSelector('#badge-card');
-    ok(!(await opts.isChecked('#badge-on')) && (await settings()).badgeOn !== true, 'Q: plakietka domyślnie wyłączona', JSON.stringify(await settings()));
+    // v1.8.0 (D-274): plakietka domyślnie włączona (w 1.7.x — wyłączona).
+    ok((await opts.isChecked('#badge-on')) && (await settings()).badgeOn !== false, 'Q: plakietka domyślnie włączona (v1.8.0)', JSON.stringify(await settings()));
     ok((await opts.locator('#badge-main option').count()) === 12 && (await opts.locator('#badge-second option').count()) === 13, 'Q: 12 wartości do wyboru (+ „brak” przy drugiej)');
     await opts.selectOption('#badge-main', 'titleLen');
     await opts.selectOption('#badge-second', 'h1');
@@ -3814,6 +3871,7 @@ async function partQ() {
     else if (process.env.ONLY === 'o') await partO();
     else if (process.env.ONLY === 'p') await partP();
     else if (process.env.ONLY === 'q') await partQ();
+    else if (process.env.ONLY === 'r') await partR();
     else {
       if (process.env.ONLY !== 'c') {
         await partA(port);
@@ -3835,6 +3893,7 @@ async function partQ() {
       await partO();
       await partP();
       await partQ();
+      await partR();
     }
   } catch (e) {
     ok(false, 'wyjątek skryptu weryfikacji', e.stack);

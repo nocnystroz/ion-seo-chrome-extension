@@ -104,7 +104,7 @@
     if (r && r.ok) await P.scrollToElement(items[0].id);
   }
 
-  // Wodospad zakładki Zasoby (v1.7.3: HAR ma własny — popup/modules/har.js + shared/seo/loadPath.js).
+  // Wodospad zakładki Zasoby (v1.8.0: HAR ma własny — popup/modules/har.js + shared/seo/loadPath.js).
   function renderWaterfall(A, box, opts) {
     box.textContent = '';
     const end = Math.max(1, A.waterfallEnd);
@@ -143,7 +143,7 @@
   /*
    * Analiza zasobów do wskazanych kontenerów (zakładka Zasoby; v1.2.0 także
    * analiza HAR z nagrania lub importu — opts.highlight:false, bez elementów strony).
-   * T = {chips, findings, types, party, domains, listNote, budgets, issues, waterfall} — party, domains i waterfall opcjonalne (HAR, v1.7.3).
+   * T = {chips, findings, types, party, domains, listNote, budgets, issues, waterfall} — party, domains i waterfall opcjonalne (HAR, v1.8.0).
    */
   P.renderResourceAnalysis = function renderResourceAnalysis(A, T, opts = {}) {
     const S = A.totals;

@@ -9,7 +9,7 @@
  *           zniknie, i potwierdzeniem przy wyłączonej redakcji;
  *  F-HAR-03 import .har (DevTools / inne narzędzia) — tylko lokalnie, limity i
  *           walidacja w shared/seo/har.js; analiza: zasoby (chipy, typy),
- *           v1.7.3 ścieżka do LCP i czytelny wodospad (shared/seo/loadPath.js,
+ *           v1.8.0 ścieżka do LCP i czytelny wodospad (shared/seo/loadPath.js,
  *           bez powtórzenia tabel z zakładek Zasoby / Cache), ciasteczka (bez
  *           wartości), lista wpisów;
  *  F-HAR-04 porównanie dwóch HAR / nagrań (przed / po).
@@ -202,7 +202,7 @@
     return els.harPage.value === '__first' ? undefined : els.harPage.value;
   }
 
-  // ---------- v1.7.3: przebieg wczytywania (ścieżka do LCP, wodospad) ----------
+  // ---------- v1.8.0: przebieg wczytywania (ścieżka do LCP, wodospad) ----------
   const STAGE_KEYS = { ttfb: 'lpStageTtfb', delay: 'lpStageDelay', load: 'lpStageLoad', render: 'lpStageRender' };
   const STAGE_DESC = { ttfb: 'lpStageDescTtfb', delay: 'lpStageDescDelay', load: 'lpStageDescLoad', render: 'lpStageDescRender' };
   const MARK = { fcp: 'FCP', lcp: 'LCP', dcl: 'DCL', load: 'load' };

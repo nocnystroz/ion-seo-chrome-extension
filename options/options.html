@@ -22,6 +22,21 @@
       <div id="add-domain-error" class="ion-error-text" role="alert"></div>
     </div>
 
+    <!-- v1.8.0 (D-273): „Włącz pełne możliwości” — ten sam przycisk co karta pierwszego uruchomienia w panelu -->
+    <div class="ion-card ion-full-card" id="full-card">
+      <div class="ion-section-title" data-str="fullTitle"></div>
+      <p data-str="fullIntro"></p>
+      <ul class="ion-full-list">
+        <li data-str="fullGain1"></li>
+        <li data-str="fullGain2"></li>
+        <li data-str="fullGain3"></li>
+      </ul>
+      <p class="ion-muted" data-str="fullOptNote" data-more></p>
+      <button id="btn-full-enable" class="ion-btn" type="button" data-str="btnFullEnable" data-tip="tipFullEnableOpt"></button>
+      <p id="full-state" class="ion-muted" role="status"></p>
+      <button id="btn-full-restart" class="ion-btn ion-hidden" type="button" data-str="btnAdvRestart" data-tip="tipOptAdvRestart"></button>
+    </div>
+
     <div class="ion-card">
       <div class="ion-section-title" data-str="optLangTitle"></div>
       <div class="ion-lang-row">
@@ -114,7 +129,7 @@
     <div class="ion-card" id="badge-card">
       <div class="ion-section-title" data-str="optBadgeTitle"></div>
       <label class="ion-www-row"><input type="checkbox" id="badge-on" role="switch" data-tip="tipOptBadgeOn" /> <strong data-str="optBadgeOn"></strong></label>
-      <p class="ion-muted" data-str="optBadgeHint"></p>
+      <p class="ion-muted" data-str="optBadgeHint" data-more></p>
       <div class="ion-opt-grid ion-badge-grid">
         <label for="badge-main" data-str="optBadgeMain"></label>
         <select id="badge-main" data-tip="tipOptBadgeMain"></select>
@@ -279,6 +294,7 @@
   <script src="../shared/badge.js"></script>
   <script src="../shared/quickActions.js"></script>
   <script src="../shared/storage.js"></script>
+  <script src="../shared/advMode.js"></script>
   <script src="../shared/overviewLayout.js"></script>
   <script src="../shared/overviewEditor.js"></script>
   <script src="../shared/seo/customRules.js"></script>

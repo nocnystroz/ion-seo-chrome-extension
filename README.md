@@ -17,7 +17,9 @@
 
 Ion SEO is a Chrome extension (Manifest V3) for **on-page SEO analysis of the current page in the side panel**. It runs **100% locally**: no servers, no accounts, no telemetry. The extension only touches a page after your click or after you grant access to a specific domain.
 
-**Current version: 1.7.2** · Chrome 116+ · plain JavaScript, no bundler, no runtime dependencies.
+**Current version: 1.8.0** · Chrome 116+ · plain JavaScript, no bundler, no runtime dependencies.
+
+**What’s new in 1.8.0** (no new required permissions): a **“Turn on full capabilities”** card on first run (and the same button in Settings) — one Chrome prompt for the optional advanced mode and access to the current site, with “Skip for now” and an honest note that Chrome delivers the data after the extension restarts; **numbers on the toolbar icon on by default** (a badge you had configured and turned off stays off); **HAR: path to LCP and a new waterfall**; **quick actions** in the icon's right-click menu; **readability** — verdict, key number and the action to take are highlighted, long explanations fold under “More”, the audit score has a verdict in words; a CrUX Vis note that an empty view means no CrUX data. Full list: [CHANGELOG.md](CHANGELOG.md).
 
 **What’s new in 1.7.2** (security fixes after a static audit of 1.7.0 — no new permissions, data or connections): **cookie import** now checks every entry’s domain as a real host name (an entry such as `bank.pl/.example.com` used to pass as “the same site” while the cookie was set on bank.pl), and the confirmation window lists the target domains and how many entries were rejected; **one consent window no longer means hundreds of domains** — at most 10 domains per Chrome window (the full list is shown first, the button says “Allow and check (10 of 25)” until all are done), IP addresses, localhost, `*.local` and private ranges are skipped unless you tick a separate opt-in with a warning, and “Revoke permissions from this run” removes what the run granted (also visible in Settings → Approved domains); the **redirect chain** is redacted (URLs, `Location`, headers) before it is stored in the session and in every CSV / JSON / XLSX export; **settings import** accepts only known keys of the right type and asks before it changes network and privacy flags (auto-fetch, response bodies, network hooks, T3, badge after analysis, modules); links to **PageSpeed Insights / Rich Results Test** no longer carry secret-looking query parameters (with a visible notice); translated strings no longer substitute a literal `$2` found inside page text; extension pages get `form-action 'none'` in their CSP (`base-uri 'none'` was tried and withdrawn — it blocks the `<base>` that “Copy as Markdown” and the “no JS” preview rely on).
 
@@ -132,7 +134,7 @@ Scraping and data extraction, crawling / spidering, link score, recipes, schedul
 
 ```bash
 npm ci                           # jsdom only (tests)
-npm test                         # 4094 unit and integration tests in jsdom
+npm test                         # 4209 unit and integration tests in jsdom
 node scripts/build-locales.js    # after changing the name/description in shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<version>.zip (checks _locales and package contents)
 ```
@@ -154,7 +156,9 @@ Need scraping or data extraction? Try **IonScrape**, a separate extension: [ion3
 
 Ion SEO to rozszerzenie Chrome (Manifest V3) do **analizy SEO bieżącej strony w panelu bocznym**. Działa **w 100% lokalnie**: bez serwerów, kont i telemetrii. Wtyczka dotyka strony tylko po Twoim kliknięciu albo po Twojej zgodzie na konkretną domenę.
 
-**Aktualna wersja: 1.7.2** · Chrome 116+ · czysty JavaScript, bez bundlera i zależności w trakcie działania.
+**Aktualna wersja: 1.8.0** · Chrome 116+ · czysty JavaScript, bez bundlera i zależności w trakcie działania.
+
+**Nowości w 1.8.0** (bez nowych wymaganych uprawnień): karta **„Włącz pełne możliwości”** przy pierwszym uruchomieniu (i ten sam przycisk w Ustawieniach) — jedno okno zgody Chrome na opcjonalny tryb zaawansowany i dostęp do bieżącej strony, z „Na razie pomiń” i uczciwą informacją, że Chrome dostarcza dane po ponownym uruchomieniu wtyczki; **liczby na ikonie domyślnie włączone** (plakietka wcześniej skonfigurowana i wyłączona zostaje wyłączona); **HAR: ścieżka do LCP i nowy wodospad**; **szybkie akcje** w menu PPM ikony; **czytelność** — werdykt, kluczowa liczba i czynność do zrobienia wyróżnione, długie wyjaśnienia pod „Więcej”, wynik audytu z werdyktem słowem; przy CrUX Vis informacja, że pusty widok to brak danych CrUX. Pełna lista: [CHANGELOG.md](CHANGELOG.md).
 
 **Nowości w 1.7.2** (poprawki bezpieczeństwa po audycie statycznym 1.7.0 — bez nowych uprawnień, danych i połączeń): **import ciasteczek** sprawdza domenę każdego wpisu jako prawdziwą nazwę hosta (wpis typu `bank.pl/.example.com` dawniej przechodził jako „ten sam serwis”, a ciasteczko lądowało na bank.pl), a okno potwierdzenia wypisuje domeny docelowe i liczbę odrzuconych wpisów; **jedno okno zgody nie znaczy już setek domen** — najwyżej 10 domen na okno Chrome (pełną listę widać przed zgodą, a przycisk mówi „Zezwól i sprawdź (10 z 25)”, aż do końca), adresy IP, localhost, `*.local` i zakresy prywatne są pomijane, dopóki nie zaznaczysz osobnego opt-inu z ostrzeżeniem, a „Cofnij zgody z tego przebiegu” odbiera to, co przebieg nadał (widać to też w Ustawieniach → Zatwierdzone domeny); **łańcuch przekierowań** jest redagowany (adresy, `Location`, nagłówki) przed zapisem w sesji i w każdym eksporcie CSV / JSON / XLSX; **import ustawień** przyjmuje tylko znane klucze właściwego typu i pyta, zanim zmieni flagi sieci i prywatności (automatyczne pobieranie, ciała odpowiedzi, hooki sieci, T3, plakietka po analizie, moduły); linki do **PageSpeed Insights / Rich Results Test** nie niosą już parametrów wyglądających na sekret (z widoczną informacją); przetłumaczone napisy nie podstawiają literalnego `$2` z tekstu strony; strony wtyczki mają w CSP `form-action 'none'` (`base-uri 'none'` wypróbowane i wycofane — blokuje `<base>`, na którym polegają „Kopiuj jako Markdown” i podgląd „bez JS”).
 
@@ -255,7 +259,7 @@ Scrapowanie i ekstrakcja danych, crawling / spider, link score, przepisy, harmon
 
 ```bash
 npm ci                           # tylko jsdom (testy)
-npm test                         # 4094 testów jednostkowych i integracyjnych w jsdom
+npm test                         # 4209 testów jednostkowych i integracyjnych w jsdom
 node scripts/build-locales.js    # po zmianie nazwy/opisu w shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<wersja>.zip (sprawdza _locales i zawartość paczki)
 ```

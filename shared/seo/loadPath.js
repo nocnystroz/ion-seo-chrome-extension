@@ -1,5 +1,5 @@
 /*
- * Ion SEO — przebieg wczytywania z HAR (v1.7.3), czysta logika bez DOM i bez sieci:
+ * Ion SEO — przebieg wczytywania z HAR (v1.8.0), czysta logika bez DOM i bez sieci:
  *  lcpPath   — „ścieżka do LCP”: TTFB → opóźnienie startu zasobu LCP → pobieranie
  *              → opóźnienie renderowania (te same definicje co web-vitals attribution),
  *              zasoby aktywne w każdym etapie i wskazówki; górna granica zysku etapu

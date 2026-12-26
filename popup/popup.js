@@ -55,7 +55,8 @@
       state.showIntro = true; // ON-05: karta „Jak zacząć” raz, zaraz po bramce
       // v1.6.3 (WU-13): bramka zaakceptowana bez dostępu do karty albo panel zamknięty zaraz po niej — karta „Jak zacząć”
       // wraca przy kolejnych otwarciach (do „Nie pokazuj więcej” albo pierwszej analizy z widoczną kartą).
-      await Storage.updateNav((n) => Object.assign({}, n, { introPending: true }));
+      // v1.8.0 (D-272): karta „Włącz pełne możliwości” — do decyzji (włącz / „Na razie pomiń”).
+      await Storage.updateNav((n) => Object.assign({}, n, { introPending: true, fullPending: true }));
       await onAccept();
       // Przycisk zniknął razem z bramką — fokus na nagłówek ekranu braku dostępu (jeśli jest), inaczej na ☰ Narzędzia; nigdy <body>.
       const gateTitle = document.body.classList.contains('ion-no-access') ? document.querySelector('.ion-gate-title') : null;
@@ -588,6 +589,7 @@
     els.btnOverlayOff.addEventListener('click', () => P.clearHighlight());
     els.btnTodoAll.addEventListener('click', () => P.switchView('audit'));
     await mountIntro();
+    await P.mountFullMode();
     P.switchView('overview');
 
     // v0.5.0: progi i profil z Ustawień (F-CFG-01) — zmiana w opcjach od razu

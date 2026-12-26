@@ -274,8 +274,8 @@ module.exports = async function run() {
     await P.harImportFile(file(devtoolsHar(), 'przed.har'));
     assertTrue(doc.getElementById('har-import-status').textContent.includes('Wczytano 4'), 'import: komunikat z liczbą wpisów i ostrzeżeniami', doc.getElementById('har-import-status').textContent);
     assertEqual(browser.fetchLog.length, fetches, 'import bez żadnego żądania sieciowego');
-    assertTrue(doc.getElementById('har-chips').textContent.includes('Żądania: 4') && doc.querySelectorAll('#har-wf .ion-hwf-row').length === 4, 'analiza: chipy zasobów i wodospad wczytywania (v1.7.3)');
-    // v1.7.3: tabela cache z HAR usunięta (dublowała zakładkę Cache) — Cache-Control jest w szczegółach wiersza wodospadu.
+    assertTrue(doc.getElementById('har-chips').textContent.includes('Żądania: 4') && doc.querySelectorAll('#har-wf .ion-hwf-row').length === 4, 'analiza: chipy zasobów i wodospad wczytywania (v1.8.0)');
+    // v1.8.0: tabela cache z HAR usunięta (dublowała zakładkę Cache) — Cache-Control jest w szczegółach wiersza wodospadu.
     assertTrue(!doc.getElementById('har-cache') && !doc.getElementById('har-cache-findings'), 'HAR bez powtórzonej tabeli cache');
     assertTrue(doc.getElementById('har-lcp').textContent.includes('nie ma czasu LCP'), 'import z DevTools bez LCP: jawny komunikat w „Ścieżce do LCP”', doc.getElementById('har-lcp').textContent.slice(0, 200));
     assertTrue(doc.getElementById('har-cookies').textContent.includes('sid') && !doc.getElementById('har-cookies').textContent.includes('WARTOSC'), 'ciasteczka z Set-Cookie bez wartości');

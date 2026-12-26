@@ -34,6 +34,10 @@ const MUTATIONS = [
   ['m13', 'shared/seo/cookiePatterns.js', "if (p.firstPartyOnly && !(pageHost && d && site(d) === site(pageHost))) continue;", '', ['./v162.test.js']],
   ['m14', 'shared/seo/indexability.js', 'if (!((scan.words || 0) < 250)) return null;', '', ['./v162.test.js']],
   ['m15', 'shared/seo/richResults.js', 'if (rv < lo || rv > hi)', 'if (false)', ['./v162.test.js']],
+  // v1.8.0 (D-272, D-274): migracja plakietki i znaczniki napisów rozstrzygane na szablonie (nie na tekście strony).
+  ['m16', 'shared/storage.js', 'if (out.badgeOn === false && untouched) out.badgeOn = true;', 'if (out.badgeOn === false) out.badgeOn = true;', ['./v180.test.js']],
+  ['m17', 'shared/strings.js', "return subst(template(key, subs).replace(MARK_RE, ''), subs);", "return subst(template(key, subs), subs).replace(MARK_RE, '');", ['./v180.test.js']],
+  ['m18', 'shared/advMode.js', "const req = origins.length ? { permissions: ['webRequest'], origins } : { permissions: ['webRequest'] };", "const req = { permissions: ['webRequest'] };", ['./v180.test.js']],
 ];
 
 const RUNNER = `

@@ -58,7 +58,8 @@ module.exports = async function run() {
   assertDeepEqual(B.IDS, ['chain', 'status', 'redirects', 'index', 'errors', 'warnings', 'score', 'lcp', 'render', 'titleLen', 'descLen', 'h1'], 'lista wartości do wyboru (12)');
   assertTrue(B.ITEMS.every((i) => IonSEO.STR.pl[i.labelKey] && IonSEO.STR.en[i.labelKey]), 'każda wartość ma etykietę PL i EN');
   assertDeepEqual(B.ITEMS.filter((i) => i.webRequest).map((i) => i.id), ['chain', 'status', 'redirects'], 'tylko status i przekierowania mogą pochodzić z webRequest');
-  assertDeepEqual(B.DEFAULTS, { badgeOn: false, badgeMain: 'chain', badgeSecond: 'index', badgePair: false }, 'domyślnie wyłączona; główna „status + przekierowania”, druga indeksowalność');
+  // v1.8.0 (D-274): plakietka domyślnie włączona (w 1.7.x — wyłączona).
+  assertDeepEqual(B.DEFAULTS, { badgeOn: true, badgeMain: 'chain', badgeSecond: 'index', badgePair: false }, 'domyślnie włączona (v1.8.0); główna „status + przekierowania”, druga indeksowalność');
 
   suite('v1.7.0 — wartości z łańcucha nawigacji (jak Link Redirect Trace)');
   {
@@ -131,7 +132,8 @@ module.exports = async function run() {
       if (!c || c.text.length > 4 || c.text.length < 1 || !Object.values(B.COLORS).includes(c.color)) bad++;
     }
     assertTrue(bad === 0 && n === 12 * 13 * 3 * 2, `niezmiennik: ${n} kombinacji → zawsze 1–4 znaki i kolor z palety`);
-    assertDeepEqual(B.config({ badgeOn: 1, badgeMain: 'zzz', badgeSecond: 'zzz', badgePair: 'tak' }), { on: false, main: 'chain', second: 'index', pair: false }, 'config: nieznane id i nie-boolean → domyślne');
+    assertDeepEqual(B.config({ badgeOn: 1, badgeMain: 'zzz', badgeSecond: 'zzz', badgePair: 'tak' }), { on: true, main: 'chain', second: 'index', pair: false }, 'config: nieznane id i nie-boolean → domyślne (v1.8.0: on = true)');
+    assertEqual(B.config({ badgeOn: false }).on, false, 'config: jawne false zostaje false');
     assertDeepEqual(B.config({ badgeOn: true, badgeMain: 'lcp', badgeSecond: 'lcp' }), { on: true, main: 'lcp', second: '', pair: false }, 'config: druga = główna → druga pusta');
     assertEqual(B.config({ badgeOn: true, badgeMain: 'lcp', badgeSecond: 'none' }).second, '', 'config: „none” = brak drugiej');
   }
@@ -162,15 +164,15 @@ module.exports = async function run() {
     assertDeepEqual(B.normalizeValues({ chain: { t: '301', l: 'warn', d: 'x'.repeat(200) }, evil: { t: 'x', l: 'ok' }, status: { t: '12345678', l: 'bogus' }, h1: 'no', score: { t: '' } }), { chain: { t: '301', l: 'warn', d: 'x'.repeat(80) }, status: { t: '1234', l: 'ok' } }, 'normalizeValues: tylko znane id, ≤ 4 znaki, znane poziomy, szczegół ≤ 80');
   }
 
-  suite('v1.7.0 — ustawienia: domyślnie wyłączone, walidacja, eksport / import');
+  suite('v1.7.0 — ustawienia: domyślne (od v1.8.0 włączone), walidacja, eksport / import');
   {
     const browser = createFakeBrowser({ granted: [] });
     const sw = loadServiceWorker(browser);
     try {
       const S = sw.IonSEO.Storage;
       const d = await S.getSettings();
-      assertDeepEqual([d.badgeOn, d.badgeMain, d.badgeSecond, d.badgePair], [false, 'chain', 'index', false], 'domyślnie: plakietka wyłączona');
-      assertDeepEqual(S.DEFAULT_SETTINGS.badgeOn, false, 'DEFAULT_SETTINGS.badgeOn = false');
+      assertDeepEqual([d.badgeOn, d.badgeMain, d.badgeSecond, d.badgePair], [true, 'chain', 'index', false], 'domyślnie: plakietka włączona (v1.8.0)');
+      assertDeepEqual(S.DEFAULT_SETTINGS.badgeOn, true, 'DEFAULT_SETTINGS.badgeOn = true (v1.8.0)');
       const s2 = await S.updateSettings({ badgeOn: true, badgeMain: 'nonsens', badgeSecond: 'lcp', badgePair: true });
       assertDeepEqual([s2.badgeOn, s2.badgeMain, s2.badgeSecond, s2.badgePair], [true, 'chain', 'lcp', true], 'zapis przechodzi walidację (nieznane id → domyślne)');
       const s3 = await S.updateSettings({ badgeMain: 'lcp' });
@@ -210,7 +212,7 @@ module.exports = async function run() {
       const main = doc.getElementById('badge-main');
       const second = doc.getElementById('badge-second');
       const pair = doc.getElementById('badge-pair');
-      assertTrue(on && !on.checked, 'przełącznik domyślnie wyłączony');
+      assertTrue(on && on.checked, 'przełącznik domyślnie włączony (v1.8.0)');
       assertEqual(main.options.length, B.ITEMS.length, 'lista wartości głównych = 12');
       assertEqual(second.options.length, B.ITEMS.length + 1, 'lista drugiej = 12 + „— brak —”');
       assertDeepEqual([main.value, second.value, pair.checked], ['chain', 'index', false], 'wartości domyślne w polach');
@@ -218,7 +220,7 @@ module.exports = async function run() {
       assertEqual(figs().length, 3, 'podgląd: trzy stany (w porządku / uwagi / błędy)');
       assertDeepEqual(figs().map((f) => f.querySelector('.ion-badge-chip').textContent), ['200', '301', '404'], 'podgląd: główna wartość w każdym stanie');
       assertDeepEqual(figs().map((f) => f.querySelector('.ion-badge-chip').dataset.level), ['ok', 'warn', 'err'], 'podgląd: poziom (kolor) wg wagi');
-      assertTrue(doc.getElementById('badge-preview').classList.contains('ion-badge-off'), 'podgląd przyciemniony, gdy plakietka wyłączona');
+      assertTrue(!doc.getElementById('badge-preview').classList.contains('ion-badge-off'), 'domyślnie włączona: podgląd nieprzyciemniony');
       assertTrue(figs().every((f) => f.querySelector('.ion-badge-chip').textContent.length <= 4), 'podgląd: ≤ 4 znaki');
       assertTrue(/Indeksowalność/.test(figs()[0].querySelector('.ion-badge-tip').textContent), 'podgląd: druga wartość w podpowiedzi ikony');
       // zmiana wartości → podgląd i zapis od razu
@@ -417,13 +419,15 @@ module.exports = async function run() {
       assertTrue(!!P.badgeValues().errors, 'panel liczy też błędy audytu lokalnie (bez żądań)');
       // wyłączona: panel nic nie wysyła
       const browser2 = createFakeBrowser({ pages: { [url]: '<html><head><title>x</title></head><body><h1>x</h1></body></html>' }, granted: ['https://sklep.pl/*'] });
+      // v1.8.0: domyślnie włączona — tu świadomie wyłączona przez użytkownika (zapis z settingsRev = po 1.8.0).
+      browser2.local.data.ionseo_settings = { badgeOn: false, settingsRev: 2 };
       const sw2 = loadServiceWorker(browser2);
       await browser2.openTab(url);
       const ctx2 = await bootPanel(browser2);
       assertTrue(await waitFor(() => ctx2.P.state.analysis), 'analiza (plakietka wyłączona)');
       await new Promise((r) => setTimeout(r, 400));
-      assertEqual(msgs(browser2, 'ionseo/badge-values').length, 0, 'domyślnie: panel nie wysyła żadnych wartości plakietki');
-      assertTrue(!browser2.badges.size, 'domyślnie: ikona bez plakietki');
+      assertEqual(msgs(browser2, 'ionseo/badge-values').length, 0, 'wyłączona: panel nie wysyła żadnych wartości plakietki');
+      assertTrue(!browser2.badges.size, 'wyłączona: ikona bez plakietki');
       sw2.cleanup();
     } finally {
       sw.cleanup();
@@ -464,7 +468,7 @@ module.exports = async function run() {
     const man = JSON.parse(read('manifest.json'));
     const pkg = JSON.parse(read('package.json'));
     const lock = JSON.parse(read('package-lock.json'));
-    assertTrue(/^1\.7\.\d+$/.test(man.version) && pkg.version === man.version && lock.version === man.version && lock.packages[''].version === man.version, 'wersja 1.7.x w manifest.json, package.json i package-lock.json (zgodne)');
+    assertTrue(/^1\.(7|8)\.\d+$/.test(man.version) && pkg.version === man.version && lock.version === man.version && lock.packages[''].version === man.version, 'wersja 1.7+ w manifest.json, package.json i package-lock.json (zgodne)');
     const dec = read('docs/DECYZJE.md');
     for (let i = 251; i <= 260; i++) assertTrue(dec.includes(`| D-${i} |`), `DECYZJE.md: D-${i}`);
     const prio = dec.split('| D-252 |')[1].split('\n')[0];
@@ -474,7 +478,7 @@ module.exports = async function run() {
     const chk = read('docs/RECZNA-LISTA-KONTROLNA.md');
     assertTrue(/## 6p\. Nowe w v1\.7\.0/.test(chk) && /6p\.1/.test(chk) && /webRequest/.test(chk.split('## 6p.')[1]) && /kolejno\w+ priorytet|priorytet/i.test(chk.split('## 6p.')[1]), 'lista ręczna: sekcja 6p (plakietka na pasku, okno zgody webRequest, kolejność priorytetów)');
     const readme = read('README.md');
-    assertTrue(/Current version: 1\.7\.\d+/.test(readme) && /Aktualna wersja: 1\.7\.\d+/.test(readme), 'README: wersja 1.7.x (EN + PL)');
+    assertTrue(/Current version: 1\.(7|8)\.\d+/.test(readme) && /Aktualna wersja: 1\.(7|8)\.\d+/.test(readme), 'README: wersja 1.7+ (EN + PL)');
     assertTrue(/What’s new in 1\.7\.0/.test(readme) && /Nowości w 1\.7\.0/.test(readme), 'README: opis zmian 1.7.0 (EN + PL)');
     assertTrue(/v1\.7\.0/.test(read('ROADMAP.md')), 'ROADMAP: wpis v1.7.0');
     assertTrue(/plakietk|badge/i.test(read('docs/PRIVACY.md')), 'PRIVACY.md: opis plakietki (lokalnie, bez wysyłki)');

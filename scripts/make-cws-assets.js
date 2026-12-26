@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Generuje grafiki do Chrome Web Store (D-98) do docs/cws/assets/:
- *   screenshots/<pl|en>/0N-*.png  — 5 zrzutów 1280×800 (limit CWS; v1.1.0: 04 = Zasoby): prawdziwy panel wtyczki
+ *   screenshots/<pl|en>/0N-*.png  — 5 zrzutów 1280×800 (limit CWS; v1.8.0: 04 = HAR, wcześniej Zasoby): prawdziwy panel wtyczki
  *                                   (Chromium + załadowana paczka) obok strony demo
  *   docs/screenshots/overview-customize.png — v1.4.3: tryb „Dostosuj” Przeglądu (EN, do README; poza CWS)
  *   promo-small-440x280.png, promo-marquee-1400x560.png — kafelki (HTML → PNG; po angielsku,
@@ -169,11 +169,14 @@ async function shots(ctx, sw, extId, port, lang) {
     await panel.waitForFunction(() => window.IonPanel.netFor() && !window.IonPanel.state.analyzing, null, { timeout: 15000 }).catch(() => null);
     await panel.evaluate(() => document.getElementById('net-summary').closest('.ion-card').scrollIntoView({ block: 'start' }));
   });
-  // 4. Zasoby (v1.1.0): waga, domeny zewnętrzne, wodospad — odczyt bez sieci.
-  await snap('04-zasoby.png', async () => {
-    await panel.evaluate((v) => window.IonPanel.switchView(v), 'resources');
-    await panel.waitForFunction(() => window.IonPanel.resFor(), null, { timeout: 10000 }).catch(() => null);
-    await panel.evaluate(() => { const d = document.getElementById('res-party'); if (d) d.previousElementSibling.scrollIntoView({ block: 'start' }); });
+  // 4. HAR (v1.8.0, zastępuje „Zasoby”): nagranie przeładowania, ścieżka do LCP i wodospad — w pamięci panelu, bez sieci poza stroną demo.
+  await snap('04-har.png', async () => {
+    await panel.evaluate((v) => window.IonPanel.switchView(v), 'har');
+    await panel.click('#btn-har-record');
+    await target.waitForFunction(() => window.__demoDone === true, null, { timeout: 10000 }).catch(() => null);
+    await panel.waitForTimeout(1200);
+    await panel.waitForFunction(() => !document.getElementById('har-output').classList.contains('ion-hidden'), null, { timeout: 15000 }).catch(() => null);
+    await panel.evaluate(() => { const c = document.getElementById('har-lcp'); if (c) window.scrollTo(0, c.closest('.ion-card').getBoundingClientRect().top + window.scrollY - 64); }); // pod przyklejonym paskiem nawigacji
   });
   // 5. Audyt
   await snap('05-audyt.png', async () => {

@@ -57,7 +57,7 @@ module.exports = async function run() {
 
   suite('manifest.json — pliki i wersja');
   assertEqual(m.version, pkg.version, `wersja manifest.json = package.json (${m.version})`);
-  assertEqual(m.version, '1.7.2', 'wersja 1.7.2 (poprawki bezpieczeństwa — bez nowych uprawnień ani hostów)');
+  assertEqual(m.version, '1.8.0', 'wersja 1.8.0 (bez nowych wymaganych uprawnień ani hostów)');
   assertEqual(m.default_locale, 'pl', 'default_locale = pl (jak domyślny język panelu, D-95)');
   assertEqual(m.name, '__MSG_extName__', 'name z _locales');
   assertEqual(m.description, '__MSG_extDescription__', 'description z _locales');
@@ -141,7 +141,9 @@ module.exports = async function run() {
   assertTrue(/if \(!enabled \|\| !RC\(\)\.inScope\(details\.url, granted\)\)/.test(adv), 'advanced.js: każde zdarzenie przechodzi przez bramkę ADV + zakres zgody domenowej');
   assertTrue(!/storage\.local|'local'/.test(advCode) && /'session'\)/.test(advCode), 'advanced.js: hopy tylko w storage.session (nigdy local)');
   const opt = read('options/options.js');
-  assertTrue(/Permissions\.requestApi\('webRequest'\)/.test(opt) && /Permissions\.removeApi\('webRequest'\)/.test(opt), 'Ustawienia: request webRequest w geście, remove przy wyłączeniu');
+  // v1.8.0 (D-272): logika włączania wspólna z kartą „Włącz pełne możliwości” w panelu — shared/advMode.js.
+  const advMode = read('shared/advMode.js');
+  assertTrue(/IonSEO\.AdvMode\.enable\(/.test(opt) && /IonSEO\.AdvMode\.disable\(\)/.test(opt) && /chrome\.permissions\.request\(req,/.test(advMode) && /permissions: \['webRequest'\]/.test(advMode) && /chrome\.permissions\.remove\(\{ permissions: \['webRequest'\] \}/.test(advMode), 'Ustawienia: request webRequest w geście (AdvMode.enable), remove przy wyłączeniu');
   assertTrue(!/permissions\.request\(\{\s*permissions/.test(read('background/advanced.js') + read('background/background.js')), 'SW nigdy nie prosi o webRequest (tylko Ustawienia w geście)');
 
   suite('CONTENT_FILES: background.js = popup/modules/core.js = tests/helpers.js');

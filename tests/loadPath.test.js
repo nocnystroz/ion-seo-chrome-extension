@@ -1,5 +1,5 @@
 /*
- * v1.7.3 — HAR: przebieg wczytywania zamiast powtórzenia zakładek Zasoby / Cache.
+ * v1.8.0 — HAR: przebieg wczytywania zamiast powtórzenia zakładek Zasoby / Cache.
  *  - shared/seo/har.js: FCP / LCP / element LCP w pageTimings._fcp/_lcp i page._lcp, _renderBlocking
  *    i _ionInitiatorType z Resource Timing; import _initiator / _priority z DevTools (sanityzacja),
  *    redakcja adresów w _initiator i _lcp;
@@ -59,7 +59,7 @@ module.exports = async function run() {
   const H = IonSEO.Har;
   const LP = IonSEO.LoadPath;
 
-  suite('v1.7.3 — HAR: build() zapisuje FCP / LCP, element LCP i blokowanie renderowania');
+  suite('v1.8.0 — HAR: build() zapisuje FCP / LCP, element LCP i blokowanie renderowania');
   const har = H.build({ url: 'https://sklep.test/', title: 'Sklep', res: RES, records: [], version: '1.7.3', limitedComment: 'ograniczony' });
   {
     const pg = har.log.pages[0];
@@ -71,7 +71,7 @@ module.exports = async function run() {
     assertTrue(H.build({ url: 'https://sklep.test/', res: Object.assign({}, RES, { paints: { fcp: null, lcp: null } }), records: [] }).log.pages[0]._lcp === undefined, 'bez LCP w pomiarze — brak page._lcp');
   }
 
-  suite('v1.7.3 — LoadPath.lcpPath: etapy jak w web-vitals, zasoby w etapach, wskazówki');
+  suite('v1.8.0 — LoadPath.lcpPath: etapy jak w web-vitals, zasoby w etapach, wskazówki');
   {
     const A = H.toAnalysis(har);
     assertTrue(A.paint.lcp === 900 && A.paint.fcp === 320 && /hero/.test(A.paint.lcpUrl), 'toAnalysis: paint z pageTimings i page._lcp');
@@ -91,7 +91,7 @@ module.exports = async function run() {
     assertTrue(L.resource && L.resource.lcp && !L.text && !L.resourceMissing, 'zasób LCP znaleziony i oznaczony');
   }
 
-  suite('v1.7.3 — LoadPath.lcpPath: tekst jako LCP, obraz bez wpisu, brak LCP');
+  suite('v1.8.0 — LoadPath.lcpPath: tekst jako LCP, obraz bez wpisu, brak LCP');
   {
     const textHar = H.build({ url: 'https://sklep.test/', res: Object.assign({}, RES, { paints: { fcp: 320, lcp: 400, lcpUrl: '', lcpEl: { tag: 'h1' } } }), records: [] });
     const L = LP.lcpPath(H.toAnalysis(textHar));
@@ -105,7 +105,7 @@ module.exports = async function run() {
     assertTrue(!none.available && none.reason === 'no-lcp', 'HAR z DevTools bez LCP → niedostępna, powód no-lcp');
   }
 
-  suite('v1.7.3 — LoadPath.waterfall: znaczniki, przerwy sieci, filtr krytyczny, grupy');
+  suite('v1.8.0 — LoadPath.waterfall: znaczniki, przerwy sieci, filtr krytyczny, grupy');
   {
     const W = LP.waterfall(H.toAnalysis(har));
     assertDeepEqual(W.markers.map((m) => m.key), ['fcp', 'lcp', 'dcl', 'load'], 'znaczniki FCP, LCP, DCL, load');
@@ -121,7 +121,7 @@ module.exports = async function run() {
     assertTrue(W.blockingKnown, 'nagranie z Chrome: blokowanie znane');
   }
 
-  suite('v1.7.3 — import DevTools: _initiator, _priority, łańcuch zależności, sanityzacja');
+  suite('v1.8.0 — import DevTools: _initiator, _priority, łańcuch zależności, sanityzacja');
   {
     const res = H.parse(JSON.stringify(devtoolsHar()));
     assertTrue(res.ok, 'wczytany');
@@ -144,7 +144,7 @@ module.exports = async function run() {
     assertTrue(!recorded.available, 'nagranie wtyczki (bez _initiator) → łańcuch niedostępny, nie zgadujemy');
   }
 
-  suite('v1.7.3 — redakcja i zapis: _initiator, _lcp; ponowny import zachowuje ścieżkę do LCP');
+  suite('v1.8.0 — redakcja i zapis: _initiator, _lcp; ponowny import zachowuje ścieżkę do LCP');
   {
     const imp = H.parse(JSON.stringify(devtoolsHar())).har;
     imp.log.entries[1]._initiator.url = `https://sklep.test/?token=${TOKEN}`;
@@ -162,7 +162,7 @@ module.exports = async function run() {
     assertTrue(ev.ok && ev.har.log.pages[0]._lcp.url === '' && ev.har.log.pages[0].pageTimings._lcp === undefined && ev.har.log.pages[0]._lcp.extra === undefined, 'złośliwe _lcp: adres javascript: pusty, LCP nie-liczba pominięty, tylko znane pola');
   }
 
-  suite('v1.7.3 — panel: ścieżka do LCP i wodospad wczytywania w zakładce HAR');
+  suite('v1.8.0 — panel: ścieżka do LCP i wodospad wczytywania w zakładce HAR');
   {
     const browser = createFakeBrowser({ pages: { 'https://sklep.test/': '<title>Sklep</title><h1>Sklep</h1>' }, granted: ['https://sklep.test/*'] });
     await browser.openTab('https://sklep.test/');
@@ -195,7 +195,7 @@ module.exports = async function run() {
     assertTrue(doc.getElementById('har-lcp').textContent.includes('nie ma czasu LCP') && rows() > 0, 'import DevTools: komunikat zamiast ścieżki, wodospad działa');
     assertEqual(browser.fetchLog.length, fetches, 'analiza bez żądań sieciowych');
 
-    suite('v1.7.3 — przegląd: klik w tytuł karty, dymki „brak dostępu” w Ciasteczkach');
+    suite('v1.8.0 — przegląd: klik w tytuł karty, dymki „brak dostępu” w Ciasteczkach');
     const card = doc.querySelector('#view-har #har-lcp').closest('.ion-card');
     const title = card.querySelector('.ion-card-title');
     await P.enhanceCards('har');

@@ -43,5 +43,6 @@
  "./v170.test.js": 155,
  "./v171.test.js": 210,
  "./loadPath.test.js": 50,
- "./quickActions.test.js": 71
+ "./quickActions.test.js": 71,
+ "./v180.test.js": 100
 }

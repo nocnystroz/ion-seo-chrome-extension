@@ -177,14 +177,14 @@ ID funkcji (F-…) i opisy: [docs/01-PRZEGLAD-FUNKCJI.md](docs/01-PRZEGLAD-FUNKC
 - v1.2.0: HAR zapisywany domyślnie z redakcją, nagłówki wrażliwe redagowane już w SW przy zapisie (nie da się ich „odredagować”); zasoby z pamięci renderera (memory cache) nie mają wpisów w Resource Timing ani `webRequest` (D-130); moduł Prywatność nie może używać języka orzekającego (test) i nie klika w banery; „zasoby przed zgodą” liczą tylko żądania sprzed pierwszej interakcji z kartą
 - v1.1.0: wartości ciasteczek nigdy w `storage.local`, logach ani eksporcie tabeli — kopie do cofnięcia tylko w `storage.session`; czyszczenie danych tylko dla originu karty i zawsze po potwierdzeniu; reguły DNR zdejmować PRZED `permissions.remove` (inaczej działają dalej bez API, D-114); Chrome nie cache'uje HTTPS z błędem certyfikatu (testy cache po HTTP, D-119)
 
-## Do 1.8.0 (w toku, stan 2026-12-26)
+## ✅ v1.8.0 (wydanie 2026-12-26)
 
-- [ ] HAR: ścieżka do LCP i nowy wodospad, bez zdublowanej tabeli cache (zrobione, czeka na scalenie i weryfikację)
-- [ ] Ustawienia: wybór szybkich akcji w menu PPM ikony (w toku)
-- [ ] Ustawienia i pierwsze uruchomienie: karta „Włącz pełne możliwości” (tryb zaawansowany) z „Na razie pomiń”
-- [ ] Liczby na ikonie włączone domyślnie (`badgeOn`)
-- [ ] Czytelność: wyróżnione werdykty, liczby i czynności; długie opisy pod „Więcej”; kolor zawsze z ikoną lub słowem
-- [ ] Link CrUX Vis: informacja, że pusty widok oznacza brak danych w CrUX (propozycja)
-- [ ] Sklep: przepisać opis i odświeżyć screeny (`docs/cws/`) — wklejane ręcznie, API Chrome Web Store tego nie obsługuje
-- [ ] Po scaleniu: testy, mutation-check, weryfikacja w Chromium, commit, `scripts/release.sh --publish`
+- [x] HAR: ścieżka do LCP i nowy wodospad, bez zdublowanej tabeli cache (nie sprawdzone w prawdziwym panelu bocznym i z HAR z DevTools)
+- [x] Ustawienia: wybór szybkich akcji w menu PPM ikony (klik w menu i okno zgody do sprawdzenia ręcznie)
+- [x] Ustawienia i pierwsze uruchomienie: karta „Włącz pełne możliwości” (tryb zaawansowany) z „Na razie pomiń” — jedno okno zgody (webRequest + domena karty), uczciwy restart (D-273)
+- [x] Liczby na ikonie włączone domyślnie (`badgeOn`) — migracja zapisów 1.7.x przez `settingsRev` (D-274)
+- [x] Czytelność: wyróżnione werdykty, liczby i czynności; długie opisy pod „Więcej”; kolor zawsze z ikoną lub słowem — Przegląd, Audyt, HTTP, Indeksacja, SSR vs CSR, Wydajność, HAR; pozostałe widoki w kolejnej paczce (D-272)
+- [x] Link CrUX Vis: informacja, że pusty widok oznacza brak danych w CrUX (D-275)
+- [x] Sklep: opis przepisany (zwykły tekst, link do `CHANGELOG.md`) i zrzuty odświeżone (`04-har` zamiast `04-zasoby`) w `docs/cws/` — **wkleja właściciel** w Developer Dashboard (API CWS tego nie obsługuje)
+- [ ] Po wydaniu: ręczna lista kontrolna 6r w zwykłym Chrome i wklejenie opisu oraz zrzutów w Developer Dashboard
 - [ ] Przed wygaśnięciem tokenu `cws` (ok. 7 dni od 2026-12-26): aplikacja OAuth `ion301` w trybie Production i ponowna autoryzacja

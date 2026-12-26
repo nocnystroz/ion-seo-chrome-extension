@@ -670,7 +670,7 @@
       deliveryType: fromCache && e._fromCache ? 'cache' : null,
       responseStatus: e.response.status,
       renderBlockingStatus: e._renderBlocking || null,
-      // v1.7.3: pola dla ścieżki do LCP i wodospadu w HAR (IonSEO.LoadPath); Resources.analyze ich nie używa.
+      // v1.8.0: pola dla ścieżki do LCP i wodospadu w HAR (IonSEO.LoadPath); Resources.analyze ich nie używa.
       priority: e._priority || '',
       initiator: e._initiator ? { type: e._initiator.type || '', url: e._initiator.url || '' } : e._ionInitiatorType ? { type: e._ionInitiatorType, url: '', rt: true } : null,
       cacheControl: headerValue(e.response.headers, 'cache-control') || '',

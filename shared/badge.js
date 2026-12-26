@@ -37,7 +37,8 @@
     { id: 'h1', labelKey: 'badgeItemH1' },
   ];
   const IDS = ITEMS.map((i) => i.id);
-  const DEFAULTS = { badgeOn: false, badgeMain: 'chain', badgeSecond: 'index', badgePair: false };
+  // v1.8.0 (D-274): plakietka domyślnie WŁĄCZONA (wcześniej false); świadome wyłączenie użytkownika zostaje (shared/storage.js).
+  const DEFAULTS = { badgeOn: true, badgeMain: 'chain', badgeSecond: 'index', badgePair: false };
 
   /*
    * KOLEJKA PRIORYTETÓW (D-252): jeden właściciel plakietki per karta, wygrywa
@@ -179,7 +180,7 @@
     const main = IDS.includes(s.badgeMain) ? s.badgeMain : DEFAULTS.badgeMain;
     let second = s.badgeSecond === '' || s.badgeSecond === 'none' ? '' : IDS.includes(s.badgeSecond) ? s.badgeSecond : DEFAULTS.badgeSecond;
     if (second === main) second = '';
-    return { on: s.badgeOn === true, main, second, pair: s.badgePair === true };
+    return { on: typeof s.badgeOn === 'boolean' ? s.badgeOn : DEFAULTS.badgeOn, main, second, pair: s.badgePair === true };
   }
 
   /*

@@ -352,6 +352,21 @@ Niezweryfikowane w prawdziwym Chrome (natywne okno zgody `permissions.request` i
 | 6q.10 | **F-08 — linki narzędzi.** Karta z adresem `?token=SEKRET&page=2` → Wydajność → „PageSpeed Insights”; Dane strukturalne → „Rich Results Test” | Adres w otwartej karcie narzędzia ma `token=[redacted]` i `page=2`; obok linku informacja o zmianie | |
 | 6q.11 | **F-10 — CSP.** Przejdź po panelu, Ustawieniach, raporcie do druku i eksporcie; konsola stron rozszerzenia | Brak błędów CSP (`form-action`); „Kopiuj jako Markdown” zachowuje linki względne jako bezwzględne, podgląd „bez JS” ładuje obrazy i style strony; wszystko działa jak w 1.7.0 | |
 
+## 6r. Nowe w v1.8.0 — pełne możliwości, plakietka domyślnie, czytelność (B)
+
+Niezweryfikowane w prawdziwym Chrome: natywne okno zgody z `webRequest` + domeną w jednym wywołaniu, `chrome.runtime.reload()` z panelu i aktualizacja z prawdziwym profilem 1.7.2 (D-272…D-276). Testy jsdom i przebieg Chromium headless tego nie pokażą.
+
+| # | Krok | Oczekiwany wynik | Wynik |
+|---|---|---|---|
+| 6r.1 | Świeży profil, instalacja paczki, otwórz panel na `https://example.com/`, zaakceptuj bramkę | Karta „Włącz pełne możliwości” nad „Jak zacząć”: 3 korzyści, zdanie o ponownym uruchomieniu, „Włącz pełne możliwości” i „Na razie pomiń” | |
+| 6r.2 | Kliknij „Włącz pełne możliwości” | **Jedno** natywne okno Chrome wymienia odczyt ruchu (webRequest) i dostęp do example.com; po zgodzie karta: „⏳ Zgoda przyznana. Uruchom ponownie wtyczkę…” + przycisk | |
+| 6r.3 | Kliknij „Uruchom ponownie wtyczkę”, otwórz panel ponownie, wejdź na adres z przekierowaniem 301 | Panel zamknięty przy restarcie (oczekiwane); po ponownym otwarciu karta nie wraca; HTTP → łańcuch hopów; na ikonie kod pierwszego hopu | |
+| 6r.4 | Drugi świeży profil: „Na razie pomiń”; zamknij i otwórz panel | Karta nie wraca; Ustawienia → „Włącz pełne możliwości” prosi tylko o webRequest | |
+| 6r.5 | Odmowa w oknie Chrome | „Chrome nie przyznał uprawnień — nic się nie zmieniło”; tryb zaawansowany wyłączony | |
+| 6r.6 | Profil z 1.7.2 (ustawienia zapisane, plakietka nigdy nie włączana) → aktualizacja paczki | Plakietka włączona po pierwszej analizie; profil z 1.7.2, gdzie plakietka miała zmienione wartości i była wyłączona → zostaje wyłączona | |
+| 6r.7 | Panel 300 px, jasny i ciemny motyw: Audyt, Indeksacja, Wydajność, HAR | Wyróżnienia czytelne, „Więcej ▸” rozwija i zwija (klawiatura: Tab + Enter), werdykt audytu „✅ Dobrze — …” | |
+| 6r.8 | Wydajność → „Otwórz w CrUX Vis” dla strony bez ruchu (np. lokalny serwer testowy z publiczną domeną) | Pusty widok w CrUX Vis zgodny z podpowiedzią pod linkiem | |
+
 ## 7. Trafność i odporność na realnych stronach (J)
 
 | # | Krok | Oczekiwany wynik | Wynik |

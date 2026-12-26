@@ -70,6 +70,7 @@ fi
 # v1.4.2 (branding): assets/brand/ion301-logo.svg i ion301-logo-plate.svg (logo ion301 — NIE na MIT, LICENSE).
 # v1.4.3 (konfigurowalny Przegląd): shared/{overviewLayout,overviewEditor}.js.
 # v1.5.0 (raport i porównanie): shared/compare.js, popup/modules/{compare,fullAudit,longOp}.js.
+# v1.8.0 („Włącz pełne możliwości”): shared/advMode.js (wspólne z Ustawieniami), popup/modules/fullMode.js.
 FILES=(manifest.json _locales background content icons lib options popup shared assets LICENSE THIRD-PARTY.md)
 REQUIRED=(shared/seo/ssrMatch.js shared/seo/ssrClassify.js shared/seo/wordDiff.js shared/seo/sourceView.js shared/workers/diffWorker.js popup/modules/render.js
   background/recorder.js content/mutationLog.js content/recBoot.js content/main/netHook.js content/main/domHook.js shared/seo/correlate.js shared/seo/netRecords.js popup/modules/network.js
@@ -91,7 +92,8 @@ REQUIRED=(shared/seo/ssrMatch.js shared/seo/ssrClassify.js shared/seo/wordDiff.j
   shared/compare.js popup/modules/compare.js popup/modules/fullAudit.js popup/modules/longOp.js
   shared/tooltip.js
   shared/seo/aeo.js shared/seo/langDetect.js shared/seo/ruleDocs.js
-  shared/seo/loadPath.js)
+  shared/seo/loadPath.js
+  shared/advMode.js popup/modules/fullMode.js)
 
 # _locales muszą odpowiadać shared/strings.js (inaczej paczka miałaby stary opis).
 if ! node scripts/build-locales.js --check >/dev/null; then

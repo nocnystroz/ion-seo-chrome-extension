@@ -109,7 +109,7 @@
     todoAllRules: 'Wszystkie reguły',
     todoNone: 'Brak błędów i ostrzeżeń w regułach z danymi. Reguły „brak danych” — w widoku Audyt.',
     introTitle: 'Jak zacząć',
-    introStep1: 'Analiza czyta tylko to, co jest na stronie (bez żądań). Resztę dociągają przyciski: „Sprawdź HTTP i robots.txt”, „Analizuj SSR vs CSR”, „Sprawdź statusy” (Linki) — wynik audytu pokazuje, ile reguł miało dane.',
+    introStep1: "Analiza czyta tylko to, co jest na stronie (**bez żądań**).|| Resztę dociągają przyciski: „Sprawdź HTTP i robots.txt”, „Analizuj SSR vs CSR”, „Sprawdź statusy” (Linki) — wynik audytu pokazuje, ile reguł miało dane.",
     introStep2: 'Kliknij prawym przyciskiem na elemencie strony → „Ion SEO” — sprawdzisz konkretny element, link lub obraz.',
     introStep3: '☰ Narzędzia (albo Ctrl+K) otwiera wszystkie funkcje; ⤢ — szerokie tabele w pełnej karcie.',
     introClose: 'Nie pokazuj więcej',
@@ -670,7 +670,7 @@
     qaOpenPsi: 'Otwórz w PageSpeed Insights',
     qaOpenPsiDesc: 'Nowa karta z PageSpeed Insights dla adresu karty — adres trafia do Google. Parametry wyglądające na sekret są zamieniane na [redacted]; adresy lokalne i IP z sieci prywatnej są pomijane.',
     qaOpenCrux: 'Otwórz CrUX Vis (dane z Chrome)',
-    qaOpenCruxDesc: 'Nowa karta z CrUX Vis dla originu karty (dane polowe Core Web Vitals) — origin trafia do Google. Adresy lokalne są pomijane.',
+    qaOpenCruxDesc: "Nowa karta z CrUX Vis dla originu karty (dane polowe Core Web Vitals) — origin trafia do Google. Adresy lokalne są pomijane. Pusty widok = Google nie ma danych CrUX dla tego originu.",
     qaMore: 'Więcej szybkich akcji',
     qaConfirmAgain: 'kliknij „$1” ponownie w ciągu $3 s, aby potwierdzić (zakres: $2).',
     qaDoneCookies: 'usunięto ciasteczka serwisu $2: $1. Cofnięcie: panel → Ciasteczka → Cofnij.',
@@ -738,7 +738,7 @@
     tabIndexing: 'Indeksacja',
     btnHttpCheck: 'Sprawdź HTTP i robots.txt',
     httpTitle: 'Odpowiedź serwera',
-    httpHint: 'Pobiera ponownie ten dokument oraz /robots.txt i /llms.txt — wyłącznie z tej samej domeny i dopiero po kliknięciu. Ponowne pobranie to nowe żądanie, więc odpowiedź może się różnić od tej z nawigacji (A/B, CDN, Service Worker strony).',
+    httpHint: "Pobiera ponownie ten dokument oraz /robots.txt i /llms.txt — **tylko z tej domeny i dopiero po kliknięciu**.|| Ponowne pobranie to nowe żądanie, więc odpowiedź może się różnić od tej z nawigacji (A/B, CDN, Service Worker strony).",
     httpPlaceholder: 'Kliknij „Sprawdź HTTP i robots.txt”, aby zobaczyć status, nagłówki i przekierowania.',
     httpNoAccess: 'Brak dostępu do strony — kliknij ikonę wtyczki albo zezwól na domenę.',
     httpRunning: 'Pobieram dokument, robots.txt i llms.txt…',
@@ -764,7 +764,7 @@
     httpSourceUser: 'ponowne pobranie „jak użytkownik” (z cookies)',
     httpError: 'błąd pobierania',
     httpRedirectsTitle: 'Przekierowania (tryb podstawowy)',
-    httpChainHint: 'Tu: tylko adres końcowy i przekierowania klienta z ponownego pobrania. Pośrednie hopy (301/302…) z kodami — w karcie „Łańcuch przekierowań” powyżej (tryb zaawansowany).',
+    httpChainHint: "Tu: tylko adres końcowy i przekierowania klienta z ponownego pobrania.|| Pośrednie hopy (301/302…) z kodami — w karcie „Łańcuch przekierowań” powyżej (tryb zaawansowany).",
     httpHeadersTitle: 'Nagłówki odpowiedzi',
     httpSetCookieNote: 'Set-Cookie jest dla wtyczki niewidoczny (ograniczenie fetch). Wyróżnione: nagłówki istotne dla SEO.',
     colHeader: 'Nagłówek',
@@ -784,7 +784,7 @@
     findSwControlled: 'Stroną steruje Service Worker — ponowne pobranie mogło przyjść z jego cache.',
     findDocTruncated: 'Dokument przycięto do $1 KB.',
     idxVerdictTitle: 'Werdykt indeksowalności',
-    idxPartial: 'Werdykt częściowy: liczony tylko z DOM (bez statusu HTTP, X-Robots-Tag, surowego HTML i robots.txt). Kliknij „Sprawdź HTTP i robots.txt”.',
+    idxPartial: "**Werdykt częściowy** — kliknij **„Sprawdź HTTP i robots.txt”**, aby go potwierdzić.|| Liczony tylko z DOM (bez statusu HTTP, X-Robots-Tag, surowego HTML i robots.txt).",
     verdictIndexable: 'indeksowalna',
     verdictNotIndexable: 'nieindeksowalna',
     verdictBlocked: 'zablokowana w robots.txt',
@@ -873,7 +873,7 @@
     botCatAiTraining: 'trenowanie AI',
     botCatAiControl: 'token kontrolny AI',
     idxSitemapTitle: 'Sitemap',
-    sitemapHint: 'Szuka sitemap z robots.txt (gdy ich brak: /sitemap.xml i /sitemap_index.xml), rozwija indeksy (do 25 plików, także .xml.gz) i sprawdza, czy ten adres jest w mapie. Sitemapy z innych domen wymagają zgody.',
+    sitemapHint: "Sprawdza, **czy ten adres jest w mapie witryny**.|| Szuka sitemap z robots.txt (gdy ich brak: /sitemap.xml i /sitemap_index.xml) i rozwija indeksy (do 25 plików, także .xml.gz). Sitemapy z innych domen wymagają zgody.",
     btnSitemapCheck: 'Sprawdź sitemapę',
     sitemapFetching: 'Pobieram plik $1: $2',
     sitemapDone: 'Sprawdzono plików: $1, adresów: $2.',
@@ -934,7 +934,7 @@
     // v1.7.0 — plakietka na ikonie (shared/badge.js, background/badge.js, Ustawienia)
     optBadgeTitle: 'Plakietka na ikonie wtyczki',
     optBadgeOn: 'Pokazuj na ikonie dwie wybrane wartości (plakietka do 4 znaków)',
-    optBadgeHint: 'Główna wartość jest na plakietce, druga w podpowiedzi ikony (albo obie jako para „3·2”). Kolor: zielony = w porządku, pomarańczowy = uwaga, czerwony = błąd. Wartości liczone lokalnie z analizy w panelu; status HTTP i przekierowania każdej strony tylko w trybie zaawansowanym (webRequest, domeny ze zgodą). Domyślnie wyłączone.',
+    optBadgeHint: "**Domyślnie włączona** — wyłączysz ją przełącznikiem powyżej. Główna wartość jest na plakietce, druga w podpowiedzi ikony (albo obie jako para „3·2”).|| Kolor zawsze idzie z wartością, a podpowiedź ikony dodaje znak: ✓ zielony = w porządku, ⚠ pomarańczowy = uwaga, ✖ czerwony = błąd. Wartości liczone lokalnie z analizy w panelu; status HTTP i przekierowania każdej strony tylko w trybie zaawansowanym (webRequest, domeny ze zgodą).",
     optBadgeMain: 'Wartość główna (na plakietce)',
     optBadgeSecond: 'Wartość druga (w podpowiedzi)',
     optBadgeNone: '— brak —',
@@ -948,7 +948,7 @@
     optBadgeSourcePanel: 'analiza z panelu (tryb zaawansowany wyłączony — wartości pojawiają się po analizie i znikają przy nawigacji)',
     optBadgePriority: 'Kolejność, gdy kilka funkcji chce użyć plakietki (jeden właściciel na kartę): NOJS → błąd łańcucha (LOOP, 404…) → ta plakietka → R<n> / NI trybu zaawansowanego → NI / CSR po analizie.',
     optBadgeNeedsAnalysis: 'Wartości pochodzące z analizy pojawią się na plakietce po kliknięciu „Analizuj” w panelu.',
-    tipOptBadgeOn: 'Włącza plakietkę z dwiema wybranymi wartościami na ikonie wtyczki. Nic nie jest wysyłane poza przeglądarkę.',
+    tipOptBadgeOn: "Plakietka z dwiema wybranymi wartościami na ikonie wtyczki — domyślnie włączona; odznacz, aby ją wyłączyć. Nic nie jest wysyłane poza przeglądarkę.",
     tipOptBadgeMain: 'Ta wartość jest widoczna na samej ikonie (do 4 znaków).',
     tipOptBadgeSecond: 'Ta wartość jest w podpowiedzi po najechaniu na ikonę; przy parze także na plakietce.',
     tipOptBadgePair: 'Para „główna·druga” (np. „3·2”) tylko wtedy, gdy mieści się w 4 znakach; inaczej widać samą główną.',
@@ -1282,7 +1282,7 @@
     ssrDiffFailed: 'Diff się nie udał: $1',
     ssrDiffMore: '… i $1 kolejnych fragmentów (pełny wynik w eksporcie JSON).',
     ssrSourceViewTitle: 'Źródło vs DOM',
-    ssrSourceViewHint: 'Surowy HTML i serializowany DOM w tym samym wydruku (jeden element na linię), diff linii. Klik w wiersz tabeli elementów skacze do niego w źródle. ⤢ lepiej w pełnej karcie.',
+    ssrSourceViewHint: "Surowy HTML i serializowany DOM w jednym wydruku, z różnicami linii.|| Jeden element na linię. Klik w wiersz tabeli elementów skacze do niego w źródle. ⤢ lepiej w pełnej karcie.",
     btnSsrSource: 'Pokaż źródło vs DOM',
     ssrFindPlaceholder: 'Znajdź w źródle…',
     btnSsrFind: 'Znajdź',
@@ -1294,7 +1294,7 @@
     ssrFindNone: 'Brak „$1” w źródle.',
     ssrFindHit: 'Wynik $1 z $2.',
     ssrSandboxTitle: 'Widok „bez JS” (sandbox)',
-    ssrSandboxHint: 'Surowy HTML w ramce bez JavaScriptu (sandbox bez allow-scripts) obok migawki DOM po JS. Uwaga: przeglądarka pobierze obrazy, style i fonty z serwerów strony, także z domen zewnętrznych, z których strona ładuje style i obrazy (bez <noscript>, ramek i skryptów). ⤢ lepiej w pełnej karcie.',
+    ssrSandboxHint: "Surowy HTML w ramce bez JavaScriptu obok migawki DOM po JS. **Uwaga: przeglądarka pobierze obrazy, style i fonty** z serwerów strony.|| Także z domen zewnętrznych, z których strona ładuje style i obrazy (bez <noscript>, ramek i skryptów; sandbox bez allow-scripts). ⤢ lepiej w pełnej karcie.",
     btnSsrSandbox: 'Otwórz podgląd bez JS',
     ssrSandboxRaw: 'Bez JS (surowy HTML)',
     ssrSandboxDom: 'Po JS (migawka DOM, bez skryptów)',
@@ -1460,7 +1460,7 @@
     // v0.4.0 — Wydajność (popup/modules/perf.js, shared/seo/perf.js)
     perfTitle: "⚡ Core Web Vitals (ta sesja)",
     btnPerfMeasure: "Zmierz ponownie",
-    perfIntro: "Pomiar z lib/web-vitals w tej karcie i tej przeglądarce — jedna sesja, nie dane CrUX użytkowników. LCP, CLS, FCP i TTFB działają po wstrzyknięciu (wpisy buforowane); INP wymaga interakcji: kliknij coś na stronie i zmierz ponownie. Zero żądań sieciowych.",
+    perfIntro: "Pomiar w tej karcie i tej przeglądarce — jedna sesja, nie dane CrUX użytkowników. **INP wymaga interakcji: kliknij coś na stronie i zmierz ponownie.**|| Biblioteka lib/web-vitals; LCP, CLS, FCP i TTFB działają po wstrzyknięciu (wpisy buforowane). Zero żądań sieciowych.",
     perfMeasuring: "Mierzę…",
     perfFailed: "⚠️ Pomiar się nie udał (odśwież kartę albo sprawdź dostęp).",
     perfDone: "Zmierzono ($1 s od wstrzyknięcia).",
@@ -1493,7 +1493,7 @@
     btnPerfClsOff: "✖ Ukryj źródła CLS",
     perfNothingToHighlight: "Brak elementu do pokazania (jeszcze nie zmierzono albo element zniknął).",
     perfResourcesTitle: "Zasoby i waga (Resource Timing)",
-    perfTaoNote: "Rozmiar zasobu z innej domeny bez nagłówka Timing-Allow-Origin jest dla przeglądarki nieznany — liczony jako „nieznany”, nie 0 B. Zasoby z pamięci podręcznej mają osobną etykietę.",
+    perfTaoNote: "Rozmiar zasobu z innej domeny bez nagłówka Timing-Allow-Origin jest dla przeglądarki nieznany — liczony jako „nieznany”, nie 0 B.|| Zasoby z pamięci podręcznej mają osobną etykietę.",
     perfExternalTitle: "Dane terenowe (zewnętrznie)",
     perfExternalHint: "Wyjątek sieciowy na kliknięcie: link otwiera PageSpeed Insights w nowej karcie i wysyła tam adres tej strony. Bez kliknięcia nic nie opuszcza przeglądarki.",
     btnPsi: "Otwórz w PageSpeed Insights ↗",
@@ -1645,7 +1645,7 @@
     profileEcommerce: "sklep internetowy",
     profileBlog: "blog / artykuły",
     profileLocal: "firma lokalna",
-    auditHint: "Audyt nie wysyła żądań — ocenia to, co już przeanalizowano. Reguły „brak danych” nie obniżają wyniku; kliknij je, aby przejść do zakładki, która zbiera brakujące dane (HTTP, SSR vs CSR, statusy linków, wydajność). Klik w regułę z elementami podświetla je na stronie. Progi zmienisz w Ustawieniach.",
+    auditHint: "**Kliknij regułę „brak danych”**, aby przejść do zakładki, która zbierze brakujące dane — takie reguły nie obniżają wyniku.|| Audyt nie wysyła żądań — ocenia to, co już przeanalizowano (brakujące dane zbierają zakładki HTTP, SSR vs CSR, statusy linków, wydajność). Klik w regułę z elementami podświetla je na stronie. Progi zmienisz w Ustawieniach.",
     auditPass: "OK",
     auditWarn: "Ostrzeżenie",
     auditFail: "Błąd",
@@ -1790,7 +1790,7 @@
 
     // v0.5.0 — dostępność (F-A11Y-01, shared/seo/a11y.js)
     a11yTitle: "♿ Dostępność (podstawowa)",
-    a11yHint: "Własne reguły istotne dla SEO (bez axe-core): lang, alt, nazwy linków i przycisków, etykiety pól, landmarki, kolejność nagłówków, tytuły ramek, tabindex, blokada powiększania, zduplikowane id. To nie jest pełny audyt WCAG — kontrastu i obsługi klawiaturą nie badamy.",
+    a11yHint: "Własne reguły istotne dla SEO — **to nie jest pełny audyt WCAG** (kontrastu i obsługi klawiaturą nie badamy).|| Sprawdzamy (bez axe-core): lang, alt, nazwy linków i przycisków, etykiety pól, landmarki, kolejność nagłówków, tytuły ramek, tabindex, blokadę powiększania, zduplikowane id.",
     a11yUnavailable: "Brak danych dostępności — kliknij „Analizuj ponownie”.",
     a11yLangMissing: "Brak atrybutu lang na <html>",
     a11yLangInvalid: "Nieprawidłowy lang: „$1”",
@@ -1917,7 +1917,7 @@
 
     // v0.5.0 — hreflang (F-IDX-02, shared/seo/hreflang.js, popup/modules/hreflang.js)
     hreflangTitle: "Hreflang",
-    hreflangHint: "Kody: język ISO 639-1, opcjonalnie skrypt i region ISO 3166-1 (Google nie obsługuje regionów numerycznych, np. es-419). „Sprawdź linki zwrotne” pobiera surowy HTML każdej wersji (najwyżej 50, bez cookies); inne domeny tylko po zgodzie — jedno okno.",
+    hreflangHint: "„Sprawdź linki zwrotne” pobiera surowy HTML każdej wersji (najwyżej 50, bez cookies).|| Inne domeny tylko po zgodzie — jedno okno. Kody: język ISO 639-1, opcjonalnie skrypt i region ISO 3166-1 (Google nie obsługuje regionów numerycznych, np. es-419).",
     hreflangNone: "Brak hreflang w HTML i w nagłówku Link.",
     hreflangSelf: "ta strona",
     hreflangRelative: "adres względny",
@@ -2061,7 +2061,7 @@
     advOffHint: "Pełny łańcuch hopów (kody 301/302/307/308, Location, nagłówki, czas) wymaga trybu zaawansowanego — opcjonalnego uprawnienia webRequest, które włączasz w Ustawieniach. Bez niego wtyczka nic nie nasłuchuje.",
     advOffNoPermission: "Tryb zaawansowany jest zaznaczony w Ustawieniach, ale Chrome nie ma uprawnienia webRequest (np. cofnięte w chrome://extensions). Włącz go ponownie w Ustawieniach.",
     btnAdvOptions: "Otwórz Ustawienia",
-    advOnHint: "Hopy nagrane przy ostatniej nawigacji tej karty (tylko domeny ze zgodą). Przekierowania po stronie klienta (meta refresh, JS) łączymy heurystyką czasu: nawigacja zainicjowana przez stronę ≤ 5 s po załadowaniu.",
+    advOnHint: "Hopy nagrane przy ostatniej nawigacji tej karty (tylko domeny ze zgodą).|| Przekierowania po stronie klienta (meta refresh, JS) łączymy heurystyką czasu: nawigacja zainicjowana przez stronę ≤ 5 s po załadowaniu.",
     advNoChain: "Brak nagranego łańcucha dla tego adresu — przeładuj kartę po włączeniu trybu (nawigacja sprzed włączenia nie jest widoczna).",
     btnAdvRefresh: "Odśwież hopy",
     advTraceTitle: "Łańcuch przekierowań (tryb zaawansowany)",
@@ -2964,7 +2964,7 @@
     colVary: "Vary",
     colHeadersSource: "Źródło nagłówków",
     harTitle: "HAR 1.2 z nagrania",
-    harIntro: "„Przeładuj z nagrywaniem” zapisuje żądania strony od pierwszego bajtu: dokument, zasoby, fetch/XHR/WebSocket, czasy i rozmiary. Wymaga stałej zgody na domenę. Nagranie zostaje tylko w pamięci panelu.",
+    harIntro: "„Przeładuj z nagrywaniem” zapisuje żądania strony od pierwszego bajtu.|| Dokument, zasoby, fetch/XHR/WebSocket, czasy i rozmiary. Wymaga stałej zgody na domenę. Nagranie zostaje tylko w pamięci panelu.",
     btnHarRecord: "Przeładuj z nagrywaniem (HAR)",
     harRecordHint: "Kliknięcie przeładowuje kartę. Wtyczka nie klika niczego na stronie.",
     harModeFull: "Pełne nagłówki: tryb zaawansowany (webRequest) aktywny — nagłówki żądań i odpowiedzi domen ze zgodą.",
@@ -2982,7 +2982,7 @@
     harWarnDropped: "Pominięto $1 żądań ponad limit nagrania.",
     harWarnIncomplete: "Nagranie niepełne: service worker został uśpiony albo przekroczono limit pamięci sesji — mogło zabraknąć części żądań.",
     harImportTitle: "Import HAR",
-    harImportIntro: "Wczytaj plik .har z DevTools lub innego narzędzia, aby przeanalizować go w panelu (ścieżka do LCP, wodospad, zasoby, ciasteczka; polityki cache — w zakładce Cache dla bieżącej strony). Plik czytany wyłącznie lokalnie; treść odpowiedzi z pliku nie jest wczytywana; limit 50 MB i 5000 wpisów.",
+    harImportIntro: "Wczytaj plik .har z DevTools lub innego narzędzia — **plik czytany wyłącznie lokalnie**.|| Analiza w panelu: ścieżka do LCP, wodospad, zasoby, ciasteczka (polityki cache — w zakładce Cache dla bieżącej strony). Treść odpowiedzi z pliku nie jest wczytywana; limit 50 MB i 5000 wpisów.",
     btnHarImport: "Wybierz plik HAR",
     harImported: "Wczytano $1 wpisów.",
     harErrTooBig: "Plik większy niż $1 MB — nie wczytano.",
@@ -3037,7 +3037,7 @@
     harCookiesHint: "Atrybuty z nagłówków Set-Cookie i pól cookies; wartości nie są wczytywane. HAR z DevTools „sanitized” i nagrania wtyczki nie zawierają ciasteczek.",
     harEntriesTitle: "Wpisy",
     harLcpTitle: "Ścieżka do LCP",
-    harLcpIntro: "Na co poszedł czas do narysowania największego elementu (LCP): serwer, odkrycie zasobu LCP, jego pobieranie i renderowanie. Kliknij etap, aby zobaczyć zasoby, które wtedy trwały.",
+    harLcpIntro: "Na co poszedł czas do narysowania największego elementu (LCP). **Kliknij etap**, aby zobaczyć zasoby, które wtedy trwały.|| Etapy: serwer, odkrycie zasobu LCP, jego pobieranie i renderowanie.",
     lpStageTtfb: "Serwer (TTFB)",
     lpStageDelay: "Opóźnienie startu zasobu",
     lpStageLoad: "Pobieranie zasobu LCP",
@@ -3081,7 +3081,7 @@
     lpNote: "Jeden pomiar w tej przeglądarce (sprzęt, sieć, cache) — nie dane użytkowników (CrUX). Etapy liczone jak w web-vitals.",
     harWfTitle: "Wodospad wczytywania",
     harWfAxis: "oś",
-    harWfLegend: "Jasna część paska = oczekiwanie (kolejka, DNS, połączenie, serwer), pełna = pobieranie. Pionowe kreski: FCP, LCP, DCL (DOMContentLoaded), load. Czerwonawe pasy w tle = sieć bezczynna (≥ 100 ms bez żadnego pobierania). ★ zasób LCP, ⛔ blokuje renderowanie. Kliknij wiersz, aby zobaczyć szczegóły.",
+    harWfLegend: "Jasna część paska = oczekiwanie, pełna = pobieranie. ★ zasób LCP, ⛔ blokuje renderowanie.|| Oczekiwanie to kolejka, DNS, połączenie i serwer. Pionowe kreski: FCP, LCP, DCL (DOMContentLoaded), load. Czerwonawe pasy w tle = sieć bezczynna (≥ 100 ms bez żadnego pobierania). Kliknij wiersz, aby zobaczyć szczegóły.",
     harWfCritical: "Tylko krytyczne: blokujące renderowanie i zakończone przed $1",
     harWfBlockingOnly: "Tylko blokujące renderowanie",
     harWfShown: "Pokazano $1 z $2 wpisów.",
@@ -3676,7 +3676,7 @@
     httpTimeout: "Brak odpowiedzi w $1 s.",
     lstTimeout: "limit czasu",
     btnFullAudit: "▶ Pełny audyt",
-    faReqNote: "Żądania wychodzą tylko po kliknięciu, tylko do domeny tej karty i tak samo jak przy „Sprawdź HTTP i robots.txt”. SSR vs CSR używa tego samego pobranego HTML. Wydajność i zasoby to odczyt z karty, bez sieci. Statusy linków, sitemapy, cache i ciasteczka — osobno w swoich widokach.",
+    faReqNote: "Żądania wychodzą tylko po kliknięciu, tylko do domeny tej karty.|| Tak samo jak przy „Sprawdź HTTP i robots.txt”; SSR vs CSR używa tego samego pobranego HTML. Wydajność i zasoby to odczyt z karty, bez sieci. Statusy linków, sitemapy, cache i ciasteczka — osobno w swoich widokach.",
     fullAuditDataNote: "Dane z pobrań znikają po zamknięciu panelu.",
     faReqSummary: "Żądania przy pełnym audycie: $1, tylko do $2",
     faReqNone: "Pełny audyt nie wyśle żądań (dane HTTP już są w tej analizie)",
@@ -3823,7 +3823,7 @@
     tipPerfResOpen: "Przechodzi do widoku Zasoby: typy, blokujące renderowanie, domeny, największe pliki",
     tipPsi: "Otwiera PageSpeed Insights ($1) w nowej karcie i wysyła tam adres tej strony",
     tipPerfReco: "Otwiera stronę wtyczki Deploy Quality Lab (ion301.com) w nowej karcie; nic nie jest wysyłane z tej strony",
-    tipCrux: "Otwiera CrUX Vis ($1) z danymi polowymi originu strony; adres trafia do Google dopiero po kliknięciu",
+    tipCrux: "Otwiera CrUX Vis ($1) z danymi polowymi originu strony; adres trafia do Google dopiero po kliknięciu. Pusty widok = brak danych CrUX dla tego originu",
     tipResScan: "Odczytuje ponownie listę zasobów z Performance API tej karty (bez żądań sieciowych)",
     tipCacheScan: "Odczytuje ponownie, skąd przyszedł każdy zasób w tej sesji (Resource Timing, bez sieci)",
     tipCacheHeaders: "Wysyła HEAD (przy błędzie GET ≤ 64 KB) bez cookies do ≤ 40 zasobów statycznych — domena karty, inne tylko z już danej zgody",
@@ -4052,6 +4052,32 @@
     optSettingsImportedKept: "Zaimportowano części ustawień: $1. Flagi sieci i prywatności NIE zostały zmienione: $2.",
     optSettingsImportedRejected: "Pominięto nieznane lub niepoprawne klucze: $1.",
     toolUrlRedacted: "Adres w linku zawierał parametry wyglądające na sekret ($1) — zastąpiono je „[redacted]”, zanim adres trafi do zewnętrznego narzędzia. Wynik może dotyczyć innej wersji strony.",
+    // v1.8.0: „Włącz pełne możliwości”, czytelność (**wyróżnienia**, || „Więcej”), werdykt audytu, CrUX Vis (D-272…D-275)
+    moreLabel: "Więcej",
+    cruxEmptyHint: "Pusty formularz lub widok w CrUX Vis oznacza, że **Google nie ma danych CrUX dla tego originu** (za mało wizyt z Chrome) — to nie błąd wtyczki ani strony.",
+    fullTitle: "Włącz pełne możliwości",
+    fullIntro: "**Jedno kliknięcie, jedno okno zgody Chrome.** Wszystko nadal działa lokalnie.",
+    fullGain1: "**Pełny łańcuch przekierowań** (301 → 302 → 200) i status na ikonie przy każdej nawigacji",
+    fullGain2: "**Pełny HAR i nagłówki cache** wszystkich zasobów",
+    fullGain3: "**Stały dostęp do strony z bieżącej karty** — analiza bez ponownego klikania ikony",
+    fullRestartNote: "Chrome zacznie dostarczać te dane **po ponownym uruchomieniu wtyczki** — pokażemy przycisk.|| To ograniczenie Chrome dla uprawnienia webRequest przyznanego w trakcie działania. Tylko odczyt: bez blokowania żądań, bez cookies i treści żądań. Wyłączysz to w Ustawieniach (Tryb zaawansowany, Zatwierdzone domeny).",
+    fullOptNote: "Tutaj przycisk prosi tylko o uprawnienie webRequest — Ustawienia nie mają bieżącej karty.|| Stały dostęp do domen dodasz na liście „Zatwierdzone domeny” powyżej albo kartą „Włącz pełne możliwości” w panelu. Chrome zacznie dostarczać dane webRequest po ponownym uruchomieniu wtyczki — pokażemy przycisk.",
+    btnFullEnable: "Włącz pełne możliwości",
+    btnFullSkip: "Na razie pomiń",
+    btnFullClose: "Zamknij",
+    tipFullEnable: "Jedno okno zgody Chrome: opcjonalne uprawnienie webRequest i stały dostęp do domeny tej karty",
+    tipFullEnableOpt: "Okno zgody Chrome na opcjonalne uprawnienie webRequest (tryb zaawansowany)",
+    tipFullSkip: "Zamyka kartę — ten sam przycisk jest w Ustawieniach",
+    tipFullRestart: "Przeładowuje wtyczkę (zamknie panel), żeby Chrome zaczął dostarczać dane webRequest",
+    fullStateOn: "✅ Pełne możliwości włączone.",
+    fullStateRestart: "⏳ Zgoda przyznana. Uruchom ponownie wtyczkę (przycisk poniżej — zamknie panel), aby Chrome zaczął dostarczać dane webRequest. Do tego czasu wtyczka działa jak bez trybu zaawansowanego.",
+    fullStateDenied: "Chrome nie przyznał uprawnień — nic się nie zmieniło. Możesz spróbować później, także w Ustawieniach.",
+    auditVerdictOk: "Dobrze",
+    auditVerdictWarn: "Do poprawy",
+    auditVerdictErr: "Słabo",
+    auditActFail: "Zacznij od błędów (⛔) na liście poniżej.",
+    auditActWarn: "Zostały ostrzeżenia (⚠️) na liście poniżej.",
+    auditActNone: "Brak błędów i ostrzeżeń w sprawdzonych regułach.",
   };
 
   const EN = {
@@ -4143,7 +4169,7 @@
     todoAllRules: 'All rules',
     todoNone: 'No errors or warnings in rules with data. “No data” rules — in the Audit view.',
     introTitle: 'Getting started',
-    introStep1: 'The analysis reads only what is on the page (no requests). Buttons fetch the rest: “Check HTTP and robots.txt”, “Analyze SSR vs CSR”, “Check statuses” (Links) — the audit score shows how many rules had data.',
+    introStep1: "The analysis reads only what is on the page (**no requests**).|| Buttons fetch the rest: “Check HTTP and robots.txt”, “Analyze SSR vs CSR”, “Check statuses” (Links) — the audit score shows how many rules had data.",
     introStep2: 'Right-click an element on the page → “Ion SEO” to check that element, link or image.',
     introStep3: '☰ Tools (or Ctrl+K) opens every feature; ⤢ — wide tables in a full tab.',
     introClose: 'Don’t show again',
@@ -4688,7 +4714,7 @@
     qaOpenPsi: 'Open in PageSpeed Insights',
     qaOpenPsiDesc: "New tab with PageSpeed Insights for the tab's address — the address is sent to Google. Parameters that look like secrets are replaced with [redacted]; local and private-network addresses are skipped.",
     qaOpenCrux: 'Open CrUX Vis (Chrome field data)',
-    qaOpenCruxDesc: "New tab with CrUX Vis for the tab's origin (Core Web Vitals field data) — the origin is sent to Google. Local addresses are skipped.",
+    qaOpenCruxDesc: "New tab with CrUX Vis for the tab's origin (Core Web Vitals field data) — the origin is sent to Google. Local addresses are skipped. An empty view = Google has no CrUX data for this origin.",
     qaMore: 'More quick actions',
     qaConfirmAgain: 'click “$1” again within $3 s to confirm (scope: $2).',
     qaDoneCookies: 'cookies of $2 deleted: $1. Undo: panel → Cookies → Undo.',
@@ -4754,7 +4780,7 @@
     tabIndexing: 'Indexing',
     btnHttpCheck: 'Check HTTP and robots.txt',
     httpTitle: 'Server response',
-    httpHint: 'Re-fetches this document plus /robots.txt and /llms.txt — only from the same domain and only after you click. A re-fetch is a new request, so the response may differ from the navigation (A/B tests, CDN, the site’s Service Worker).',
+    httpHint: "Re-fetches this document plus /robots.txt and /llms.txt — **only from this domain and only after you click**.|| A re-fetch is a new request, so the response may differ from the navigation (A/B tests, CDN, the site’s Service Worker).",
     httpPlaceholder: 'Click “Check HTTP and robots.txt” to see the status, headers and redirects.',
     httpNoAccess: 'No access to the page — click the extension icon or allow the domain.',
     httpRunning: 'Fetching the document, robots.txt and llms.txt…',
@@ -4780,7 +4806,7 @@
     httpSourceUser: 're-fetch “as the user” (with cookies)',
     httpError: 'fetch error',
     httpRedirectsTitle: 'Redirects (basic mode)',
-    httpChainHint: 'Here: only the final URL and client-side redirects from the re-fetch. Intermediate hops (301/302…) with codes — in the “Redirect chain” card above (advanced mode).',
+    httpChainHint: "Here: only the final URL and client-side redirects from the re-fetch.|| Intermediate hops (301/302…) with codes — in the “Redirect chain” card above (advanced mode).",
     httpHeadersTitle: 'Response headers',
     httpSetCookieNote: 'Set-Cookie is invisible to the extension (fetch limitation). Highlighted: SEO-relevant headers.',
     colHeader: 'Header',
@@ -4800,7 +4826,7 @@
     findSwControlled: 'A Service Worker controls the page — the re-fetch may have come from its cache.',
     findDocTruncated: 'The document was truncated to $1 KB.',
     idxVerdictTitle: 'Indexability verdict',
-    idxPartial: 'Partial verdict: based on the DOM only (no HTTP status, X-Robots-Tag, raw HTML or robots.txt). Click “Check HTTP and robots.txt”.',
+    idxPartial: "**Partial verdict** — click **“Check HTTP and robots.txt”** to confirm it.|| Based on the DOM only (no HTTP status, X-Robots-Tag, raw HTML or robots.txt).",
     verdictIndexable: 'indexable',
     verdictNotIndexable: 'not indexable',
     verdictBlocked: 'blocked by robots.txt',
@@ -4889,7 +4915,7 @@
     botCatAiTraining: 'AI training',
     botCatAiControl: 'AI control token',
     idxSitemapTitle: 'Sitemap',
-    sitemapHint: 'Looks for sitemaps from robots.txt (if none: /sitemap.xml and /sitemap_index.xml), expands indexes (up to 25 files, .xml.gz included) and checks whether this URL is listed. Sitemaps on other domains need permission.',
+    sitemapHint: "Checks **whether this URL is in the sitemap**.|| Looks for sitemaps from robots.txt (if none: /sitemap.xml and /sitemap_index.xml) and expands indexes (up to 25 files, .xml.gz included). Sitemaps on other domains need permission.",
     btnSitemapCheck: 'Check sitemap',
     sitemapFetching: 'Fetching file $1: $2',
     sitemapDone: 'Files checked: $1, URLs: $2.',
@@ -4950,7 +4976,7 @@
     // v1.7.0 — toolbar icon badge (shared/badge.js, background/badge.js, Settings)
     optBadgeTitle: 'Extension icon badge',
     optBadgeOn: 'Show two chosen values on the icon (badge up to 4 characters)',
-    optBadgeHint: 'The main value is on the badge, the second in the icon tooltip (or both as a “3·2” pair). Colour: green = fine, orange = warning, red = error. Values are computed locally from the panel analysis; HTTP status and redirects of every page only in advanced mode (webRequest, approved domains). Off by default.',
+    optBadgeHint: "**On by default** — turn it off with the switch above. The main value is on the badge, the second in the icon tooltip (or both as a “3·2” pair).|| Colour always comes with a value, and the icon tooltip adds a sign: ✓ green = fine, ⚠ orange = warning, ✖ red = error. Values are computed locally from the panel analysis; HTTP status and redirects of every page only in advanced mode (webRequest, approved domains).",
     optBadgeMain: 'Main value (on the badge)',
     optBadgeSecond: 'Second value (in the tooltip)',
     optBadgeNone: '— none —',
@@ -4964,7 +4990,7 @@
     optBadgeSourcePanel: 'panel analysis (advanced mode off — values appear after analysis and disappear on navigation)',
     optBadgePriority: 'Order when several features want the badge (one owner per tab): NOJS → chain error (LOOP, 404…) → this badge → advanced-mode R<n> / NI → NI / CSR after analysis.',
     optBadgeNeedsAnalysis: 'Values that come from the analysis appear on the badge after you click “Analyze” in the panel.',
-    tipOptBadgeOn: 'Turns on the badge with two chosen values on the extension icon. Nothing leaves the browser.',
+    tipOptBadgeOn: "Badge with two chosen values on the extension icon — on by default; uncheck to turn it off. Nothing leaves the browser.",
     tipOptBadgeMain: 'This value is visible on the icon itself (up to 4 characters).',
     tipOptBadgeSecond: 'This value is in the tooltip when you hover the icon; in pair mode also on the badge.',
     tipOptBadgePair: 'A “main·second” pair (e.g. “3·2”) only when it fits in 4 characters; otherwise only the main value shows.',
@@ -5297,7 +5323,7 @@
     ssrDiffFailed: 'The diff failed: $1',
     ssrDiffMore: '… and $1 more fragments (full result in the JSON export).',
     ssrSourceViewTitle: 'Source vs DOM',
-    ssrSourceViewHint: 'Raw HTML and the serialized DOM in the same printout (one element per line), line diff. Clicking a row in the element table jumps to it in the source. ⤢ better in a full tab.',
+    ssrSourceViewHint: "Raw HTML and the serialized DOM in one printout, with a line diff.|| One element per line. Clicking a row in the element table jumps to it in the source. ⤢ better in a full tab.",
     btnSsrSource: 'Show source vs DOM',
     ssrFindPlaceholder: 'Find in source…',
     btnSsrFind: 'Find',
@@ -5309,7 +5335,7 @@
     ssrFindNone: 'No “$1” in the source.',
     ssrFindHit: 'Match $1 of $2.',
     ssrSandboxTitle: '“No JS” view (sandbox)',
-    ssrSandboxHint: 'The raw HTML in a frame without JavaScript (sandbox without allow-scripts) next to a DOM snapshot after JS. Note: the browser will download images, styles and fonts from the page’s servers, including external domains the page loads styles and images from (no <noscript>, frames or scripts). ⤢ better in a full tab.',
+    ssrSandboxHint: "The raw HTML in a frame without JavaScript next to a DOM snapshot after JS. **Note: the browser will download images, styles and fonts** from the page’s servers.|| Including external domains the page loads styles and images from (no <noscript>, frames or scripts; sandbox without allow-scripts). ⤢ better in a full tab.",
     btnSsrSandbox: 'Open no-JS preview',
     ssrSandboxRaw: 'Without JS (raw HTML)',
     ssrSandboxDom: 'After JS (DOM snapshot, no scripts)',
@@ -5475,7 +5501,7 @@
     // v0.4.0 — Wydajność (popup/modules/perf.js, shared/seo/perf.js)
     perfTitle: "⚡ Core Web Vitals (this session)",
     btnPerfMeasure: "Measure again",
-    perfIntro: "Measured with lib/web-vitals in this tab and browser — a single session, not CrUX user data. LCP, CLS, FCP and TTFB work after injection (buffered entries); INP needs an interaction: click something on the page and measure again. No network requests.",
+    perfIntro: "Measured in this tab and browser — a single session, not CrUX user data. **INP needs an interaction: click something on the page and measure again.**|| Library: lib/web-vitals; LCP, CLS, FCP and TTFB work after injection (buffered entries). No network requests.",
     perfMeasuring: "Measuring…",
     perfFailed: "⚠️ Measurement failed (reload the tab or check access).",
     perfDone: "Measured ($1 s after injection).",
@@ -5508,7 +5534,7 @@
     btnPerfClsOff: "✖ Hide CLS sources",
     perfNothingToHighlight: "Nothing to show (not measured yet or the element is gone).",
     perfResourcesTitle: "Resources and weight (Resource Timing)",
-    perfTaoNote: "The size of a cross-origin resource without a Timing-Allow-Origin header is unknown to the browser — counted as “unknown”, not 0 B. Cached resources are labelled separately.",
+    perfTaoNote: "The size of a cross-origin resource without a Timing-Allow-Origin header is unknown to the browser — counted as “unknown”, not 0 B.|| Cached resources are labelled separately.",
     perfExternalTitle: "Field data (external)",
     perfExternalHint: "Click-only network exception: the link opens PageSpeed Insights in a new tab and sends this page’s address there. Without a click nothing leaves the browser.",
     btnPsi: "Open in PageSpeed Insights ↗",
@@ -5660,7 +5686,7 @@
     profileEcommerce: "online store",
     profileBlog: "blog / articles",
     profileLocal: "local business",
-    auditHint: "The audit sends no requests — it scores what has already been analysed. “No data” rules do not lower the score; click them to open the tab that collects the missing data (HTTP, SSR vs CSR, link statuses, performance). Clicking a rule with elements highlights them on the page. Thresholds are in Settings.",
+    auditHint: "**Click a “no data” rule** to open the tab that collects the missing data — such rules do not lower the score.|| The audit sends no requests — it scores what has already been analysed (the HTTP, SSR vs CSR, link statuses and performance tabs collect missing data). Clicking a rule with elements highlights them on the page. Thresholds are in Settings.",
     auditPass: "OK",
     auditWarn: "Warning",
     auditFail: "Error",
@@ -5805,7 +5831,7 @@
 
     // v0.5.0 — dostępność (F-A11Y-01, shared/seo/a11y.js)
     a11yTitle: "♿ Accessibility (basic)",
-    a11yHint: "Own SEO-relevant rules (no axe-core): lang, alt, link and button names, field labels, landmarks, heading order, frame titles, tabindex, zoom blocking, duplicate ids. This is not a full WCAG audit — contrast and keyboard support are not tested.",
+    a11yHint: "Own SEO-relevant rules — **this is not a full WCAG audit** (contrast and keyboard support are not tested).|| We check (no axe-core): lang, alt, link and button names, field labels, landmarks, heading order, frame titles, tabindex, zoom blocking, duplicate ids.",
     a11yUnavailable: "No accessibility data — click “Analyse again”.",
     a11yLangMissing: "No lang attribute on <html>",
     a11yLangInvalid: "Invalid lang: “$1”",
@@ -5932,7 +5958,7 @@
 
     // v0.5.0 — hreflang (F-IDX-02, shared/seo/hreflang.js, popup/modules/hreflang.js)
     hreflangTitle: "Hreflang",
-    hreflangHint: "Codes: ISO 639-1 language, optionally a script and an ISO 3166-1 region (Google does not support numeric regions such as es-419). “Check return links” fetches the raw HTML of each version (up to 50, no cookies); other domains only after permission — one prompt.",
+    hreflangHint: "“Check return links” fetches the raw HTML of each version (up to 50, no cookies).|| Other domains only after permission — one prompt. Codes: ISO 639-1 language, optionally a script and an ISO 3166-1 region (Google does not support numeric regions such as es-419).",
     hreflangNone: "No hreflang in HTML or in the Link header.",
     hreflangSelf: "this page",
     hreflangRelative: "relative URL",
@@ -6076,7 +6102,7 @@
     advOffHint: "The full hop chain (301/302/307/308 codes, Location, headers, timing) needs advanced mode — the optional webRequest permission you enable in Settings. Without it the extension listens to nothing.",
     advOffNoPermission: "Advanced mode is checked in Settings, but Chrome has no webRequest permission (e.g. revoked in chrome://extensions). Enable it again in Settings.",
     btnAdvOptions: "Open Settings",
-    advOnHint: "Hops recorded during the last navigation of this tab (approved domains only). Client-side redirects (meta refresh, JS) are linked by a timing heuristic: a page-initiated navigation ≤ 5 s after load.",
+    advOnHint: "Hops recorded during the last navigation of this tab (approved domains only).|| Client-side redirects (meta refresh, JS) are linked by a timing heuristic: a page-initiated navigation ≤ 5 s after load.",
     advNoChain: "No recorded chain for this URL — reload the tab after enabling the mode (navigations before enabling are not visible).",
     btnAdvRefresh: "Refresh hops",
     advTraceTitle: "Redirect chain (advanced mode)",
@@ -6979,7 +7005,7 @@
     colVary: "Vary",
     colHeadersSource: "Headers source",
     harTitle: "HAR 1.2 from a recording",
-    harIntro: "“Reload with recording” captures the page’s requests from the first byte: document, resources, fetch/XHR/WebSocket, timings and sizes. Requires permanent permission for the domain. The recording stays only in the panel’s memory.",
+    harIntro: "“Reload with recording” captures the page’s requests from the first byte.|| Document, resources, fetch/XHR/WebSocket, timings and sizes. Requires permanent permission for the domain. The recording stays only in the panel’s memory.",
     btnHarRecord: "Reload with recording (HAR)",
     harRecordHint: "The click reloads the tab. The extension does not click anything on the page.",
     harModeFull: "Full headers: advanced mode (webRequest) active — request and response headers of granted domains.",
@@ -6997,7 +7023,7 @@
     harWarnDropped: "$1 requests over the recording limit were skipped.",
     harWarnIncomplete: "Recording incomplete: the service worker restarted or the session storage limit was reached, so some requests may be missing.",
     harImportTitle: "HAR import",
-    harImportIntro: "Load a .har file from DevTools or another tool to analyse it in the panel (path to LCP, waterfall, resources, cookies; cache policies — in the Cache tab for the current page). The file is read locally only; response bodies from the file are not loaded; limit 50 MB and 5000 entries.",
+    harImportIntro: "Load a .har file from DevTools or another tool — **the file is read locally only**.|| Analysis in the panel: path to LCP, waterfall, resources, cookies (cache policies — in the Cache tab for the current page). Response bodies from the file are not loaded; limit 50 MB and 5000 entries.",
     btnHarImport: "Choose a HAR file",
     harImported: "Loaded $1 entries.",
     harErrTooBig: "File larger than $1 MB — not loaded.",
@@ -7052,7 +7078,7 @@
     harCookiesHint: "Attributes from Set-Cookie headers and cookies fields; values are not loaded. Sanitized DevTools HARs and the extension’s recordings contain no cookies.",
     harEntriesTitle: "Entries",
     harLcpTitle: "Path to LCP",
-    harLcpIntro: "Where the time to the largest paint (LCP) went: server, discovery of the LCP resource, its download and rendering. Click a stage to see the resources that were in flight.",
+    harLcpIntro: "Where the time to the largest paint (LCP) went. **Click a stage** to see the resources that were in flight.|| Stages: server, discovery of the LCP resource, its download and rendering.",
     lpStageTtfb: "Server (TTFB)",
     lpStageDelay: "Resource load delay",
     lpStageLoad: "LCP resource download",
@@ -7096,7 +7122,7 @@
     lpNote: "A single measurement in this browser (hardware, network, cache) — not real-user data (CrUX). Stages computed as in web-vitals.",
     harWfTitle: "Loading waterfall",
     harWfAxis: "axis",
-    harWfLegend: "Light part of a bar = waiting (queue, DNS, connection, server), solid = download. Vertical lines: FCP, LCP, DCL (DOMContentLoaded), load. Reddish background bands = network idle (≥ 100 ms with nothing downloading). ★ LCP resource, ⛔ render-blocking. Click a row for details.",
+    harWfLegend: "Light part of a bar = waiting, solid = download. ★ LCP resource, ⛔ render-blocking.|| Waiting means queue, DNS, connection and server. Vertical lines: FCP, LCP, DCL (DOMContentLoaded), load. Reddish background bands = network idle (≥ 100 ms with nothing downloading). Click a row for details.",
     harWfCritical: "Critical only: render-blocking and finished before $1",
     harWfBlockingOnly: "Render-blocking only",
     harWfShown: "Showing $1 of $2 entries.",
@@ -7691,7 +7717,7 @@
     httpTimeout: "No response in $1 s.",
     lstTimeout: "timeout",
     btnFullAudit: "▶ Full audit",
-    faReqNote: "Requests are sent only on click, only to this tab’s domain, exactly as with “Check HTTP and robots.txt”. SSR vs CSR reuses the same fetched HTML. Performance and resources are read from the tab, with no network. Link statuses, sitemaps, cache and cookies — separately in their views.",
+    faReqNote: "Requests are sent only on click, only to this tab’s domain.|| Exactly as with “Check HTTP and robots.txt”; SSR vs CSR reuses the same fetched HTML. Performance and resources are read from the tab, with no network. Link statuses, sitemaps, cache and cookies — separately in their views.",
     fullAuditDataNote: "Fetched data is discarded when the panel closes.",
     faReqSummary: "Requests in the full audit: $1, only to $2",
     faReqNone: "The full audit sends no requests (HTTP data is already in this analysis)",
@@ -7838,7 +7864,7 @@
     tipPerfResOpen: "Opens the Resources view: types, render-blocking, domains, largest files",
     tipPsi: "Opens PageSpeed Insights ($1) in a new tab and sends it this page’s URL",
     tipPerfReco: "Opens the Deploy Quality Lab extension page (ion301.com) in a new tab; nothing about this page is sent",
-    tipCrux: "Opens CrUX Vis ($1) with field data for the page’s origin; the URL reaches Google only after the click",
+    tipCrux: "Opens CrUX Vis ($1) with field data for the page’s origin; the URL reaches Google only after the click. An empty view = no CrUX data for this origin",
     tipResScan: "Re-reads the resource list from this tab’s Performance API (no network requests)",
     tipCacheScan: "Re-reads where each resource came from in this session (Resource Timing, no network)",
     tipCacheHeaders: "Sends HEAD (GET ≤ 64 KB on error) without cookies to ≤ 40 static resources — tab’s domain, others only if already permitted",
@@ -8067,6 +8093,32 @@
     optSettingsImportedKept: "Settings parts imported: $1. Network and privacy flags were NOT changed: $2.",
     optSettingsImportedRejected: "Unknown or invalid keys were skipped: $1.",
     toolUrlRedacted: "The link's address contained parameters that look like secrets ($1) — they were replaced with “[redacted]” before the address goes to the external tool. The result may describe a different version of the page.",
+    // v1.8.0
+    moreLabel: "More",
+    cruxEmptyHint: "An empty form or view in CrUX Vis means **Google has no CrUX data for this origin** (too few Chrome visits) — not an error in the extension or the page.",
+    fullTitle: "Turn on full capabilities",
+    fullIntro: "**One click, one Chrome permission prompt.** Everything still runs locally.",
+    fullGain1: "**Full redirect chain** (301 → 302 → 200) and the status on the icon on every navigation",
+    fullGain2: "**Full HAR and cache headers** for all resources",
+    fullGain3: "**Permanent access to the site in the current tab** — analysis without clicking the icon again",
+    fullRestartNote: "Chrome starts delivering this data **after the extension restarts** — we will show a button.|| This is a Chrome limitation for the webRequest permission granted while running. Read-only: no request blocking, no cookies or request bodies. Turn it off in Settings (Advanced mode, Approved domains).",
+    fullOptNote: "Here the button asks only for the webRequest permission — Settings have no current tab.|| Add permanent domain access in “Approved domains” above or with the “Turn on full capabilities” card in the panel. Chrome starts delivering webRequest data after the extension restarts — we will show a button.",
+    btnFullEnable: "Turn on full capabilities",
+    btnFullSkip: "Skip for now",
+    btnFullClose: "Close",
+    tipFullEnable: "One Chrome prompt: the optional webRequest permission and permanent access to this tab’s domain",
+    tipFullEnableOpt: "Chrome prompt for the optional webRequest permission (advanced mode)",
+    tipFullSkip: "Closes the card — the same button is in Settings",
+    tipFullRestart: "Reloads the extension (closes the panel) so Chrome starts delivering webRequest data",
+    fullStateOn: "✅ Full capabilities are on.",
+    fullStateRestart: "⏳ Permission granted. Restart the extension (button below — closes the panel) so Chrome starts delivering webRequest data. Until then the extension works as without advanced mode.",
+    fullStateDenied: "Chrome did not grant the permissions — nothing changed. You can try again later, also in Settings.",
+    auditVerdictOk: "Good",
+    auditVerdictWarn: "Needs work",
+    auditVerdictErr: "Poor",
+    auditActFail: "Start with the errors (⛔) in the list below.",
+    auditActWarn: "Warnings (⚠️) remain in the list below.",
+    auditActNone: "No errors or warnings in the rules checked.",
   };
 
   const STR = { pl: PL, en: EN };
@@ -8093,7 +8145,15 @@
 
   // Napis dla klucza z podstawieniem $1, $2… (jak chrome.i18n).
   // Brak klucza w EN → PL → sam klucz (widoczny błąd zamiast pustki).
-  function t(key, ...subs) {
+  /*
+   * v1.8.0 (czytelność, D-272): dwa znaczniki w napisach, rozstrzygane na SZABLONIE (przed podstawieniem — tekst ze strony
+   * wstawiony w $n nigdy ich nie uruchomi):
+   *   **…**  — wyróżnienie (werdykt, kluczowa liczba, czynność do zrobienia) → <strong class="ion-key"> w applyStrings / fillRich;
+   *   ||     — granica „skrót | reszta”: element z data-more pokazuje skrót, resztę chowa pod „Więcej” (<details>).
+   * t() zwraca czysty tekst (znaczniki usunięte), więc eksporty, podpowiedzi i testy widzą zwykłe zdanie.
+   */
+  const MARK_RE = /\*\*|\|\|/g;
+  function template(key, subs) {
     const table = STR[lang] || PL;
     let s = Object.prototype.hasOwnProperty.call(table, key)
       ? table[key]
@@ -8107,6 +8167,14 @@
       if (!Number.isFinite(v)) return m;
       return c === undefined ? (Math.abs(v) === 1 ? a : b) : plural(v, a, b, c);
     });
+    return s;
+  }
+
+  function t(key, ...subs) {
+    return subst(template(key, subs).replace(MARK_RE, ''), subs);
+  }
+
+  function subst(s, subs) {
     // v1.2.0: podstawienie {key, params} = zagnieżdżony napis (np. nazwa reguły w
     // zbiorczym komunikacie „Cache: <reguła> — zasoby: 3”). Zwykłe wartości — String(v).
     // v1.7.2 (F-09, D-268): JEDEN przebieg po szablonie — wstawiona wartość nie jest już skanowana, więc tekst ze strony
@@ -8120,9 +8188,80 @@
     });
   }
 
+  /*
+   * rich(key, ...subs) → { main:[{text, key}], more:[{text, key}] } — segmenty napisu z wyróżnieniami (key = true dla **…**);
+   * `more` = część po „||” (pusta, gdy znacznika nie ma). Każdy segment podstawiany osobno, jednym przebiegiem (jak t()).
+   */
+  function rich(key, ...subs) {
+    const s = template(key, subs);
+    const out = { main: [], more: [] };
+    let bucket = out.main;
+    let strong = false;
+    let last = 0;
+    const push = (text) => {
+      if (text) bucket.push({ text: subst(text, subs), key: strong });
+    };
+    s.replace(MARK_RE, (m, idx) => {
+      push(s.slice(last, idx));
+      last = idx + m.length;
+      if (m === '**') strong = !strong;
+      else bucket = out.more;
+      return m;
+    });
+    push(s.slice(last));
+    return out;
+  }
+
+  function appendSegments(doc, parent, segs) {
+    for (const seg of segs) {
+      if (!seg.key) parent.appendChild(doc.createTextNode(seg.text));
+      else {
+        const b = doc.createElement('strong');
+        b.className = 'ion-key';
+        b.textContent = seg.text;
+        parent.appendChild(b);
+      }
+    }
+  }
+
+  // Wypełnia element napisem z wyróżnieniami. Tylko węzły tekstowe i <strong> (bez innerHTML). opts.more — reszta pod „Więcej”.
+  // textContent elementu = t(key, ...subs) (etykieta „Więcej” pochodzi z CSS ::before, nie z drzewa tekstu).
+  function fillRich(el, key, subs, opts) {
+    if (!el) return el;
+    const doc = el.ownerDocument;
+    const r = rich(key, ...(subs || []));
+    el.textContent = '';
+    appendSegments(doc, el, r.main);
+    if (!r.more.length) return el;
+    if (!(opts && opts.more)) {
+      appendSegments(doc, el, r.more);
+      return el;
+    }
+    const det = doc.createElement('details');
+    det.className = 'ion-more';
+    const sum = doc.createElement('summary');
+    sum.dataset.label = t('moreLabel');
+    sum.setAttribute('aria-label', t('moreLabel'));
+    const body = doc.createElement('span');
+    body.className = 'ion-more-body';
+    appendSegments(doc, body, r.more);
+    det.append(sum, body);
+    el.appendChild(det);
+    return el;
+  }
+
+  const hasMarks = (key) => {
+    const table = STR[lang] || PL;
+    const s = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : PL[key];
+    return typeof s === 'string' && (s.includes('**') || s.includes('||'));
+  };
+
   function applyStrings(root) {
     if (!root || !root.querySelectorAll) return;
-    for (const el of root.querySelectorAll('[data-str]')) el.textContent = t(el.dataset.str);
+    for (const el of root.querySelectorAll('[data-str]')) {
+      if (hasMarks(el.dataset.str)) fillRich(el, el.dataset.str, [], { more: el.hasAttribute('data-more') });
+      else el.textContent = t(el.dataset.str);
+    }
     for (const el of root.querySelectorAll('[data-str-title]')) el.title = t(el.dataset.strTitle);
     for (const el of root.querySelectorAll('[data-str-placeholder]')) el.placeholder = t(el.dataset.strPlaceholder);
     for (const el of root.querySelectorAll('[data-str-aria-label]')) el.setAttribute('aria-label', t(el.dataset.strAriaLabel));
@@ -8130,6 +8269,8 @@
 
   IonSEO.STR = STR;
   IonSEO.t = t;
+  IonSEO.rich = rich;
+  IonSEO.fillRich = fillRich;
   IonSEO.plural = plural;
   IonSEO.setLang = setLang;
   IonSEO.getLang = getLang;

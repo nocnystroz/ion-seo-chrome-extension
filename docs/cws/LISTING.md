@@ -23,85 +23,125 @@ Kolejność i podpisy zrzutów (CWS nie ma pola podpisu — podpisy tylko na wł
 1. `01-przeglad` — Przegląd: title/description w znakach i px, robots, canonical, wynik audytu.
 2. `02-ssr-vs-csr` — SSR vs CSR: klasy elementów na stronie (nakładka) i podsumowanie w panelu.
 3. `03-mapa-ajax` — Mapa AJAX: żądania strony i przypisane elementy z poziomem pewności.
-4. `04-zasoby` (v1.1.0) — Zasoby: waga wg typu, domeny zewnętrzne z kategorią, budżety i wodospad.
+4. `04-har` (v1.8.0; zastępuje `04-zasoby`) — HAR: nagranie przeładowania, ścieżka do LCP i wodospad wczytywania.
 5. `05-audyt` — Audyt on-page z wynikiem 0–100 i kategoriami.
 
 ---
 
 ## PL — pełny opis
 
-Ion SEO analizuje bieżącą stronę w panelu bocznym Chrome. Wszystko liczy się lokalnie w przeglądarce: bez kont, serwerów i telemetrii.
+Zwykły tekst do wklejenia w pole „Opis” (sklep nie obsługuje formatowania: nagłówki WIELKIMI LITERAMI, jedna funkcja w linii, punktor „•”). Adres listy zmian zacznie działać po wypchnięciu `CHANGELOG.md` do repozytorium.
 
-CO SPRAWDZA
-• Przegląd: title i meta description (znaki i szacowana szerokość w pikselach), meta robots, canonical, lang, hreflang, H1, wykryty CMS lub framework.
-• Nagłówki H1–H6 jako drzewo z przeskokami poziomów i pustymi nagłówkami.
-• Linki: wewnętrzne, zewnętrzne, nofollow/sponsored/ugc, linki niecrawlowalne, raport zduplikowanych adresów docelowych z różnymi anchorami.
-• Obrazy: brak alt, wymiary, przeskalowanie, waga, lazy-loading.
-• Dane strukturalne: JSON-LD, Microdata i RDFa, walidacja wymaganych i zalecanych pól dla popularnych typów wyników rozszerzonych, słownik schema.org w paczce.
-• HTTP i indeksacja: status, przekierowania, X-Robots-Tag, robots.txt (RFC 9309), sitemapy, werdykt indeksowalności z powodami.
-• SSR vs CSR: porównanie surowego HTML z DOM po JavaScripcie, element po elemencie, z nakładką klas na stronie i widokiem „co widzi bot bez JS”.
-• Mapa AJAX: które żądania sieciowe wypełniły które elementy strony, z metodą i poziomem pewności przypisania.
-• Core Web Vitals z bieżącej sesji (LCP, CLS, INP, FCP, TTFB) ze wskazaniem elementów.
-• Zasoby: waga wg typu, domeny zewnętrzne z kategorią, budżety, zasoby blokujące renderowanie, duplikaty, pliki bez kompresji, za duże obrazy, wodospad z podświetlaniem elementów; eksport listy żądań (CSV/JSON/Markdown).
-• Cache: co przyszło z cache, audyt nagłówków Cache-Control, Service Workery, przeładowanie bez cache, test zimnego i ciepłego startu, opcjonalne czyszczenie danych tej strony.
-• Ciasteczka: lista z atrybutami Secure/HttpOnly/SameSite i klasyfikacją, audyt, opcjonalnie edycja i czyszczenie z cofnięciem oraz „tryb czysty” — test strony jak nowy użytkownik.
-• HAR 1.2: nagranie jednego przeładowania strony do pliku HAR (pełne nagłówki w opcjonalnym trybie zaawansowanym), zapis z redakcją danych wrażliwych domyślnie włączoną, import plików HAR z DevTools i porównanie dwóch nagrań (przed / po).
-• Prywatność / RODO (kontrole techniczne, nie porada prawna): wykrywanie platformy zgód, IAB TCF i Google Consent Mode, trackery i piksele z lokalnej bazy, usługi wczytane przed pierwszą interakcją z banerem, transfery poza EOG (heurystyka), formularze, dokumenty i higiena techniczna; ocena banera zgód (czy jest „Odrzuć”, równorzędność przycisków, zaznaczone kategorie, „cookie wall”), półautomatyczny test „przed zgodą → po odrzuceniu / po akceptacji” (decyzję w banerze podejmujesz Ty) i raport RODO do druku z zaleceniami i migawkami; wtyczka nie klika w banery.
-• Wyłączenie JavaScriptu na jednej karcie (opcjonalnie), żeby zobaczyć stronę bez JS.
-• Audyt on-page z wynikiem 0–100, profile (sklep, blog, firma lokalna) i własne reguły.
-• Eksport do CSV, JSON, XLSX, Markdown i raportu HTML do druku.
-• Menu pod prawym przyciskiem myszy: analiza strony, SSR vs CSR dla elementu, źródło elementu, sprawdzenie linku lub obrazu, n-gramy z zaznaczenia.
+```text
+Ion SEO sprawdza SEO bieżącej strony w panelu bocznym Chrome i pokazuje, co poprawić: od title i nagłówków po renderowanie JavaScript, przekierowania i szybkość wczytywania. Najważniejsze jest na wierzchu: werdykt, kluczowa liczba i co zrobić. Wszystko liczy się lokalnie w przeglądarce, bez konta, serwera i telemetrii.
 
-PRYWATNOŚĆ
-• Brak serwera wtyczki, telemetrii, analityki i zdalnego kodu.
-• Wtyczka nie ma stałego dostępu do stron. Jednorazowa analiza rusza po kliknięciu ikony; stały dostęp do konkretnej domeny przyznajesz sam w oknie Chrome i możesz go cofnąć.
-• Żądania sieciowe (np. ponowne pobranie strony, robots.txt, statusy linków) wysyłane są tylko po kliknięciu i tylko do analizowanej strony lub adresów, które sprawdzasz.
-• Tryb zaawansowany (pełny łańcuch przekierowań), pełny dostęp do ciasteczek, czyszczenie danych strony i wyłączanie JS wymagają opcjonalnych uprawnień, które włączasz sam; domyślnie są wyłączone. Wartości ciasteczek są zamaskowane i nigdy nie opuszczają przeglądarki.
+NOWOŚCI W WERSJI 1.8.0
+• HAR: ścieżka do LCP i czytelny wodospad wczytywania
+• Szybkie akcje w menu ikony: przeładowanie bez cache, czyszczenie danych strony, PageSpeed Insights, CrUX Vis
+• „Włącz pełne możliwości”: jedno okno zgody zamiast szukania w Ustawieniach
+• Liczby na ikonie wtyczki domyślnie włączone
+• Czytelniejsze wyniki: długie wyjaśnienia pod „Więcej”
 
-OGRANICZENIA
-• Surowy HTML to ponowne pobranie strony, nie bajty z pierwotnej nawigacji; testy A/B, personalizacja lub WAF mogą dać inną odpowiedź (panel to oznacza).
-• Przypisanie żądań do elementów w aplikacjach React/Vue to dopasowanie treści z poziomem pewności, nie dowód przyczynowy.
-• Wyniki modułu Prywatność / RODO to fakty techniczne i ryzyka do sprawdzenia, nie ocena zgodności z prawem.
-• Ion SEO nie służy do scrapowania ani ekstrakcji danych ze stron.
+ON-PAGE
+• Title i description w znakach i pikselach, podgląd w Google
+• Meta robots, canonical, lang, hreflang, H1 i drzewo nagłówków
+• Linki wewnętrzne, zewnętrzne, nofollow, niecrawlowalne i zduplikowane
+• Obrazy bez alt, za duże, bez wymiarów, lazy-loading
+• Dane strukturalne JSON-LD, Microdata i RDFa z walidacją pól Google
+• Audyt 0–100 z profilami (sklep, blog, firma lokalna) i własnymi regułami
 
-Interfejs po polsku i angielsku.
+TECHNICZNE SEO
+• Status HTTP, robots.txt, sitemapy i werdykt indeksowalności z powodami
+• SSR vs CSR: surowy HTML kontra DOM po JavaScripcie, element po elemencie
+• Co widzi bot bez JavaScriptu, pobranie jak Googlebot lub GPTBot
+• Mapa AJAX: które żądania wypełniły które elementy strony
+• Gotowość na boty AI (AEO / GEO) i hreflang z linkami zwrotnymi
+
+WYDAJNOŚĆ I SIEĆ
+• Core Web Vitals z bieżącej sesji ze wskazaniem elementów
+• HAR 1.2: nagranie przeładowania, ścieżka do LCP, wodospad, import i porównanie
+• Zasoby, cache i ciasteczka strony z audytem
+• Pełny łańcuch przekierowań (301, 302, 307, 308) w trybie zaawansowanym
+• Linki do PageSpeed Insights i CrUX Vis
+
+PRYWATNOŚĆ STRONY (RODO)
+• Platforma zgód, IAB TCF, Google Consent Mode i trackery przed zgodą
+• Ocena banera zgód i test „przed zgodą / po odrzuceniu / po akceptacji”
+• Kontrole techniczne, nie porada prawna; wtyczka nie klika w banery
+
+RAPORTY I CODZIENNA PRACA
+• Eksport do CSV, JSON, XLSX, Markdown i raport HTML dla klienta lub developera
+• Migawki i porównanie przed / po
+• Menu prawego przycisku: analiza elementu, linku, obrazu i zaznaczenia
+• Liczby na ikonie wtyczki: status, przekierowania, błędy audytu i inne
+• Interfejs po polsku i angielsku
+
+TWOJA PRYWATNOŚĆ I UPRAWNIENIA
+• Brak serwera wtyczki, telemetrii, analityki i zdalnego kodu
+• Analiza rusza po kliknięciu ikony; stały dostęp do domeny dajesz sam w oknie Chrome i możesz go cofnąć
+• Żądania sieciowe tylko po kliknięciu i tylko do sprawdzanej strony
+• Tryb zaawansowany, ciasteczka, czyszczenie danych i „Wyłącz JS” to uprawnienia opcjonalne, domyślnie wyłączone
+• Ion SEO nie służy do scrapowania danych
+
+Lista zmian: https://github.com/nocnystroz/ion-seo-chrome-extension/blob/main/CHANGELOG.md
+```
 
 ---
 
 ## EN — full description
 
-Ion SEO analyses the current page in Chrome's side panel. Everything is computed locally in your browser: no accounts, no servers, no telemetry.
+Plain text for the “Description” field (the store has no formatting: CAPS headings, one feature per line, “•” bullets). The changelog URL works once `CHANGELOG.md` is pushed.
 
-WHAT IT CHECKS
-• Overview: title and meta description (characters and estimated pixel width), meta robots, canonical, lang, hreflang, H1, detected CMS or framework.
-• H1–H6 headings as a tree, with skipped levels and empty headings.
-• Links: internal, external, nofollow/sponsored/ugc, uncrawlable links, a report of duplicate link targets with different anchors.
-• Images: missing alt, dimensions, oversizing, weight, lazy-loading.
-• Structured data: JSON-LD, Microdata and RDFa, validation of required and recommended fields for common rich result types, schema.org vocabulary bundled.
-• HTTP and indexing: status, redirects, X-Robots-Tag, robots.txt (RFC 9309), sitemaps, indexability verdict with reasons.
-• SSR vs CSR: raw HTML compared with the DOM after JavaScript, element by element, with an on-page class overlay and a “what a bot sees without JS” view.
-• AJAX map: which network requests filled which page elements, with the matching method and confidence level.
-• Core Web Vitals from the current session (LCP, CLS, INP, FCP, TTFB) with the responsible elements.
-• Resources: weight by type, third-party domains with categories, budgets, render-blocking resources, duplicates, uncompressed files, oversized images, a waterfall that highlights elements; request list export (CSV/JSON/Markdown).
-• Cache: what came from the cache, Cache-Control header audit, Service Workers, reload without cache, cold vs warm start test, optional clearing of this site's data.
-• Cookies: list with Secure/HttpOnly/SameSite attributes and classification, audit, optional editing and clearing with undo, and a “clean mode” that tests the page as a first-time visitor.
-• HAR 1.2: record one page reload to a HAR file (full headers in the optional advanced mode), save with redaction of sensitive data on by default, import HAR files from DevTools and compare two recordings (before / after).
-• Privacy / GDPR (technical checks, not legal advice): consent platform, IAB TCF and Google Consent Mode detection, trackers and pixels from a local database, services loaded before the first interaction with the banner, transfers outside the EEA (heuristic), forms, documents and technical hygiene; consent banner assessment (is there “Reject”, button equivalence, pre-ticked categories, “cookie wall”), a semi-automatic “before consent → after reject / after accept” test (you make the decision in the banner) and a printable GDPR report with recommendations and snapshots; the extension never clicks banners.
-• Disable JavaScript on a single tab (optional) to see the page without JS.
-• On-page audit with a 0–100 score, profiles (shop, blog, local business) and custom rules.
-• Export to CSV, JSON, XLSX, Markdown and a printable HTML report.
-• Right-click menu: analyse page, SSR vs CSR for an element, element source, check a link or image, n-grams from a selection.
+```text
+Ion SEO checks the SEO of the current page in Chrome's side panel and shows what to fix: from the title and headings to JavaScript rendering, redirects and loading speed. The key things come first: the verdict, the key number and what to do. Everything is computed locally in your browser, with no account, server or telemetry.
 
-PRIVACY
-• No extension server, telemetry, analytics or remote code.
-• No persistent access to websites. A one-time analysis starts when you click the icon; you grant persistent access to a specific domain yourself in Chrome's prompt and can revoke it.
-• Network requests (e.g. re-fetching the page, robots.txt, link statuses) are sent only when you click, and only to the analysed site or the URLs you check.
-• Advanced mode (full redirect chain), full cookie access, clearing site data and disabling JS need optional permissions that you turn on yourself; they are off by default. Cookie values are masked and never leave the browser.
+NEW IN VERSION 1.8.0
+• HAR: path to LCP and a readable loading waterfall
+• Quick actions in the icon menu: reload without cache, clear site data, PageSpeed Insights, CrUX Vis
+• “Turn on full capabilities”: one permission prompt instead of searching Settings
+• Numbers on the extension icon on by default
+• Clearer results: long explanations folded under “More”
 
-LIMITATIONS
-• Raw HTML is a re-fetch of the page, not the bytes of the original navigation; A/B tests, personalisation or a WAF may return a different response (the panel says so).
-• In React/Vue apps, matching requests to elements is content matching with a confidence level, not proof of causation.
-• Privacy / GDPR results are technical facts and risks to check, not an assessment of legal compliance.
-• Ion SEO is not a scraping or data extraction tool.
+ON-PAGE
+• Title and description in characters and pixels, Google preview
+• Meta robots, canonical, lang, hreflang, H1 and the heading tree
+• Internal, external, nofollow, uncrawlable and duplicate links
+• Images without alt, oversized, without dimensions, lazy-loading
+• JSON-LD, Microdata and RDFa structured data with Google field validation
+• 0–100 audit with profiles (shop, blog, local business) and custom rules
 
-Interface in Polish and English.
+TECHNICAL SEO
+• HTTP status, robots.txt, sitemaps and an indexability verdict with reasons
+• SSR vs CSR: raw HTML versus the DOM after JavaScript, element by element
+• What a bot sees without JavaScript, fetch as Googlebot or GPTBot
+• AJAX map: which requests filled which page elements
+• AI bot readiness (AEO / GEO) and hreflang with return links
+
+PERFORMANCE AND NETWORK
+• Core Web Vitals from the current session with the responsible elements
+• HAR 1.2: record a reload, path to LCP, waterfall, import and compare
+• Page resources, cache and cookies with an audit
+• Full redirect chain (301, 302, 307, 308) in advanced mode
+• Links to PageSpeed Insights and CrUX Vis
+
+SITE PRIVACY (GDPR)
+• Consent platform, IAB TCF, Google Consent Mode and trackers before consent
+• Consent banner assessment and a “before consent / after reject / after accept” test
+• Technical checks, not legal advice; the extension never clicks banners
+
+REPORTS AND DAILY WORK
+• Export to CSV, JSON, XLSX, Markdown and an HTML report for a client or developer
+• Snapshots and before / after comparison
+• Right-click menu: analyse an element, link, image or selection
+• Numbers on the extension icon: status, redirects, audit errors and more
+• Interface in Polish and English
+
+YOUR PRIVACY AND PERMISSIONS
+• No extension server, telemetry, analytics or remote code
+• Analysis starts when you click the icon; you grant permanent domain access yourself in Chrome's prompt and can revoke it
+• Network requests only on click and only to the page you check
+• Advanced mode, cookies, clearing data and “Disable JS” are optional permissions, off by default
+• Ion SEO is not a scraping tool
+
+Changelog: https://github.com/nocnystroz/ion-seo-chrome-extension/blob/main/CHANGELOG.md
+```

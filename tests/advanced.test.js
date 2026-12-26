@@ -126,6 +126,9 @@ module.exports = async function run() {
 
   suite('Ustawienia — przełącznik trybu zaawansowanego (request w geście, remove po wyłączeniu)');
   const browser = createFakeBrowser({ granted, network });
+  // v1.8.0 (D-274): plakietka z Ustawień jest domyślnie włączona i ma pierwszeństwo przed „R<n>” / „NI” trybu zaawansowanego —
+  // ten zestaw sprawdza właśnie badge trybu (F-HTTP-06), więc plakietka jest tu świadomie wyłączona.
+  browser.local.data.ionseo_settings = { badgeOn: false, settingsRev: 2 };
   let sw = loadServiceWorker(browser);
   const opts = await bootOptions(browser);
   {

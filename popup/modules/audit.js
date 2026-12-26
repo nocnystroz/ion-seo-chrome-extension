@@ -106,6 +106,24 @@
   };
   P.auditRuleDetail = (r) => (r.detail ? t(r.detail[0], ...r.detail.slice(1)) : '');
 
+  /*
+   * v1.8.0 (czytelność, D-272): werdykt słowem + ikoną obok koloru paska (kolor nigdy sam) i jedna czynność do zrobienia.
+   * Progi jak pasek: ≥ 80 dobrze, ≥ 50 do poprawy, niżej słabo; bez wyniku — brak werdyktu.
+   */
+  const VERDICT = { ok: ['✅', 'auditVerdictOk'], warn: ['⚠️', 'auditVerdictWarn'], err: ['⛔', 'auditVerdictErr'] };
+  P.auditVerdictLevel = (score) => (typeof score !== 'number' ? null : score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'err');
+  function verdict(res) {
+    const box = P.el('div', 'ion-score-verdict');
+    const lvl = P.auditVerdictLevel(res.score);
+    if (!lvl) return box;
+    box.classList.add(lvl);
+    const icon = P.el('span', null, VERDICT[lvl][0]);
+    icon.setAttribute('aria-hidden', 'true');
+    const act = res.counts.fail > 0 ? 'auditActFail' : res.counts.warn > 0 ? 'auditActWarn' : 'auditActNone';
+    box.append(icon, ' ', P.el('strong', 'ion-key', t(VERDICT[lvl][1])), ` — ${t(act)}`);
+    return box;
+  }
+
   function renderScore(res) {
     els.auditScore.textContent = '';
     const big = P.el('div', 'ion-score-value', res.score === null ? '—' : String(res.score));
@@ -116,7 +134,7 @@
     const meta = P.el('div', 'ion-muted', t('auditCounts', res.counts.pass, res.counts.warn, res.counts.fail, res.counts.na));
     const cov = P.el('div', 'ion-muted ion-audit-coverage', t('auditCoverage', res.coverage.checked, res.coverage.total));
     cov.title = t('auditCoverageHint');
-    els.auditScore.append(big, bar, cov, meta);
+    els.auditScore.append(big, bar, cov, meta, verdict(res));
     els.auditCats.textContent = '';
     for (const c of res.categories) {
       const chip = P.el('span', `ion-chip${c.score === null ? ' zero' : ''}`, `${t(CAT_KEYS[c.cat])}: ${c.score === null ? '—' : c.score}`);

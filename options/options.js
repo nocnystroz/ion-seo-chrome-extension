@@ -85,6 +85,7 @@
   O.settingsExportData = async function settingsExportData() {
     const st = Object.assign({}, await Storage.getSettings());
     delete st.adv;
+    delete st.settingsRev; // v1.8.0: znacznik migracji ustawień — nie przenosi się między profilami
     const brand = await loadBrand();
     return {
       format: IO_FORMAT,
@@ -136,7 +137,7 @@
     if (isPlain(data.settings)) {
       const cur = await Storage.getSettings();
       for (const key of Object.keys(data.settings)) {
-        if (key === 'adv' || !Object.prototype.hasOwnProperty.call(Storage.DEFAULT_SETTINGS, key) || !validSetting(key, data.settings[key])) {
+        if (key === 'adv' || key === 'settingsRev' || !Object.prototype.hasOwnProperty.call(Storage.DEFAULT_SETTINGS, key) || !validSetting(key, data.settings[key])) {
           rejected.push(key);
           continue;
         }
@@ -664,20 +665,26 @@
   // kliknięcia), potem adv:true. Wyłączenie: najpierw adv:false (SW zdejmuje
   // listenery i kasuje hopy), potem permissions.remove.
   async function renderAdvState() {
-    const perm = await Permissions.containsApi('webRequest');
-    const s = await Storage.getSettings();
-    const on = perm && s.adv;
-    // D-93: uprawnienie przyznane w trakcie działania — Chrome dostarczy
-    // zdarzenia dopiero po ponownym uruchomieniu wtyczki (flaga z SW).
-    const restart = on && (await Storage.get('ionseo_adv_restart', false, 'session')) === true;
+    const st = await IonSEO.AdvMode.status();
+    const { on, restart } = st;
     const box = document.getElementById('adv-toggle');
     if (box) box.checked = on;
-    const st = document.getElementById('adv-state');
-    if (st) st.textContent = restart ? t('optAdvStateRestart') : on ? t('optAdvStateOn') : t('optAdvStateOff');
+    const txt = restart ? t('optAdvStateRestart') : on ? t('optAdvStateOn') : t('optAdvStateOff');
+    const stEl = document.getElementById('adv-state');
+    if (stEl) stEl.textContent = txt;
     const btn = document.getElementById('btn-adv-restart');
     if (btn) btn.classList.toggle('ion-hidden', !restart);
+    // v1.8.0 (D-273): karta „Włącz pełne możliwości” — ten sam stan, jeden przycisk.
+    const full = document.getElementById('btn-full-enable');
+    if (full) {
+      full.classList.toggle('ion-hidden', on);
+      const fs = document.getElementById('full-state');
+      if (fs) fs.textContent = on ? txt : '';
+      const fr = document.getElementById('btn-full-restart');
+      if (fr) fr.classList.toggle('ion-hidden', !restart);
+    }
     if (O.renderBadgeSource) O.renderBadgeSource(on);
-    return { perm, adv: s.adv, on, restart };
+    return st;
   }
   O.renderAdvState = renderAdvState;
 
@@ -685,23 +692,30 @@
     const box = document.getElementById('adv-toggle');
     box.addEventListener('change', (e) => (e.target.checked ? O.enableAdvanced() : O.disableAdvanced()));
     // Ponowne uruchomienie wtyczki (zamyka Ustawienia i panel) — tylko na kliknięcie.
-    document.getElementById('btn-adv-restart').addEventListener('click', () => chrome.runtime.reload());
+    document.getElementById('btn-adv-restart').addEventListener('click', () => IonSEO.AdvMode.restartExtension());
+    const full = document.getElementById('btn-full-enable');
+    if (full) full.addEventListener('click', () => O.enableAdvanced('full-state'));
+    const fr = document.getElementById('btn-full-restart');
+    if (fr) fr.addEventListener('click', () => IonSEO.AdvMode.restartExtension());
     renderAdvState();
   }
 
-  O.enableAdvanced = function enableAdvanced() {
-    // Bez await przed request — inaczej Chrome uzna, że gest wygasł.
-    return Permissions.requestApi('webRequest').then(async (granted) => {
-      if (granted) await Storage.updateSettings({ adv: true });
+  // stateId — gdzie pokazać odmowę („adv-state” przy przełączniku, „full-state” przy przycisku „Włącz pełne możliwości”).
+  O.enableAdvanced = function enableAdvanced(stateId) {
+    // Bez await przed request — inaczej Chrome uzna, że gest wygasł (AdvMode.enable woła permissions.request synchronicznie).
+    // W Ustawieniach nie ma bieżącej karty: tylko webRequest; dostęp do domen daje lista zgód (wyżej) albo karta w panelu.
+    return IonSEO.AdvMode.enable({ settleMs: O.advSettleMs }).then(async (res) => {
       const st = await renderAdvState();
-      if (!granted) document.getElementById('adv-state').textContent = t('optAdvDenied');
+      if (!res.granted) {
+        const el = document.getElementById(typeof stateId === 'string' ? stateId : 'adv-state');
+        if (el) el.textContent = t('optAdvDenied');
+      }
       return st;
     });
   };
 
   O.disableAdvanced = async function disableAdvanced() {
-    await Storage.updateSettings({ adv: false });
-    await Permissions.removeApi('webRequest');
+    await IonSEO.AdvMode.disable();
     const st = await renderAdvState();
     document.getElementById('adv-state').textContent = st.perm ? t('optAdvRemoveFailed') : t('optAdvRemoved');
     return st;

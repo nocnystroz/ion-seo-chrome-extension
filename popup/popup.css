@@ -677,7 +677,7 @@ html[data-theme="dark"] .ion-cmp-words del { background: #4a1f1a; color: #ffd6cf
 .ion-consent details > ul { max-height: 140px; overflow: auto; margin: 4px 0; padding-left: 16px; }
 .ion-consent label.ion-inline { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; }
 
-/* ---- v1.7.3: HAR — ścieżka do LCP i wodospad wczytywania (popup/modules/har.js, shared/seo/loadPath.js) ---- */
+/* ---- v1.8.0: HAR — ścieżka do LCP i wodospad wczytywania (popup/modules/har.js, shared/seo/loadPath.js) ---- */
 :root { --ion-hwf-fcp: #1e8449; --ion-hwf-lcp: #c0392b; --ion-hwf-dcl: #7d3c98; --ion-hwf-load: #1f618d; --ion-hwf-gap: rgba(192, 57, 43, 0.13); }
 html[data-theme="dark"] { --ion-hwf-fcp: #58d68d; --ion-hwf-lcp: #f1948a; --ion-hwf-dcl: #c39bd3; --ion-hwf-load: #7fb3d5; --ion-hwf-gap: rgba(241, 148, 138, 0.18); }
 .ion-hlp-head { font-weight: 700; margin: 2px 0; }
@@ -729,3 +729,10 @@ html[data-theme="dark"] .ion-hwf-wait { background: rgba(0, 0, 0, 0.5); }
 .ion-hwf-span .ion-hwf-bar { background: var(--ion-text-muted); opacity: 0.55; }
 .ion-hwf-detail { grid-column: 1 / -1; margin: 3px 0 2px; padding: 3px 6px; border-left: 2px solid var(--ion-border); color: var(--ion-text); cursor: auto; }
 @media (forced-colors: active) { .ion-hlp-bar span, .ion-hlp-legend i, .ion-hwf-bar, .ion-hwf-wait, .ion-hwf-track { forced-color-adjust: none; } }
+
+/* v1.8.0: werdykt audytu (ikona + słowo + czynność) i karta „Włącz pełne możliwości” (D-272, D-273) */
+.ion-score-verdict { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; }
+.ion-score-verdict:empty { display: none; }
+.ion-full-gains li { margin-bottom: 3px; }
+.ion-full-card .ion-actions { margin-top: 6px; }
+.ion-crux-note { margin: 6px 0 0; font-size: 12px; }

@@ -12,7 +12,7 @@
     SETTINGS: 'ionseo_settings',
     RULES: 'ionseo_rules', // v0.5.0: własne reguły audytu (F-CFG-02), ≤ 200 KB
     SNAPSHOTS: 'ionseo_snapshots', // v0.5.0: migawki (F-EXP-05), shared/history.js
-    NAV: 'ionseo_nav', // v1.0.1: mega menu — { recent: [view], pinned: [view], intro: bool }
+    NAV: 'ionseo_nav', // v1.0.1: mega menu — { recent: [view], pinned: [view], intro: bool }; v1.8.0: fullPending — karta „Włącz pełne możliwości”
   };
 
   // csvDelimiter: „;” — Excel z polskimi ustawieniami regionalnymi (F-EXP-01).
@@ -33,7 +33,15 @@
   const THRESHOLD_LIMITS = { titleMin: [1, 200], titleMax: [10, 300], titleMaxPx: [200, 1200], descMin: [1, 400], descMax: [20, 600], descMaxPx: [300, 2000], minWords: [0, 5000], maxImageKb: [10, 5000], resMaxRequests: [5, 2000], resMaxKb: [100, 100000], resMaxJsKb: [10, 50000], resMaxImgKb: [10, 100000], resMaxThirdDomains: [0, 500] };
   const AUDIT_PROFILES = ['general', 'ecommerce', 'blog', 'local'];
   const RAW_VARIANTS = ['user', 'bot'];
-  const DEFAULT_SETTINGS = { lang: 'pl', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false, badgeOn: false, badgeMain: 'chain', badgeSecond: 'index', badgePair: false, quickActions: [], quickConfirm: true };
+  /*
+   * v1.8.0 (D-274): settingsRev — wersja schematu zapisanych ustawień. Zapis bez tego klucza pochodzi sprzed 1.8.0:
+   * wtedy `badgeOn: false` to najczęściej wartość domyślna dopisana przy dowolnym zapisie (Ustawienia zapisują cały obiekt),
+   * a nie decyzja. Migracja: false + wartości plakietki niezmienione (chain / index / bez pary) → włączona (nowa domyślna);
+   * false + zmienione wartości (użytkownik konfigurował plakietkę i ją wyłączył) → zostaje wyłączona. Od 1.8.0 każde
+   * `false` w zapisie to świadomy wybór (domyślna jest true) i nie jest ruszane.
+   */
+  const SETTINGS_REV = 2;
+  const DEFAULT_SETTINGS = { lang: 'pl', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false, badgeOn: true, badgeMain: 'chain', badgeSecond: 'index', badgePair: false, quickActions: [], quickConfirm: true, settingsRev: SETTINGS_REV };
   const LANGS = ['pl', 'en'];
   const CSV_DELIMITERS = [';', ','];
   const THEMES = ['auto', 'light', 'dark'];
@@ -124,7 +132,16 @@
     return Number.isNaN(n) ? def : Math.min(max, Math.max(min, n));
   }
 
-  function normalizeSettings(raw) {
+  function migrateLegacy(raw) {
+    if (!raw || typeof raw !== 'object' || raw.settingsRev !== undefined) return raw;
+    const out = Object.assign({}, raw);
+    const untouched = (raw.badgeMain === undefined || raw.badgeMain === 'chain') && (raw.badgeSecond === undefined || raw.badgeSecond === 'index') && raw.badgePair !== true;
+    if (out.badgeOn === false && untouched) out.badgeOn = true;
+    return out;
+  }
+
+  function normalizeSettings(input) {
+    const raw = migrateLegacy(input);
     const s = Object.assign({}, DEFAULT_SETTINGS, raw || {});
     if (!LANGS.includes(s.lang)) s.lang = DEFAULT_SETTINGS.lang;
     if (!CSV_DELIMITERS.includes(s.csvDelimiter)) s.csvDelimiter = DEFAULT_SETTINGS.csvDelimiter;
@@ -137,7 +154,7 @@
     // v1.4.0: eksperyment T3 w mapie AJAX (D-144) i badge po analizie bez ADV (F-HTTP-06, D-145) — domyślnie wyłączone.
     s.netT3 = s.netT3 === true;
     s.badgeAnalysis = s.badgeAnalysis === true;
-    // v1.7.0 (D-251, D-253): plakietka z dwiema wartościami wybieranymi w Ustawieniach — domyślnie wyłączona.
+    // v1.7.0 (D-251, D-253): plakietka z dwiema wartościami wybieranymi w Ustawieniach; od v1.8.0 domyślnie włączona (D-274).
     const bc = IonSEO.BadgeLib ? IonSEO.BadgeLib.config(s) : { on: s.badgeOn === true, main: DEFAULT_SETTINGS.badgeMain, second: DEFAULT_SETTINGS.badgeSecond, pair: s.badgePair === true };
     s.badgeOn = bc.on;
     s.badgeMain = bc.main;
@@ -146,6 +163,7 @@
     // Szybkie akcje w menu ikony (shared/quickActions.js): domyślnie żadna; akcje usuwające dane — z potwierdzeniem drugim kliknięciem.
     s.quickActions = IonSEO.QuickActions ? IonSEO.QuickActions.normalize(s.quickActions) : Array.isArray(s.quickActions) ? [...new Set(s.quickActions.filter((x) => typeof x === 'string' && /^[a-z-]{1,32}$/.test(x)))].slice(0, 16) : [];
     s.quickConfirm = s.quickConfirm !== false;
+    s.settingsRev = SETTINGS_REV;
     s.queueConcurrency = clampInt(s.queueConcurrency, 1, 4, DEFAULT_SETTINGS.queueConcurrency);
     s.queueDelayMs = clampInt(s.queueDelayMs, 0, 60000, DEFAULT_SETTINGS.queueDelayMs);
     const th = Object.assign({}, DEFAULT_THRESHOLDS, (raw && raw.thresholds) || {});
@@ -196,7 +214,7 @@
     const raw = await get(KEYS.NAV, null);
     const r = raw && typeof raw === 'object' ? raw : {};
     const uniq = (a, n) => [...new Set((Array.isArray(a) ? a : []).filter(viewId))].slice(0, n);
-    return { recent: uniq(r.recent, NAV_RECENT), pinned: uniq(r.pinned, NAV_PINNED), intro: r.intro === true, introPending: r.introPending === true };
+    return { recent: uniq(r.recent, NAV_RECENT), pinned: uniq(r.pinned, NAV_PINNED), intro: r.intro === true, introPending: r.introPending === true, fullPending: r.fullPending === true };
   }
   let navChain = Promise.resolve();
   function updateNav(fn) {
@@ -211,6 +229,8 @@
 
   IonSEO.Storage = {
     KEYS,
+    SETTINGS_REV,
+    migrateLegacy,
     NAV_RECENT,
     NAV_PINNED,
     getNav,

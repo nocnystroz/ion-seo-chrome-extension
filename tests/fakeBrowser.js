@@ -498,7 +498,15 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
               if (cb) setTimeout(() => cb(res), 0);
             };
             let keep = false;
-            for (const fn of [...L.runtime]) keep = fn(msg, Object.assign({ id: 'test', url: 'chrome-extension://test/popup/popup.html' }, senderOverride || {}), respond) === true || keep;
+            // v1.8.0: wyjątek w listenerze SW (np. worker „posprzątany” przez test, a panel dalej wysyła wartości plakietki — od 1.8.0
+            // domyślnie włączonej) nie wywraca procesu — jak w Chrome, gdzie błąd listenera zostaje w konsoli workera. Liczymy je.
+            for (const fn of [...L.runtime]) {
+              try {
+                keep = fn(msg, Object.assign({ id: 'test', url: 'chrome-extension://test/popup/popup.html' }, senderOverride || {}), respond) === true || keep;
+              } catch (e) {
+                (stats.swListenerErrors = stats.swListenerErrors || []).push(String((e && e.message) || e));
+              }
+            }
             if (!keep) respond(undefined);
           }, 0);
           return;
