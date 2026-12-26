@@ -74,3 +74,11 @@ html[data-theme="dark"] .ion-badge-icon { background: #202124; }
 .ion-badge-icon img { display: block; }
 .ion-badge-chip { position: absolute; right: -8px; bottom: -4px; min-width: 14px; padding: 0 3px; border-radius: 6px; font: 700 11px/14px system-ui, sans-serif; color: #fff; text-align: center; letter-spacing: 0; }
 .ion-badge-chip:empty { display: none; }
+
+/* Szybkie akcje w menu ikony: znaczniki przy pozycjach i komunikat „potrzebne uprawnienie” */
+.ion-qa-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 11px; background: var(--ion-border); color: var(--ion-text-muted); }
+.ion-qa-tag.danger { background: #fde7e5; color: #8a1c12; }
+html[data-theme="dark"] .ion-qa-tag.danger { background: #3a1d1a; color: #f1a097; }
+.ion-qa-notice { margin: 8px 0; padding: 8px 10px; border: 1px solid #f0b37e; border-radius: 6px; background: #fff7ed; }
+html[data-theme="dark"] .ion-qa-notice { background: #33240f; border-color: #8a5a1c; }
+.ion-qa-notice p { margin: 0 0 6px; }

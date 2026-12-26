@@ -41,5 +41,6 @@
  "./v163.test.js": 128,
  "./v164.test.js": 60,
  "./v170.test.js": 155,
- "./v171.test.js": 210
+ "./v171.test.js": 210,
+ "./quickActions.test.js": 71
 }

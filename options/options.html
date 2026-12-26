@@ -130,6 +130,22 @@
       <span id="badge-status" class="ion-muted" role="status"></span>
     </div>
 
+    <!-- Szybkie akcje w menu PPM ikony wtyczki (shared/quickActions.js, background/quickActions.js) -->
+    <div class="ion-card" id="quick-actions">
+      <div class="ion-section-title" data-str="optQaTitle"></div>
+      <p class="ion-muted" data-str="optQaIntro"></p>
+      <div id="qa-notice" class="ion-qa-notice ion-hidden" role="alert">
+        <p id="qa-notice-text"></p>
+        <button id="btn-qa-grant" class="ion-btn" type="button" data-str="optQaGrant" data-tip="tipOptQaGrant"></button>
+      </div>
+      <ul id="qa-list" class="ion-modules"></ul>
+      <label class="ion-www-row"><input type="checkbox" id="qa-confirm" /> <span data-str="optQaConfirm"></span></label>
+      <p class="ion-muted" data-str="optQaSafety"></p>
+      <p class="ion-muted" data-str="optQaPerms"></p>
+      <p class="ion-muted" data-str="optQaLimit"></p>
+      <span id="qa-status" class="ion-muted" role="status"></span>
+    </div>
+
     <div class="ion-card">
       <div class="ion-section-title" data-str="optAjaxTitle"></div>
       <label class="ion-www-row"><input type="checkbox" id="net-hooks" /> <span data-str="optNetHooks"></span></label>
@@ -261,6 +277,7 @@
   <script src="../shared/permissions.js"></script>
   <script src="../shared/modules.js"></script>
   <script src="../shared/badge.js"></script>
+  <script src="../shared/quickActions.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/overviewLayout.js"></script>
   <script src="../shared/overviewEditor.js"></script>

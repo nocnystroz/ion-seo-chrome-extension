@@ -69,7 +69,7 @@ Ion SEO is a Chrome extension (Manifest V3) for **on-page SEO analysis of the cu
 | Performance & resources | LCP, CLS, INP, FCP, TTFB with attribution (web-vitals), **LCP breakdown and LCP element hints** (1.6.0), resources by type, 1st / 3rd party, budgets, waterfall, links to PageSpeed Insights and CrUX Vis |
 | Cache, cookies, HAR | cache headers audit, reload without cache, cold vs warm start, cookie audit and management (optional permission), HAR 1.2 with redaction, import and diff |
 | Privacy / GDPR | consent platforms (11 CMPs, TCF, Consent Mode v2), trackers before consent, consent banner assessment, semi-automatic consent test (you click the banner), printable report. **Technical tool, not legal advice** — see the disclaimer below |
-| Tools | element picker (CSS selector, XPath, SEO data), disable CSS, outlines, zoom, disable JS on a tab (optional permission), context menu “Ion SEO ▸” |
+| Tools | element picker (CSS selector, XPath, SEO data), disable CSS, outlines, zoom, disable JS on a tab (optional permission), context menu “Ion SEO ▸”, **quick actions in the toolbar icon's right-click menu** chosen in Settings (hard reload; clear this site's cookies with undo, HTTP cache or storage; unregister Service Workers; toggle JS; open PageSpeed Insights / CrUX Vis) — current tab only, second click within 5 s confirms data-deleting actions, result on the icon badge |
 | Export | CSV (with formula-injection protection), JSON, XLSX (multi-sheet report), Markdown |
 
 All panel features are listed with IDs and status in [docs/01-PRZEGLAD-FUNKCJI.md](docs/01-PRZEGLAD-FUNKCJI.md) (Polish) and described in detail in [docs/README-SZCZEGOLY.md](docs/README-SZCZEGOLY.md) (Polish).
@@ -101,7 +101,7 @@ After updating the code, click ⟳ next to the extension in `chrome://extensions
 | `storage` | required | settings, domain list, snapshots (`local`); panel state and recordings (`session`) |
 | `downloads` | required | save exports to your Downloads folder |
 | `sidePanel` | required | the side panel |
-| `contextMenus` | required | the “Ion SEO ▸” right-click menu |
+| `contextMenus` | required | the “Ion SEO ▸” right-click menu and the optional quick actions in the toolbar icon's menu |
 | `http://*/*`, `https://*/*` | **optional** (`optional_host_permissions`) | permanent access to a domain **only if you grant it** in Chrome's prompt; revoke any time in Settings or `chrome://extensions` |
 | `webRequest` | **optional**, off by default | advanced mode: full redirect chain, full HAR and cache headers (observation only, approved domains only, no blocking) |
 | `cookies` | **optional**, off by default | full cookie list incl. HttpOnly, cookie management, clean-state consent test |
@@ -130,7 +130,7 @@ Scraping and data extraction, crawling / spidering, link score, recipes, schedul
 
 ```bash
 npm ci                           # jsdom only (tests)
-npm test                         # 3948 unit and integration tests in jsdom
+npm test                         # 4030 unit and integration tests in jsdom
 node scripts/build-locales.js    # after changing the name/description in shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<version>.zip (checks _locales and package contents)
 ```
@@ -198,7 +198,7 @@ Ion SEO to rozszerzenie Chrome (Manifest V3) do **analizy SEO bieżącej strony 
 | Wydajność i zasoby | LCP, CLS, INP, FCP, TTFB z atrybucją (web-vitals), **rozbicie LCP i wskazówki dla elementu LCP** (1.6.0), zasoby wg typu, 1st / 3rd party, budżety, wodospad, linki do PageSpeed Insights i CrUX Vis |
 | Cache, ciasteczka, HAR | audyt nagłówków cache, przeładowanie bez cache, zimny / ciepły start, audyt i zarządzanie ciasteczkami (opcjonalne uprawnienie), HAR 1.2 z redakcją, importem i porównaniem |
 | Prywatność / RODO | platformy zgód (11 CMP, TCF, Consent Mode v2), trackery przed zgodą, ocena banera, półautomatyczny test zgód (to Ty klikasz w baner), raport do druku. **Narzędzie techniczne, nie porada prawna** — zastrzeżenie niżej |
-| Narzędzia | wskazywanie elementu (selektor CSS, XPath, dane SEO), wyłączenie CSS, obrysy, zoom, „Wyłącz JS na tej karcie” (opcjonalne uprawnienie), menu PPM „Ion SEO ▸” |
+| Narzędzia | wskazywanie elementu (selektor CSS, XPath, dane SEO), wyłączenie CSS, obrysy, zoom, „Wyłącz JS na tej karcie” (opcjonalne uprawnienie), menu PPM „Ion SEO ▸”, **szybkie akcje w menu PPM ikony** wybierane w Ustawieniach (twarde przeładowanie; usunięcie ciasteczek tej witryny z cofnięciem, HTTP cache albo storage; wyrejestrowanie Service Workerów; przełączenie JS; PageSpeed Insights / CrUX Vis) — tylko bieżąca karta, akcje usuwające dane potwierdzane drugim kliknięciem w 5 s, wynik na plakietce ikony |
 | Eksport | CSV (z ochroną przed formułami), JSON, XLSX (raport wieloarkuszowy), Markdown |
 
 Pełna lista funkcji z identyfikatorami i statusem: [docs/01-PRZEGLAD-FUNKCJI.md](docs/01-PRZEGLAD-FUNKCJI.md); szczegółowy opis: [docs/README-SZCZEGOLY.md](docs/README-SZCZEGOLY.md). Zrzuty ekranu — w sekcji angielskiej wyżej.
@@ -224,7 +224,7 @@ Po aktualizacji kodu kliknij ⟳ przy rozszerzeniu w `chrome://extensions` i od�
 | `storage` | wymagane | ustawienia, lista domen, migawki (`local`); stan panelu i nagrania (`session`) |
 | `downloads` | wymagane | zapis eksportów w folderze Pobrane |
 | `sidePanel` | wymagane | panel boczny |
-| `contextMenus` | wymagane | menu „Ion SEO ▸” pod prawym przyciskiem |
+| `contextMenus` | wymagane | menu „Ion SEO ▸” pod prawym przyciskiem i opcjonalne szybkie akcje w menu ikony |
 | `http://*/*`, `https://*/*` | **opcjonalne** (`optional_host_permissions`) | stały dostęp do domeny **tylko po Twojej zgodzie** w oknie Chrome; cofniesz w Ustawieniach lub `chrome://extensions` |
 | `webRequest` | **opcjonalne**, domyślnie wyłączone | tryb zaawansowany: pełny łańcuch przekierowań, pełny HAR i nagłówki cache (tylko obserwacja, tylko domeny ze zgodą, bez blokowania) |
 | `cookies` | **opcjonalne**, domyślnie wyłączone | pełna lista ciasteczek z HttpOnly, zarządzanie, test zgód w czystym stanie |
@@ -253,7 +253,7 @@ Scrapowanie i ekstrakcja danych, crawling / spider, link score, przepisy, harmon
 
 ```bash
 npm ci                           # tylko jsdom (testy)
-npm test                         # 3948 testów jednostkowych i integracyjnych w jsdom
+npm test                         # 4030 testów jednostkowych i integracyjnych w jsdom
 node scripts/build-locales.js    # po zmianie nazwy/opisu w shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<wersja>.zip (sprawdza _locales i zawartość paczki)
 ```

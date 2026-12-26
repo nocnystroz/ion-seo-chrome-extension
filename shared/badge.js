@@ -42,13 +42,14 @@
   /*
    * KOLEJKA PRIORYTETÓW (D-252): jeden właściciel plakietki per karta, wygrywa
    * najwyższa pozycja spośród tych, które mają coś do pokazania.
+   *   0. quick        — kilkusekundowy komunikat szybkiej akcji z menu ikony („?”, „OK”, „–”, „!”; background/quickActions.js)
    *   1. nojs         — „NOJS”: JavaScript wyłączony na tej karcie (bezpieczeństwo pracy użytkownika)
    *   2. adv-critical — tryb zaawansowany: pętla, błąd sieci, status ≥ 400 (LOOP / ERR / 404…)
    *   3. metric       — plakietka skonfigurowana w Ustawieniach (dwie wartości)
    *   4. adv          — tryb zaawansowany: „R<n>” / „NI” z nagłówka (informacyjne)
    *   5. analysis     — „NI” / „CSR” po analizie (badgeAnalysis, D-145)
    */
-  const PRIORITY = ['nojs', 'adv-critical', 'metric', 'adv', 'analysis'];
+  const PRIORITY = ['quick', 'nojs', 'adv-critical', 'metric', 'adv', 'analysis'];
 
   const rank = (source, entry) => (source === 'adv' && entry && entry.critical ? 'adv-critical' : source);
 
