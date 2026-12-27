@@ -155,6 +155,23 @@ body {
 }
 .ion-footer-links a:hover { text-decoration: underline; }
 
+/* Prośba o ocenę (shared/rating.js): przyklejona do dołu, nie zasłania treści na stałe. */
+.ion-rating {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 8px 14px;
+  background: var(--ion-card-bg);
+  border-top: 1px solid var(--ion-border);
+  font-size: 12px;
+}
+.ion-rating a { color: var(--ion-primary); font-weight: 600; }
+.ion-rating-close { border: 0; background: none; color: var(--ion-text-muted); cursor: pointer; font-size: 13px; }
+
 /* Elementy współdzielone przez popup/options — przyciski, karty, itp. */
 
 .ion-btn {

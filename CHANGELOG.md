@@ -3,6 +3,14 @@
 Zmiany ważne dla użytkownika. Szczegóły techniczne: [ROADMAP.md](ROADMAP.md) i [docs/DECYZJE.md](docs/DECYZJE.md).
 User-facing changes. Technical details: [ROADMAP.md](ROADMAP.md) and [docs/DECYZJE.md](docs/DECYZJE.md) (Polish).
 
+## 1.11.0
+
+**PL**
+- Prośba o ocenę w Chrome Web Store: po 7 dniach i 5 dniach użycia, po pobraniu pliku lub skopiowaniu. Po zamknięciu wraca po 30 dniach; po kliknięciu „Oceń” znika. Licznik tylko lokalnie. Link „Oceń” także w stopce.
+
+**EN**
+- A request to rate in the Chrome Web Store: after 7 days and 5 days of use, following a download or copy. Returns 30 days after closing; gone once you click “Rate”. Counter stays local. A “Rate” link is in the footer too.
+
 ## 1.10.1
 
 **PL**

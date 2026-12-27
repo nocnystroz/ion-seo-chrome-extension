@@ -46,5 +46,6 @@
  "./quickActions.test.js": 71,
  "./v180.test.js": 100,
   "./v190.test.js": 25,
-  "./v200.test.js": 30
+  "./v200.test.js": 30,
+  "./rating.test.js": 12
 }

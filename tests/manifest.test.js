@@ -57,7 +57,7 @@ module.exports = async function run() {
 
   suite('manifest.json — pliki i wersja');
   assertEqual(m.version, pkg.version, `wersja manifest.json = package.json (${m.version})`);
-  assertEqual(m.version, '1.10.1', 'wersja 1.10.1 (bez nowych wymaganych uprawnień ani hostów)');
+  assertEqual(m.version, '1.11.0', 'wersja 1.11.0 (bez nowych wymaganych uprawnień ani hostów)');
   assertEqual(m.default_locale, 'pl', 'default_locale = pl (jak domyślny język panelu, D-95)');
   assertEqual(m.name, '__MSG_extName__', 'name z _locales');
   assertEqual(m.description, '__MSG_extDescription__', 'description z _locales');
@@ -205,7 +205,7 @@ module.exports = async function run() {
   const BOT_DOCS = ['https://developers.openai.com', 'https://support.claude.com', 'https://docs.perplexity.ai', 'https://support.apple.com', 'https://developer.amazon.com', 'https://developers.facebook.com', 'https://docs.mistral.ai', 'https://www.bing.com', 'https://duckduckgo.com', 'https://commoncrawl.org'];
   // v1.6.0 (D-204): dokumentacja reguł w raporcie dla developera (shared/seo/ruleDocs.js) — tylko dane, linki <a target=_blank>.
   const RULE_DOCS = ['https://web.dev', 'https://developer.chrome.com', 'https://developer.mozilla.org', 'https://ogp.me'];
-  const allowed = [...BOT_DOCS, ...RULE_DOCS, 'https://buymeacoffee.com', 'https://ion301.com', 'https://linkedin.com', 'https://www.w3.org', 'http://www.w3.org', 'https://schema.org', 'https://pagespeed.web.dev', 'https://cruxvis.withgoogle.com', 'http://www.google.com', 'http://www.bing.com', 'https://openai.com', 'https://search.google.com', 'https://developers.google.com', 'https://eur-lex.europa.eu', 'https://raw.githubusercontent.com', 'https://github.com'];
+  const allowed = [...BOT_DOCS, ...RULE_DOCS, 'https://buymeacoffee.com', 'https://ion301.com', 'https://linkedin.com', 'https://www.w3.org', 'http://www.w3.org', 'https://schema.org', 'https://pagespeed.web.dev', 'https://cruxvis.withgoogle.com', 'http://www.google.com', 'http://www.bing.com', 'https://openai.com', 'https://search.google.com', 'https://developers.google.com', 'https://eur-lex.europa.eu', 'https://raw.githubusercontent.com', 'https://github.com', 'https://chromewebstore.google.com'];
   const unknown = [...urls].filter((u) => !allowed.includes(u) && !/example\.com|^https?:\/\/(www\.)?\$|host/.test(u));
   assertDeepEqual(unknown, [], 'jedyne adresy zewnętrzne to linki stopki i wyjątki na kliknięcie (bez telemetrii)');
   assertDeepEqual(files.filter((f) => /raw\.githubusercontent\.com/.test(read(f))).filter((f) => f !== path.join('shared', 'strings.js')), [path.join('shared', 'seo', 'techDb.js')], 'v1.9.0: pobranie z GitHuba tylko w techDb.js (przypięty commit, na kliknięcie)');

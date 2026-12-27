@@ -18,6 +18,7 @@
     linkedin: 'https://linkedin.com/in/michael301',
     issues: 'https://github.com/nocnystroz/ion-seo-chrome-extension/issues/new',
     contact: 'https://ion301.com/pl/kontakt/',
+    reviews: 'https://chromewebstore.google.com/detail/ofombgfdaodchmafncopmjilokobnmod/reviews',
   };
 
   // v1.4.2 (D-161): logo ion301 wyłącznie z paczki (assets/brand/, ścieżka względna wobec
@@ -118,7 +119,9 @@
     p2.append(link(LINKS.coffee, t('footerCoffee')), link(LINKS.website, t('footerWebsite')), link(LINKS.linkedin, t('footerLinkedIn')));
     const p3 = document.createElement('p');
     p3.className = 'ion-footer-links ion-footer-report';
-    p3.append(link(bugUrl(), t('footerBug')), link(LINKS.contact, t('footerContact')));
+    const rate = link(LINKS.reviews, t('footerRate'));
+    rate.addEventListener('click', () => global.IonSEO && global.IonSEO.Rating && global.IonSEO.Rating.rated());
+    p3.append(rate, link(bugUrl(), t('footerBug')), link(LINKS.contact, t('footerContact')));
     footer.append(p0, p1, p2, p3);
     return footer;
   }
@@ -144,6 +147,7 @@
 
   global.IonLayout = {
     LINKS,
+    bugUrl,
     BRAND,
     applyTheme,
     TAB_MODE_BREAKPOINT,

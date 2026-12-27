@@ -30,6 +30,7 @@
           if (chrome.downloads.onChanged) chrome.downloads.onChanged.addListener(onChanged);
           setTimeout(revoke, REVOKE_FALLBACK_MS);
         }
+        if (!failed && IonSEO.Rating) IonSEO.Rating.success();
         resolve(failed ? null : downloadId);
       });
     });

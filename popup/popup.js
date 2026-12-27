@@ -40,6 +40,7 @@
     });
 
     if (await Storage.isPrivacyAccepted()) {
+      IonSEO.Rating.touch();
       await startApp(mainSlot);
     } else {
       renderPrivacyGate(mainSlot, () => startApp(mainSlot));

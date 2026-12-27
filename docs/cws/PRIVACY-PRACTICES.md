@@ -11,7 +11,7 @@ PL: jeden cel = techniczny audyt SEO bieżącej strony w panelu bocznym; zasoby,
 ## Permission justification
 
 **storage**
-> Stores the user's settings, the list of domains the user approved, custom audit rules and optional analysis snapshots locally (chrome.storage.local), and per-tab panel state and AJAX recordings for the browser session (chrome.storage.session). Nothing is synced or sent anywhere.
+> Stores the user's settings, the list of domains the user approved, custom audit rules and optional analysis snapshots and a local usage-day counter for the rating reminder locally (chrome.storage.local), and per-tab panel state and AJAX recordings for the browser session (chrome.storage.session). Nothing is synced or sent anywhere.
 
 **activeTab**
 > Gives one-time access to the current tab only after the user clicks the toolbar icon or a context menu item, so the page can be analysed without any persistent host access.

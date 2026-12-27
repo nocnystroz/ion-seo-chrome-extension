@@ -668,6 +668,7 @@
     try {
       await navigator.clipboard.writeText(text);
       if (statusEl) statusEl.textContent = P.t('copied');
+      if (IonSEO.Rating) IonSEO.Rating.success();
       return true;
     } catch {
       if (statusEl) statusEl.textContent = P.t('copyFailed');
