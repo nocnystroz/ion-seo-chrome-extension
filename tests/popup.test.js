@@ -97,11 +97,15 @@ module.exports = async function run() {
     fsBtn.click();
     await sleep(10);
     assertEqual(browser.stats.created.at(-1), `chrome-extension://test/popup/popup.html?tabId=${tabId}`, '⤢ otwiera pełną kartę z ?tabId= karty docelowej');
-    const links = [...doc.querySelectorAll('.ion-footer a')];
+    const links = [...doc.querySelectorAll('.ion-footer-links:not(.ion-footer-report) a')];
     assertDeepEqual(links.map((a) => a.textContent), ['Buy me a coffee ☕', 'Website', 'LinkedIn'], 'stopka: Buy me a coffee, Website, LinkedIn');
     assertEqual(links[0].href, 'https://buymeacoffee.com/m.slawinski', 'link Buy me a coffee');
     assertTrue(links[1].href.startsWith('https://ion301.com/') && links[1].href.includes('utm_source=ion-seo'), 'Website z utm_source=ion-seo');
     assertTrue(links.every((a) => a.target === '_blank' && a.rel.includes('noopener')), 'linki w nowej karcie, noopener');
+    const report = [...doc.querySelectorAll('.ion-footer-report a')];
+    assertTrue(report.length === 2 && report[0].href.startsWith('https://github.com/nocnystroz/ion-seo-chrome-extension/issues/new?') && report[1].href === 'https://ion301.com/pl/kontakt/', 'stopka: zgłoszenie błędu i kontakt z autorem');
+    const issue = new URL(report[0].href).searchParams;
+    assertTrue(/Ion SEO/.test(issue.get('title')) && /Ion SEO|Wersja|Version/.test(issue.get('title') + issue.get('body')) && !/example|https?:\/\//.test(issue.get('body')), 'zgłoszenie: wersja w treści, bez adresu strony');
     assertTrue(doc.querySelector('.ion-footer').textContent.includes('Built by Michael Slawinski'), '„Built by Michael Slawinski”');
 
     suite('Panel — picker end-to-end (panel → content → panel)');

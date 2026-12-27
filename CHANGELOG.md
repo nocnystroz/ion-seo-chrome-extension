@@ -3,7 +3,15 @@
 Zmiany ważne dla użytkownika. Szczegóły techniczne: [ROADMAP.md](ROADMAP.md) i [docs/DECYZJE.md](docs/DECYZJE.md).
 User-facing changes. Technical details: [ROADMAP.md](ROADMAP.md) and [docs/DECYZJE.md](docs/DECYZJE.md) (Polish).
 
-## 1.10.0 — w przygotowaniu / upcoming
+## 1.10.1
+
+**PL**
+- Zgłoszenie błędu do autora ze stopki panelu i Ustawień: GitHub (wersja i przeglądarka wpisane) albo formularz kontaktowy. Adres sprawdzanej strony nie jest dołączany.
+
+**EN**
+- Report a bug from the panel and Settings footer: GitHub (version and browser prefilled) or the contact form. The checked page's address is not included.
+
+## 1.10.0
 
 **PL**
 - Blokowanie kodów śledzących, żeby nie zbierać danych o sobie: wyłączone (domyślnie) / na stronach z listy / wszędzie. Kategorie: analityka, Google Tag Manager, piksele reklamowe, nagrywanie sesji.

@@ -134,7 +134,7 @@ module.exports = async function run() {
   assertTrue(!!ldoc.querySelector('.ion-header > .ion-header-tools .ion-settings-btn') && ldoc.querySelector('.ion-header').children.length === 2, 'nagłówek: [logo + h1] i narzędzia (⚙) — układ bez zmian');
   const flogo = ldoc.querySelector('.ion-footer .ion-footer-brand img.ion-brand-plate');
   assertTrue(flogo && flogo.getAttribute('src') === '../assets/brand/ion301-logo-plate.svg' && !flogo.closest('a'), 'stopka: logo na tabliczce, sam obraz (bez nowego linku)');
-  assertDeepEqual([...ldoc.querySelectorAll('.ion-footer a')].map((a) => a.textContent), ['Buy me a coffee ☕', 'Website', 'LinkedIn'], 'stopka: te same 3 linki (D-06)');
+  assertDeepEqual([...ldoc.querySelectorAll('.ion-footer-links:not(.ion-footer-report) a')].map((a) => a.textContent), ['Buy me a coffee ☕', 'Website', 'LinkedIn'], 'stopka: te same 3 linki (D-06)');
   const opt = new JSDOM(read('options/options.html')).window.document;
   const tpl = opt.querySelector('template');
   const card = (tpl ? tpl.content : opt).querySelector('#recommended-card');

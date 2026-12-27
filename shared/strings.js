@@ -302,6 +302,10 @@
     footerCoffee: 'Buy me a coffee ☕',
     footerWebsite: 'Website',
     footerLinkedIn: 'LinkedIn',
+    footerBug: '🐞 Zgłoś błąd (GitHub)',
+    footerContact: '✉ Napisz do autora',
+    bugTitle: 'Błąd w Ion SEO $1: ',
+    bugBody: 'Co się stało:\n\nCzego oczekiwałem/am:\n\nAdres strony (opcjonalnie, to zgłoszenie jest publiczne):\n\nWersja: $1\nPrzeglądarka: $2\nJęzyk: $3',
 
     // Bramka prywatności
     privacyTitle: 'Zanim zaczniesz',
@@ -4493,6 +4497,10 @@
     footerCoffee: 'Buy me a coffee ☕',
     footerWebsite: 'Website',
     footerLinkedIn: 'LinkedIn',
+    footerBug: '🐞 Report a bug (GitHub)',
+    footerContact: '✉ Message the author',
+    bugTitle: 'Bug in Ion SEO $1: ',
+    bugBody: 'What happened:\n\nWhat I expected:\n\nPage address (optional, this report is public):\n\nVersion: $1\nBrowser: $2\nLanguage: $3',
 
     privacyTitle: 'Before you start',
     privacyIntro: 'Ion SEO works 100% locally. These are the rules it follows, not terms of service:',
