@@ -38,6 +38,7 @@
     resources: ['resources', 'tabResources', 'tileResources'],
     cache: ['cache', 'tabCache', 'tileCache'],
     cookies: ['cookies', 'tabCookies', 'tileCookies'],
+    tech: ['tech', 'tabTech', 'tileTech'],
     har: ['har', 'tabHar', 'tileHar'],
     privacy: ['privacy', 'tabPrivacy', 'tilePrivacy'],
     network: ['network', 'tabNetwork', 'tileNetwork'],
@@ -70,6 +71,7 @@
     ['btn-cache-sw', 'cache', true],
     ['btn-cki-read', 'cookies', true],
     ['btn-har-record', 'har', false],
+    ['btn-tech-run', 'tech', true],
     ['btn-cache-wr', 'cache', false],
     ['btn-prv-run', 'privacy', true],
     ['btn-prv-policy', 'privacy', false],
@@ -96,6 +98,7 @@
    */
   const VIEW_KEYWORDS = {
     overview: 'title tytul description opis meta snippet serp podglad',
+    tech: 'technologie technology builtwith wappalyzer cms sklep shop framework analytics cdn hosting',
     audit: 'audyt audit wynik score reguly rules',
     headings: 'h1 h2 h3 naglowki headings struktura outline',
     content: 'tresc content slowa kluczowe keyword keywords frazy ngram n-gramy gestosc density czytelnosc readability',

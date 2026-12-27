@@ -177,6 +177,20 @@ ID funkcji (F-…) i opisy: [docs/01-PRZEGLAD-FUNKCJI.md](docs/01-PRZEGLAD-FUNKC
 - v1.2.0: HAR zapisywany domyślnie z redakcją, nagłówki wrażliwe redagowane już w SW przy zapisie (nie da się ich „odredagować”); zasoby z pamięci renderera (memory cache) nie mają wpisów w Resource Timing ani `webRequest` (D-130); moduł Prywatność nie może używać języka orzekającego (test) i nie klika w banery; „zasoby przed zgodą” liczą tylko żądania sprzed pierwszej interakcji z kartą
 - v1.1.0: wartości ciasteczek nigdy w `storage.local`, logach ani eksporcie tabeli — kopie do cofnięcia tylko w `storage.session`; czyszczenie danych tylko dla originu karty i zawsze po potwierdzeniu; reguły DNR zdejmować PRZED `permissions.remove` (inaczej działają dalej bez API, D-114); Chrome nie cache'uje HTTPS z błędem certyfikatu (testy cache po HTTP, D-119)
 
+## v1.9.0 (gotowe lokalnie, po 1.8.1)
+
+- [x] Widok „Technologie”: własne reguły (MIT), szybka akcja, sekcja w raporcie
+- [x] Opcjonalna baza enthec/webappanalyzer (GPL-3.0) pobierana na kliknięcie, przypięty commit
+- [ ] Ręcznie w Chrome: akcja z menu ikony, karta „Włącz pełne możliwości” z natywnym oknem zgody, prawdziwe sklepy
+- [ ] `requiresCategory` z bazy zewnętrznej nie jest obsługiwane
+- [ ] Commit i wydanie po akceptacji użytkownika
+
+## v1.8.1 (gotowe lokalnie, czeka na akceptację 1.8.0 w sklepie)
+
+- [x] Menu ikony: podmenu „Pokaż na stronie” (13 akcji), domyślne szybkie akcje, linki wewnętrzne w zakładce Linki
+- [ ] Ręcznie w Chrome: kliknięcia w menu ikony, LCP / CLS na prawdziwej stronie
+- [ ] Commit i `scripts/release.sh --publish` po akceptacji 1.8.0
+
 ## ✅ v1.8.0 (wydanie 2026-12-26)
 
 - [x] HAR: ścieżka do LCP i nowy wodospad, bez zdublowanej tabeli cache (nie sprawdzone w prawdziwym panelu bocznym i z HAR z DevTools)

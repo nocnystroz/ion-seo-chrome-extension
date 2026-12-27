@@ -57,7 +57,7 @@ module.exports = async function run() {
 
   suite('manifest.json — pliki i wersja');
   assertEqual(m.version, pkg.version, `wersja manifest.json = package.json (${m.version})`);
-  assertEqual(m.version, '1.8.0', 'wersja 1.8.0 (bez nowych wymaganych uprawnień ani hostów)');
+  assertEqual(m.version, '1.9.0', 'wersja 1.9.0 (bez nowych wymaganych uprawnień ani hostów)');
   assertEqual(m.default_locale, 'pl', 'default_locale = pl (jak domyślny język panelu, D-95)');
   assertEqual(m.name, '__MSG_extName__', 'name z _locales');
   assertEqual(m.description, '__MSG_extDescription__', 'description z _locales');
@@ -176,7 +176,7 @@ module.exports = async function run() {
   // v0.1.3: fetch wyłącznie w dwóch plikach — content/rawFetch.js (tylko
   // origin strony) i popup/modules/fetcher.js (inne domeny tylko po zgodzie).
   const fetchers = files.filter((f) => /\bfetch\(/.test(read(f)));
-  assertDeepEqual(fetchers, [path.join('content', 'rawFetch.js'), path.join('popup', 'modules', 'fetcher.js')], 'fetch() tylko w content/rawFetch.js i popup/modules/fetcher.js');
+  assertDeepEqual(fetchers, [path.join('content', 'rawFetch.js'), path.join('shared', 'seo', 'techDb.js'), path.join('popup', 'modules', 'fetcher.js')], 'fetch() tylko w content/rawFetch.js, popup/modules/fetcher.js i shared/seo/techDb.js (v1.9.0: baza technologii na kliknięcie)');
   const rawFetchSrc = read('content/rawFetch.js');
   assertTrue(/u\.origin !== location\.origin\) return \{ ok: false, error: 'cross-origin'/.test(rawFetchSrc), 'rawFetch.js odrzuca adresy spoza originu strony');
   const fetcherSrc = read('popup/modules/fetcher.js');
@@ -187,7 +187,7 @@ module.exports = async function run() {
   // v0.2.0: Web Worker diffu — jedyny new Worker( w render.js, plik w paczce
   // (shared/), sam worker bez żądań sieciowych i bez importów spoza wtyczki.
   const workerUsers = files.filter((f) => /new Worker\(/.test(read(f)));
-  assertDeepEqual(workerUsers, [path.join('popup', 'modules', 'render.js')], 'new Worker() tylko w popup/modules/render.js');
+  assertDeepEqual(workerUsers, [path.join('popup', 'modules', 'render.js'), path.join('popup', 'modules', 'tech.js')], 'new Worker() tylko w render.js i tech.js (pliki z paczki)');
   const workerSrc = read('shared/workers/diffWorker.js');
   assertTrue(/new Worker\('\.\.\/shared\/workers\/diffWorker\.js'\)/.test(read('popup/modules/render.js')) && exists('shared/workers/diffWorker.js'), 'worker ładowany z pliku wtyczki (CSP script-src self)');
   assertTrue(!/\bfetch\(|importScripts\(\s*['"]https?:/.test(workerSrc) && /importScripts\('\.\.\/seo\/wordDiff\.js'\)/.test(workerSrc), 'diffWorker.js: tylko lokalny importScripts, bez sieci');
@@ -205,9 +205,10 @@ module.exports = async function run() {
   const BOT_DOCS = ['https://developers.openai.com', 'https://support.claude.com', 'https://docs.perplexity.ai', 'https://support.apple.com', 'https://developer.amazon.com', 'https://developers.facebook.com', 'https://docs.mistral.ai', 'https://www.bing.com', 'https://duckduckgo.com', 'https://commoncrawl.org'];
   // v1.6.0 (D-204): dokumentacja reguł w raporcie dla developera (shared/seo/ruleDocs.js) — tylko dane, linki <a target=_blank>.
   const RULE_DOCS = ['https://web.dev', 'https://developer.chrome.com', 'https://developer.mozilla.org', 'https://ogp.me'];
-  const allowed = [...BOT_DOCS, ...RULE_DOCS, 'https://buymeacoffee.com', 'https://ion301.com', 'https://linkedin.com', 'https://www.w3.org', 'http://www.w3.org', 'https://schema.org', 'https://pagespeed.web.dev', 'https://cruxvis.withgoogle.com', 'http://www.google.com', 'http://www.bing.com', 'https://openai.com', 'https://search.google.com', 'https://developers.google.com', 'https://eur-lex.europa.eu'];
+  const allowed = [...BOT_DOCS, ...RULE_DOCS, 'https://buymeacoffee.com', 'https://ion301.com', 'https://linkedin.com', 'https://www.w3.org', 'http://www.w3.org', 'https://schema.org', 'https://pagespeed.web.dev', 'https://cruxvis.withgoogle.com', 'http://www.google.com', 'http://www.bing.com', 'https://openai.com', 'https://search.google.com', 'https://developers.google.com', 'https://eur-lex.europa.eu', 'https://raw.githubusercontent.com', 'https://github.com'];
   const unknown = [...urls].filter((u) => !allowed.includes(u) && !/example\.com|^https?:\/\/(www\.)?\$|host/.test(u));
   assertDeepEqual(unknown, [], 'jedyne adresy zewnętrzne to linki stopki i wyjątki na kliknięcie (bez telemetrii)');
+  assertDeepEqual(files.filter((f) => /raw\.githubusercontent\.com/.test(read(f))).filter((f) => f !== path.join('shared', 'strings.js')), [path.join('shared', 'seo', 'techDb.js')], 'v1.9.0: pobranie z GitHuba tylko w techDb.js (przypięty commit, na kliknięcie)');
   const googleUsers = files.filter((f) => /search\.google\.com|developers\.google\.com/.test(read(f))).sort();
   assertDeepEqual(googleUsers, [path.join('popup', 'modules', 'richResults.js'), path.join('shared', 'seo', 'aeo.js'), path.join('shared', 'seo', 'bots.js'), path.join('shared', 'seo', 'richResults.js'), path.join('shared', 'seo', 'ruleDocs.js')], 'adresy Google (Rich Results Test, dokumentacja; v1.4.1: crawlery w bots.js; v1.6.0: kontrolki AI w aeo.js, dokumentacja reguł w ruleDocs.js) tylko w walidacji, liście botów i danych dokumentacji');
   // v1.6.0: ruleDocs.js i aeo.js — adresy wyłącznie jako stałe (bez fetch / XHR).

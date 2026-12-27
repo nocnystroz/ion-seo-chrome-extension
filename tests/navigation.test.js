@@ -62,7 +62,7 @@ module.exports = async function run() {
     assertEqual(doc.activeElement && doc.activeElement.id, 'launcher-search', 'fokus w polu wyszukiwania');
     const secs = [...doc.querySelectorAll('#launcher-results .ion-launcher-sec')].map((s) => s.textContent).filter((x) => x !== 'Ostatnie' && x !== 'Przypięte');
     assertDeepEqual(secs, ['Przegląd', 'Treść', 'Indeksacja i HTTP', 'Technika i wydajność', 'Pracownia'], '5 sekcji kafli');
-    assertEqual(doc.querySelectorAll('#launcher-results .ion-tiles:not(.compact) [data-tile]').length, 22, '22 kafle (wszystkie widoki, v1.1.0: + Zasoby, Cache, Ciasteczka; v1.2.0: + HAR, Prywatność; v1.4.0: + SERP)');
+    assertEqual(doc.querySelectorAll('#launcher-results .ion-tiles:not(.compact) [data-tile]').length, 23, '23 kafle (wszystkie widoki, v1.1.0: + Zasoby, Cache, Ciasteczka; v1.2.0: + HAR, Prywatność; v1.4.0: + SERP)');
     const tileH = doc.querySelector('[data-tile="headings"]');
     assertTrue(tileH.textContent.includes('Nagłówki') && tileH.textContent.includes('Drzewo H1–H6') && tileH.querySelector('svg'), 'kafel: ikona SVG + nazwa + opis');
     assertTrue(!!doc.querySelector('[data-tile="headings"] .ion-nav-badge'), 'kafel z licznikiem problemów (H3 bez H2)');
@@ -144,7 +144,7 @@ module.exports = async function run() {
     const tabId = await browser.openTab('https://a.pl/');
     const full = await bootPanel(browser, { search: `?tabId=${tabId}`, width: 1200 });
     const side = [...full.doc.querySelectorAll('#nav-side .ion-side-item')];
-    assertTrue(side.length === 22 && full.doc.querySelector('#nav-side [aria-current="page"]').dataset.side === 'overview', 'pełna karta: lewy pasek z 22 widokami, bieżący oznaczony');
+    assertTrue(side.length === 23 && full.doc.querySelector('#nav-side [aria-current="page"]').dataset.side === 'overview', 'pełna karta: lewy pasek z 23 widokami, bieżący oznaczony');
     full.doc.querySelector('#nav-side [data-side="links"]').click();
     assertEqual(full.P.state.view, 'links', 'klik w pasku bocznym przełącza widok');
     resetListeners(browser);
@@ -166,7 +166,7 @@ module.exports = async function run() {
     assertTrue(await waitFor(() => m.P.state.analysis), 'analiza z wyłączonymi modułami');
     m.P.openLauncher();
     const tiles = [...m.doc.querySelectorAll('#launcher-results .ion-tiles:not(.compact) [data-tile]')].map((b) => b.dataset.tile);
-    assertTrue(!tiles.includes('network') && !tiles.includes('perf') && tiles.includes('overview') && tiles.length === 20, 'wyłączone moduły (Mapa AJAX, Wydajność) znikają z menu; Przegląd zablokowany', tiles.join(','));
+    assertTrue(!tiles.includes('network') && !tiles.includes('perf') && tiles.includes('overview') && tiles.length === 21, 'wyłączone moduły (Mapa AJAX, Wydajność) znikają z menu; Przegląd zablokowany', tiles.join(','));
     m.doc.getElementById('launcher-search').value = 'mapa ajax';
     m.doc.getElementById('launcher-search').dispatchEvent(new m.w.Event('input'));
     assertTrue(!m.doc.querySelector('[data-cmd="btn-net-analyze"]') && !m.doc.querySelector('[data-tile="network"]'), 'paleta: brak poleceń wyłączonego modułu');
@@ -288,7 +288,7 @@ module.exports = async function run() {
     browser.local.data.ionseo_settings = { adv: true };
     const { doc, O } = await bootOptions(browser);
     const rows = [...doc.querySelectorAll('#modules-list .ion-module')];
-    assertEqual(rows.length, 16, '16 modułów z opisem (v1.1.0: + Zasoby, Cache, Ciasteczka; v1.2.0: + HAR, Prywatność; v1.4.0: + SERP)');
+    assertEqual(rows.length, 17, '17 modułów z opisem (v1.1.0: + Zasoby, Cache, Ciasteczka; v1.2.0: + HAR, Prywatność; v1.4.0: + SERP)');
     assertTrue(doc.getElementById('module-overview').disabled && doc.getElementById('module-overview').checked, 'Przegląd zablokowany (zawsze włączony)');
     assertEqual(doc.getElementById('modules-preset').value, 'all', 'preset: Wszystko');
     const box = doc.getElementById('module-indexing');
@@ -309,7 +309,7 @@ module.exports = async function run() {
     const preset = doc.getElementById('modules-preset');
     preset.value = 'minimal';
     preset.dispatchEvent(new doc.defaultView.Event('change'));
-    assertTrue(await waitFor(() => Object.keys(browser.local.data.ionseo_settings.modules || {}).length === 14), 'preset „Minimalny”: 14 modułów wyłączonych (Przegląd i Element zostają)');
+    assertTrue(await waitFor(() => Object.keys(browser.local.data.ionseo_settings.modules || {}).length === 15), 'preset „Minimalny”: 15 modułów wyłączonych (Przegląd i Element zostają)');
     browser.local.data.ionseo_snapshots = [{ id: 1 }];
     await O.clearModuleData('audit');
     assertTrue(!('ionseo_snapshots' in browser.local.data), '„Wyczyść dane modułu” Audyt → migawki usunięte');

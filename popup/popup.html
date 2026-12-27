@@ -88,6 +88,7 @@
           <li data-str="fullGain1"></li>
           <li data-str="fullGain2"></li>
           <li data-str="fullGain3"></li>
+          <li data-str="fullGain4"></li>
         </ul>
         <p class="ion-muted" data-str="fullRestartNote" data-more></p>
         <div class="ion-actions">
@@ -345,6 +346,7 @@
               <select id="links-hl-kind">
                 <option value="nofollow" data-str="hlNofollow"></option>
                 <option value="external" data-str="hlExternal"></option>
+                <option value="internal" data-str="hlInternal"></option>
                 <option value="noanchor" data-str="hlNoAnchor"></option>
                 <option value="uncrawlable" data-str="hlUncrawlable"></option>
                 <option value="broken" data-str="hlBroken"></option>
@@ -1301,6 +1303,30 @@
     </section>
 
     <!-- v1.2.0: HAR 1.2 — nagranie, redakcja, import, porównanie (F-HAR-01…04) -->
+    <!-- v1.9.0: Technologie — własne reguły + opcjonalna baza pobierana na kliknięcie (popup/modules/tech.js) -->
+    <section id="view-tech" class="ion-view" role="tabpanel">
+      <div class="ion-card">
+        <div class="ion-card-head">
+          <div class="ion-card-title" data-str="techTitle" role="heading" aria-level="2"></div>
+          <button id="btn-tech-run" class="ion-btn" type="button" data-str="btnTechRun" data-tip="tipTechRun"></button>
+        </div>
+        <p class="ion-muted" data-str="techIntro" data-more></p>
+        <p id="tech-status" class="ion-muted" role="status"></p>
+        <p id="tech-note" class="ion-muted ion-hidden"></p>
+        <div id="tech-list"></div>
+      </div>
+      <div class="ion-card">
+        <div class="ion-card-title" data-str="techDbTitle" role="heading" aria-level="2"></div>
+        <p class="ion-muted" data-str="techDbIntro" data-more></p>
+        <p id="tech-db-state" class="ion-muted" role="status"></p>
+        <div class="ion-actions">
+          <button id="btn-tech-db" class="ion-btn secondary" type="button" data-str="btnTechDb" data-tip="tipTechDb"></button>
+          <button id="btn-tech-db-remove" class="ion-btn secondary ion-hidden" type="button" data-str="btnTechDbRemove" data-tip="tipTechDbRemove"></button>
+        </div>
+        <p class="ion-muted"><a href="https://github.com/enthec/webappanalyzer" target="_blank" rel="noopener noreferrer" data-str="techDbSource" data-tip="tipTechDbSource"></a></p>
+      </div>
+    </section>
+
     <section id="view-har" class="ion-view" role="tabpanel">
       <div class="ion-card">
         <div class="ion-card-title" data-str="harTitle" role="heading" aria-level="2"></div>
@@ -1712,6 +1738,10 @@
   <script src="../shared/seo/loadPath.js"></script>
   <script src="../shared/seo/cmp.js"></script>
   <script src="../shared/seo/trackers.js"></script>
+  <script src="../shared/seo/techRules.js"></script>
+  <script src="../shared/seo/tech.js"></script>
+  <script src="../shared/seo/techDb.js"></script>
+  <script src="../shared/seo/techCollect.js"></script>
   <script src="../shared/seo/banner.js"></script>
   <script src="../shared/seo/privacy.js"></script>
   <script src="../shared/seo/consentTest.js"></script>
@@ -1783,6 +1813,7 @@
   <script src="modules/jsOff.js"></script>
   <script src="modules/badge.js"></script>
   <script src="modules/har.js"></script>
+  <script src="modules/tech.js"></script>
   <script src="modules/privacy.js"></script>
   <script src="modules/privacyTest.js"></script>
   <script src="modules/exports.js"></script>

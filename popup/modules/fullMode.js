@@ -57,6 +57,16 @@
         P.renderAccess('granted');
       }
       render(res);
+      // v1.9.0: w tym samym kroku pobierana jest baza technologii (GitHub); błąd nie blokuje reszty.
+      if (P.techDbDownload) {
+        const restart = $('btn-full-restart');
+        P.show(restart, false); // restart przerwałby pobieranie
+        await P.techDbDownload((text) => ($('full-state').textContent = text)).then((db) => {
+          render(res);
+          const extra = db.ok ? t('techDbDone', db.count) : t('techDbFailed', db.error);
+          $('full-state').textContent = [$('full-state').textContent, extra].filter(Boolean).join(' ');
+        });
+      }
       return res;
     });
   }

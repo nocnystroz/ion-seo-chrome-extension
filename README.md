@@ -17,7 +17,11 @@
 
 Ion SEO is a Chrome extension (Manifest V3) for **on-page SEO analysis of the current page in the side panel**. It runs **100% locally**: no servers, no accounts, no telemetry. The extension only touches a page after your click or after you grant access to a specific domain.
 
-**Current version: 1.8.0** · Chrome 116+ · plain JavaScript, no bundler, no runtime dependencies.
+**Current version: 1.9.0** · Chrome 116+ · plain JavaScript, no bundler, no runtime dependencies.
+
+**What’s new in 1.9.0** (no new permissions): a **“Technologies”** view and the “Which technologies?” quick action — about 190 own rules (MIT) detect CMS, shop platforms, SEO plugins, analytics, pixels, CDN and more, each with its evidence; an optional, larger [enthec/webappanalyzer](https://github.com/enthec/webappanalyzer) database (GPL-3.0, not bundled) is downloaded from GitHub only when you ask for it.
+
+**What’s new in 1.8.1** (no new permissions): a **“Show on page”** submenu in the toolbar icon’s right-click menu — headings, image alts, images without alt, internal / external / nofollow links, links without anchor, LCP, CLS, outlines, structured-data elements, disable CSS, pick an element; the same item, Esc or ✕ turns it off; useful quick actions are on by default; “internal” links can be highlighted in the Links tab.
 
 **What’s new in 1.8.0** (no new required permissions): a **“Turn on full capabilities”** card on first run (and the same button in Settings) — one Chrome prompt for the optional advanced mode and access to the current site, with “Skip for now” and an honest note that Chrome delivers the data after the extension restarts; **numbers on the toolbar icon on by default** (a badge you had configured and turned off stays off); **HAR: path to LCP and a new waterfall**; **quick actions** in the icon's right-click menu; **readability** — verdict, key number and the action to take are highlighted, long explanations fold under “More”, the audit score has a verdict in words; a CrUX Vis note that an empty view means no CrUX data. Full list: [CHANGELOG.md](CHANGELOG.md).
 
@@ -134,7 +138,7 @@ Scraping and data extraction, crawling / spidering, link score, recipes, schedul
 
 ```bash
 npm ci                           # jsdom only (tests)
-npm test                         # 4209 unit and integration tests in jsdom
+npm test                         # 4275 unit and integration tests in jsdom
 node scripts/build-locales.js    # after changing the name/description in shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<version>.zip (checks _locales and package contents)
 ```
@@ -156,7 +160,11 @@ Need scraping or data extraction? Try **IonScrape**, a separate extension: [ion3
 
 Ion SEO to rozszerzenie Chrome (Manifest V3) do **analizy SEO bieżącej strony w panelu bocznym**. Działa **w 100% lokalnie**: bez serwerów, kont i telemetrii. Wtyczka dotyka strony tylko po Twoim kliknięciu albo po Twojej zgodzie na konkretną domenę.
 
-**Aktualna wersja: 1.8.0** · Chrome 116+ · czysty JavaScript, bez bundlera i zależności w trakcie działania.
+**Aktualna wersja: 1.9.0** · Chrome 116+ · czysty JavaScript, bez bundlera i zależności w trakcie działania.
+
+**Nowości w 1.9.0** (bez nowych uprawnień): widok **„Technologie”** i szybka akcja „Jakie technologie?” — ok. 190 własnych reguł (MIT) rozpoznaje CMS, platformy sklepowe, wtyczki SEO, analitykę, piksele, CDN i inne, z dowodem przy każdym wyniku; opcjonalna, większa baza [enthec/webappanalyzer](https://github.com/enthec/webappanalyzer) (GPL-3.0, nie ma jej w paczce) pobiera się z GitHuba tylko na Twoje życzenie.
+
+**Nowości w 1.8.1** (bez nowych uprawnień): podmenu **„Pokaż na stronie”** w menu PPM ikony — nagłówki, alty, obrazki bez alt, linki wewnętrzne / zewnętrzne / nofollow, linki bez anchora, LCP, CLS, obrysy, elementy z danymi strukturalnymi, wyłączenie CSS, wskazanie elementu; wyłącza ta sama pozycja, Esc albo ✕; przydatne szybkie akcje są włączone domyślnie; w zakładce Linki można zaznaczyć linki wewnętrzne.
 
 **Nowości w 1.8.0** (bez nowych wymaganych uprawnień): karta **„Włącz pełne możliwości”** przy pierwszym uruchomieniu (i ten sam przycisk w Ustawieniach) — jedno okno zgody Chrome na opcjonalny tryb zaawansowany i dostęp do bieżącej strony, z „Na razie pomiń” i uczciwą informacją, że Chrome dostarcza dane po ponownym uruchomieniu wtyczki; **liczby na ikonie domyślnie włączone** (plakietka wcześniej skonfigurowana i wyłączona zostaje wyłączona); **HAR: ścieżka do LCP i nowy wodospad**; **szybkie akcje** w menu PPM ikony; **czytelność** — werdykt, kluczowa liczba i czynność do zrobienia wyróżnione, długie wyjaśnienia pod „Więcej”, wynik audytu z werdyktem słowem; przy CrUX Vis informacja, że pusty widok to brak danych CrUX. Pełna lista: [CHANGELOG.md](CHANGELOG.md).
 
@@ -259,7 +267,7 @@ Scrapowanie i ekstrakcja danych, crawling / spider, link score, przepisy, harmon
 
 ```bash
 npm ci                           # tylko jsdom (testy)
-npm test                         # 4209 testów jednostkowych i integracyjnych w jsdom
+npm test                         # 4275 testów jednostkowych i integracyjnych w jsdom
 node scripts/build-locales.js    # po zmianie nazwy/opisu w shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<wersja>.zip (sprawdza _locales i zawartość paczki)
 ```

@@ -26,7 +26,7 @@ PL: jeden cel = techniczny audyt SEO bieżącej strony w panelu bocznym; zasoby,
 > Displays the analysis results in Chrome's side panel next to the analysed page.
 
 **contextMenus**
-> Adds the “Ion SEO” right-click menu (analyse page, SSR vs CSR for this element, where this element comes from, check this link/image, n-grams from the selection) and, since v1.8.0, optional quick actions in the toolbar icon's right-click menu that the user picks in the settings (none by default): reload without cache, clear this site's cache, cookies or storage, unregister its Service Workers, disable JS on this tab, open PageSpeed Insights or CrUX Vis for this page. Each acts only on the current tab's site; data-clearing actions ask for a second click by default.
+> Adds the “Ion SEO” right-click menu (analyse page, SSR vs CSR for this element, where this element comes from, check this link/image, n-grams from the selection) and, since v1.8.0, optional quick actions in the toolbar icon's right-click menu that the user can change in the settings (since v1.8.1 a few are on by default; no permission is requested until an item is used): a “Show on page” submenu that only reads the current tab's DOM and draws outlines on it, and reload without cache, clear this site's cache, cookies or storage, unregister its Service Workers, disable JS on this tab, open PageSpeed Insights or CrUX Vis for this page. Each acts only on the current tab's site; data-clearing actions ask for a second click by default.
 
 **Host permissions — optional_host_permissions `http://*/*`, `https://*/*`**
 > Optional and never granted at install. The user grants access to one specific domain in Chrome's native permission prompt (e.g. “Allow permanently” for the site being analysed, or a sitemap/canonical target on another domain). It lets the extension re-analyse that site after navigation and run user-initiated checks on it. The user can revoke each domain in the extension's settings or in chrome://extensions. The broad pattern exists only because the domain is not known in advance. Since v1.8.0 the “Turn on full capabilities” button in the side panel asks, in the same single Chrome prompt as webRequest, for the domain of the current tab only (http/https, with and without www) — never for all sites.
@@ -49,7 +49,7 @@ PL: `webRequest`, `cookies`, `browsingData`, `declarativeNetRequestWithHostAcces
 
 Wybór: **No, I am not using remote code.**
 
-> All JavaScript is bundled in the package (CSP script-src 'self'). The extension does not load or evaluate code from any server; libraries (SheetJS, Readability, Turndown, web-vitals) and the schema.org vocabulary are vendored in the package.
+> All JavaScript is bundled in the package (CSP script-src 'self'). The extension does not load or evaluate code from any server; libraries (SheetJS, Readability, Turndown, web-vitals) and the schema.org vocabulary are vendored in the package. When the user asks for it, the extension downloads a technology fingerprint database (JSON data only, enthec/webappanalyzer, pinned commit) from raw.githubusercontent.com; it is used as match patterns and never evaluated as code.
 
 ## Data usage
 

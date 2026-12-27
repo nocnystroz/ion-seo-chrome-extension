@@ -57,7 +57,7 @@
     return items.length;
   }
 
-  const owns = (menuItemId) => !!(Q() && (Q().actionOf(menuItemId) || menuItemId === Q().MORE_ID));
+  const owns = (menuItemId) => !!(Q() && (Q().actionOf(menuItemId) || menuItemId === Q().MORE_ID || menuItemId === Q().SHOW_ID));
 
   // ---------- informacja zwrotna (plakietka) ----------
 
@@ -245,6 +245,50 @@
     return { status: 'ok', url };
   }
 
+  // ---------- „Pokaż na stronie” (content/quickShow.js) ----------
+
+  const ping = (tabId) =>
+    new Promise((resolve) => {
+      IonSEO.sendToTab(tabId, { type: IonSEO.MSG.PING }, (r) => resolve((void lastErr(), r)), 0);
+    });
+
+  function legendStrings(a) {
+    return {
+      name: t(a.titleKey), title: t('overlayLegendTitle', t(a.titleKey)), close: t('overlayOff'),
+      alt: t('imgAltLabel', '§'), altMissing: t('imgAltLabelMissing'), altEmpty: t('imgAltLabelEmpty'), altWith: t('qaLegendAltText'),
+      internal: t('hlInternal'), external: t('hlExternal'), noAnchor: t('hlNoAnchor'), uncrawlable: t('hlUncrawlable'), jsonld: t('qaLegendJsonLd', '§'),
+    };
+  }
+
+  async function showOnPage(a, tabId) {
+    const kind = a.id.replace(/^show-/, '');
+    let out;
+    try {
+      // Content script już jest (panel / stała zgoda)? Nie wstrzykujemy drugi raz (zatrzymałoby picker).
+      const alive = await ping(tabId);
+      if (!(alive && alive.ok && alive.version === chrome.runtime.getManifest().version)) {
+        await chrome.scripting.insertCSS({ target: { tabId }, files: ['content/contentStyles.css'] });
+        await chrome.scripting.executeScript({ target: { tabId }, files: IonSEO.CONTENT_FILES });
+      }
+      const files = ['shared/seo/links.js', 'content/quickShow.js'];
+      if (kind === 'lcp' || kind === 'cls') files.unshift('lib/web-vitals.attribution.iife.js', 'content/cwv.js');
+      await chrome.scripting.executeScript({ target: { tabId }, files });
+      const res = await chrome.scripting.executeScript({ target: { tabId }, func: (k, l) => self.IonSEO.QuickShow.run(k, l), args: [kind, legendStrings(a)] });
+      out = await (res && res[0] ? res[0].result : null);
+    } catch {
+      await feedback(tabId, 'err', t('qaNoAccess'));
+      return { status: 'no-access' };
+    }
+    if (!out || !out.ok) {
+      await feedback(tabId, 'err', t('qaFailed'));
+      return { status: 'failed' };
+    }
+    if (out.off) await feedback(tabId, 'info', t('qaShowOff', t(a.titleKey)), 3000);
+    else if (kind === 'css-off') await feedback(tabId, 'ok', t('qaShowCssOff'));
+    else await feedback(tabId, out.total || out.jsonld ? 'ok' : 'info', t('qaShown', t(a.titleKey), out.total));
+    return { status: 'ok', off: out.off, shown: out.shown, total: out.total };
+  }
+
   // ---------- kliknięcie ----------
 
   function done(id, res) {
@@ -262,6 +306,9 @@
     const tg = Q().target(tab.url || tab.pendingUrl || (info && info.pageUrl));
     const perm = a.perm && tg ? requestNow(a, tg) : Promise.resolve({ ok: !a.perm });
     const tabId = tab.id;
+    // „Wskaż element” = istniejąca akcja PPM / skrót: otwiera panel (tam pokazuje się wynik) — w geście, przed await.
+    const picked = id === 'pick' && tg && IonSEO.ContextMenu ? IonSEO.ContextMenu.handleCommand('pick-element', tab) : null;
+    const tech = id === 'tech-detect' && tg && IonSEO.ContextMenu ? IonSEO.ContextMenu.openTech(tab) : null;
     return (async () => {
       const settings = await IonSEO.Storage.getSettings();
       if (IonSEO.setLang) IonSEO.setLang(settings.lang);
@@ -275,6 +322,15 @@
         await feedback(tabId, 'info', t('qaUnsupportedPage'));
         return done(id, { status: 'unsupported' });
       }
+      if (id === 'pick') {
+        await picked;
+        return done(id, { status: 'ok' });
+      }
+      if (id === 'tech-detect') {
+        await tech;
+        return done(id, { status: 'ok' });
+      }
+      if (a.show) return done(id, await showOnPage(a, tabId));
       let p = await perm;
       if (!p.ok && p.error === 'gesture' && (await contains(p.req))) p = { ok: true };
       if (!p.ok && id !== 'js-off') {

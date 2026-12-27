@@ -17,7 +17,7 @@ module.exports = async function run() {
     await browser.fireInstalled();
     await browser.fireStartup();
     assertDeepEqual(browser.menus.errors, [], 'brak błędów „duplicate id” po 2× onInstalled + onStartup');
-    assertEqual(browser.menus.items.size, 13, 'korzeń + 9 pozycji + 3 separatory (bez duplikatów)');
+    assertEqual([...browser.menus.items.values()].filter((i) => !(i.contexts || []).includes('action')).length, 13, 'korzeń + 9 pozycji + 3 separatory (bez duplikatów)');
     assertEqual(browser.menus.log.filter((e) => e[0] === 'removeAll').length, 3, 'każda rejestracja zaczyna się od removeAll');
     const children = [...browser.menus.items.values()].filter((i) => i.parentId === CM.ROOT_ID);
     assertEqual(children.length, 12, '9 pozycji + 3 separatory w podmenu „Ion SEO ▸”');
@@ -28,7 +28,7 @@ module.exports = async function run() {
     assertEqual(browser.menus.items.get(CM.ROOT_ID).title, 'Ion SEO', 'korzeń: „Ion SEO”');
     assertTrue(children.every((i) => i.id.startsWith('ion-seo-')), 'id z prefiksem ion-seo-');
     assertTrue(
-      [...browser.menus.items.values()].every((i) => JSON.stringify(i.documentUrlPatterns) === JSON.stringify(['http://*/*', 'https://*/*'])),
+      [...browser.menus.items.values()].filter((i) => !(i.contexts || []).includes('action')).every((i) => JSON.stringify(i.documentUrlPatterns) === JSON.stringify(['http://*/*', 'https://*/*'])),
       'documentUrlPatterns: tylko http/https'
     );
     assertDeepEqual(browser.menus.items.get('ion-seo-check-image').contexts, ['image'], '„Sprawdź ten obraz” tylko na obrazie');
@@ -96,7 +96,7 @@ module.exports = async function run() {
     assertEqual(await CM.handleClick({ menuItemId: 'ion-seo-ngrams-selection', selectionText: 'x' }, { id: tabId, windowId: 1 }), null, 'kliknięcie starej pozycji wyłączonego modułu (menu przed przerejestrowaniem) → brak akcji');
     assertTrue(browser.session.data[IonSEO.MENU_PENDING_KEY] === pendingBefore, 'brak zapisu akcji wyłączonego modułu');
     await browser.api.storage.local.set({ ionseo_settings: { lang: 'pl' } });
-    assertTrue(await waitFor(() => browser.menus.items.size === 13), 'włączenie modułów przywraca wszystkie pozycje');
+    assertTrue(await waitFor(() => [...browser.menus.items.values()].filter((i) => !(i.contexts || []).includes('action')).length === 13), 'włączenie modułów przywraca wszystkie pozycje');
 
     suite('Skrót klawiszowy „Wskaż element” (commands, PG-05)');
     browser.eventLog.length = 0;

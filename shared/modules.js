@@ -35,6 +35,8 @@
     { id: 'cookies', labelKey: 'modCookies', descKey: 'modCookiesDesc', views: ['cookies'], menus: [], permissions: ['cookies'] },
     // v1.2.0: HAR 1.2 (F-HAR-01…04; pełne nagłówki z webRequest w trybie zaawansowanym) i Prywatność / RODO (F-GDPR-01, 05–09).
     { id: 'har', labelKey: 'modHar', descKey: 'modHarDesc', views: ['har'], menus: [], permissions: ['webRequest'] },
+    // v1.9.0: Technologie — własne reguły i opcjonalnie baza pobrana na kliknięcie; bez uprawnień.
+    { id: 'tech', labelKey: 'modTech', descKey: 'modTechDesc', views: ['tech'], menus: ['tech'] },
     { id: 'privacy', labelKey: 'modPrivacy', descKey: 'modPrivacyDesc', views: ['privacy'], menus: [] },
     { id: 'audit', labelKey: 'modAudit', descKey: 'modAuditDesc', views: ['audit', 'report'], menus: [] },
     // v1.4.0: SERP Google (F-SERP-01/02) — odczyt widocznych wyników, bez uprawnień i bez żądań.
@@ -47,7 +49,7 @@
     { id: 'g-overview', labelKey: 'grpOverview', views: ['overview', 'audit'] },
     { id: 'g-content', labelKey: 'grpContent', views: ['headings', 'content', 'links', 'images', 'schema'] },
     { id: 'g-indexing', labelKey: 'grpIndexing', views: ['indexing', 'http', 'render'] },
-    { id: 'g-tech', labelKey: 'grpTech', views: ['perf', 'resources', 'cache', 'network', 'har', 'tools'] },
+    { id: 'g-tech', labelKey: 'grpTech', views: ['perf', 'resources', 'cache', 'network', 'har', 'tools', 'tech'] },
     { id: 'g-work', labelKey: 'grpWork', views: ['element', 'cookies', 'privacy', 'serp', 'batch', 'report'] },
   ];
 
@@ -55,7 +57,7 @@
   const PRESETS = {
     all: MODULES.map((m) => m.id),
     onpage: ['overview', 'element', 'content', 'schema', 'serp', 'audit'],
-    technical: ['overview', 'element', 'indexing', 'ssr', 'ajax', 'perf', 'resources', 'cache', 'cookies', 'har', 'privacy', 'audit', 'devtools'],
+    technical: ['overview', 'element', 'tech', 'indexing', 'ssr', 'ajax', 'perf', 'resources', 'cache', 'cookies', 'har', 'privacy', 'audit', 'devtools'],
     minimal: ['overview', 'element'],
   };
 

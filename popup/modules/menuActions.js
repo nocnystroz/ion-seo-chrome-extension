@@ -102,6 +102,10 @@
   async function runAction(action, loaded = false) {
     const kind = action.kind;
     switch (kind) {
+      case 'tech':
+        P.setNotice(P.hasAccess() ? '' : t('analyzeNoAccess'));
+        P.switchView('tech');
+        return P.hasAccess() ? !!(await P.techScan()) : false;
       case 'pick':
         P.setNotice('');
         if (!P.hasAccess()) {
@@ -145,7 +149,7 @@
 
   // Zwraca true/false (wykonano) albo null (pominięto: duplikat/TTL/śmieci).
   P.handleMenuAction = async function handleMenuAction(action) {
-    if (!action || !action.id || !ACTIONS[action.kind] || handled.has(action.id)) return null;
+    if (!action || !action.id || !(ACTIONS[action.kind] || action.kind === 'tech') || handled.has(action.id)) return null;
     if (Date.now() - (action.at || 0) > ACTION_TTL_MS) {
       clearPending(action.id);
       return null;

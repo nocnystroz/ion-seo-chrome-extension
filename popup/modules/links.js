@@ -38,6 +38,7 @@
   // Podświetlenia (F-LNK-03): grupa → [predykat, kind koloru, klucz etykiety]
   const HIGHLIGHTS = {
     nofollow: [(r) => r.nofollow, 'nofollow', 'hlNofollow'],
+    internal: [(r) => r.kind === 'internal', 'internal', 'hlInternal'],
     external: [(r) => r.kind === 'external', 'external', 'hlExternal'],
     noanchor: [FILTERS.empty, 'noanchor', 'hlNoAnchor'],
     uncrawlable: [FILTERS.uncrawlable, 'uncrawlable', 'hlUncrawlable'],

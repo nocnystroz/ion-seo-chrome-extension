@@ -3,6 +3,25 @@
 Zmiany ważne dla użytkownika. Szczegóły techniczne: [ROADMAP.md](ROADMAP.md) i [docs/DECYZJE.md](docs/DECYZJE.md).
 User-facing changes. Technical details: [ROADMAP.md](ROADMAP.md) and [docs/DECYZJE.md](docs/DECYZJE.md) (Polish).
 
+## 1.9.0 — w przygotowaniu / upcoming
+
+**PL**
+- Widok „Technologie” i szybka akcja „Jakie technologie?”: CMS, sklepy (m.in. Shoper, IdoSell, RedCart), wtyczki SEO, analityka, piksele, tag managery, czat, płatności, CDN, hosting, buildery, fonty. Przy każdym wyniku dowód, wersja gdy jawna; wyniki trafiają do raportu.
+- Opcjonalna pełna baza enthec/webappanalyzer (GPL-3.0): pobierana z GitHuba po kliknięciu (także przez „Włącz pełne możliwości”), zapisywana lokalnie, można ją usunąć. Adres sprawdzanej strony nigdzie nie wychodzi.
+- Menu ikony: pozycja CrUX Vis ma dopisek „tylko popularne strony” (dla pozostałych CrUX nie ma danych).
+- Bez nowych uprawnień.
+
+**EN**
+- “Technologies” view and “Which technologies?” quick action, with evidence for every result; included in the report.
+- Optional full enthec/webappanalyzer database (GPL-3.0), downloaded from GitHub on click (also via “Turn on full capabilities”), stored locally, removable. The checked page's address is never sent.
+- The CrUX Vis menu item now says “popular sites only” (CrUX has no data for others).
+- No new permissions.
+
+## 1.8.1 — w przygotowaniu / upcoming
+
+- PL: podmenu „Pokaż na stronie” w menu PPM ikony (nagłówki, alty, obrazki bez alt, linki wewnętrzne / zewnętrzne / nofollow / bez anchora, LCP, CLS, obrysy, dane strukturalne, wyłącz CSS, wskaż element); domyślnie włączone szybkie akcje; „wewnętrzne” w podświetleniach zakładki Linki. Bez nowych uprawnień.
+- EN: “Show on page” submenu in the icon's right-click menu (headings, alts, images without alt, internal / external / nofollow / anchorless links, LCP, CLS, outlines, structured data, disable CSS, pick an element); quick actions on by default; “internal” highlight in the Links tab. No new permissions.
+
 ## 1.8.0 — 2026-12-26
 
 **PL**

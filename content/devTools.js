@@ -107,6 +107,13 @@
     insecure: () => (location.protocol !== 'https:' ? [] : [...document.querySelectorAll('[src^="http:"], [href^="http:"]:not(a), form[action^="http:"]')].map((el) => ({ el, label: 'http:', kind: 'error', title: el.getAttribute('src') || el.getAttribute('href') || el.getAttribute('action') }))),
   };
 
+  // v1.8.1: pozycje obrysu bez rysowania — „Pokaż na stronie” łączy kilka rodzajów (content/quickShow.js).
+  function collect(kind) {
+    const fn = OUTLINES[kind];
+    if (!fn) return [];
+    return fn().filter((x) => x.el.tagName !== HOST_TAG && visible(x.el)).slice(0, MAX_ITEMS).map((x) => ({ id: IonSEO.PageScan.ref(x.el), label: x.label, kind: x.kind, title: x.title || x.label }));
+  }
+
   function outline(kind) {
     const fn = OUTLINES[kind];
     if (!fn) return { ok: false, error: 'kind' };
@@ -153,5 +160,5 @@
     return { ok: true, url: location.href, doctype: document.doctype ? document.doctype.name : null, compatMode: document.compatMode, metas, links, scripts, styles, cookies, counts: { elements: document.getElementsByTagName('*').length } };
   }
 
-  IonSEO.DevTools = { cssOff, cssOn, status, outline, info, OUTLINES: Object.keys(OUTLINES) };
+  IonSEO.DevTools = { cssOff, cssOn, status, outline, collect, info, OUTLINES: Object.keys(OUTLINES) };
 })(typeof window !== 'undefined' ? window : self);

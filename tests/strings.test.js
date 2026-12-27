@@ -103,6 +103,8 @@ module.exports = async function run() {
   const all = files.map((f) => f.src).join('\n');
   for (const m of fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8').matchAll(/__MSG_([A-Za-z0-9_@]+)__/g)) used.add(m[1]);
   used.add('moreLabel'); // v1.8.0: etykieta „Więcej” (data-more) — wołana w samym shared/strings.js (fillRich)
+  // v1.9.0: kategorie technologii — klucz składany z kategorii reguły (popup/modules/tech.js).
+  for (const m of fs.readFileSync(path.join(ROOT, 'shared/seo/techRules.js'), 'utf8').matchAll(/\['[^']+', '([a-z]+)', \{/g)) used.add(`techCat_${m[1]}`);
   const unused = pl.filter((k) => !used.has(k) && !new RegExp(`['"]${k}['"]`).test(all));
   assertDeepEqual(unused, [], 'brak nieużywanych kluczy');
   const hardcoded = files

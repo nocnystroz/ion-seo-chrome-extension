@@ -468,7 +468,7 @@ module.exports = async function run() {
     const man = JSON.parse(read('manifest.json'));
     const pkg = JSON.parse(read('package.json'));
     const lock = JSON.parse(read('package-lock.json'));
-    assertTrue(/^1\.(7|8)\.\d+$/.test(man.version) && pkg.version === man.version && lock.version === man.version && lock.packages[''].version === man.version, 'wersja 1.7+ w manifest.json, package.json i package-lock.json (zgodne)');
+    assertTrue(/^1\.(7|8|9)\.\d+$/.test(man.version) && pkg.version === man.version && lock.version === man.version && lock.packages[''].version === man.version, 'wersja 1.7+ w manifest.json, package.json i package-lock.json (zgodne)');
     const dec = read('docs/DECYZJE.md');
     for (let i = 251; i <= 260; i++) assertTrue(dec.includes(`| D-${i} |`), `DECYZJE.md: D-${i}`);
     const prio = dec.split('| D-252 |')[1].split('\n')[0];
@@ -478,7 +478,7 @@ module.exports = async function run() {
     const chk = read('docs/RECZNA-LISTA-KONTROLNA.md');
     assertTrue(/## 6p\. Nowe w v1\.7\.0/.test(chk) && /6p\.1/.test(chk) && /webRequest/.test(chk.split('## 6p.')[1]) && /kolejno\w+ priorytet|priorytet/i.test(chk.split('## 6p.')[1]), 'lista ręczna: sekcja 6p (plakietka na pasku, okno zgody webRequest, kolejność priorytetów)');
     const readme = read('README.md');
-    assertTrue(/Current version: 1\.(7|8)\.\d+/.test(readme) && /Aktualna wersja: 1\.(7|8)\.\d+/.test(readme), 'README: wersja 1.7+ (EN + PL)');
+    assertTrue(/Current version: 1\.(7|8|9)\.\d+/.test(readme) && /Aktualna wersja: 1\.(7|8|9)\.\d+/.test(readme), 'README: wersja 1.7+ (EN + PL)');
     assertTrue(/What’s new in 1\.7\.0/.test(readme) && /Nowości w 1\.7\.0/.test(readme), 'README: opis zmian 1.7.0 (EN + PL)');
     assertTrue(/v1\.7\.0/.test(read('ROADMAP.md')), 'ROADMAP: wpis v1.7.0');
     assertTrue(/plakietk|badge/i.test(read('docs/PRIVACY.md')), 'PRIVACY.md: opis plakietki (lokalnie, bez wysyłki)');

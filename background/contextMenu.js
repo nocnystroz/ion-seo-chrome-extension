@@ -176,7 +176,13 @@
     return handleClick({ menuItemId, frameId: 0, pageUrl: (tab && tab.url) || null }, tab);
   }
 
+  // v1.9.0: szybka akcja „Jakie technologie?” (menu ikony) — ten sam przepływ co PPM (panel w geście).
+  function openTech(tab) {
+    return dispatch({ id: genId('tech', tab.id, 0), kind: 'tech', menuItemId: null, tabId: tab.id, windowId: tab.windowId, frameId: 0, pageUrl: tab.url || null, at: Date.now() }, tab.windowId);
+  }
+
   IonSEO.ContextMenu = {
+    openTech,
     ROOT_ID,
     MENU,
     ACTIONS,

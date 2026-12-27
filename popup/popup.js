@@ -579,6 +579,7 @@
     P.bindCookiesEvents();
     P.bindJsOffEvents();
     P.bindHarEvents();
+  P.bindTechEvents();
     P.bindPrivacyEvents();
     P.bindPrivacyTestEvents();
     P.bindSelectionEvents();

@@ -35,7 +35,7 @@ const actionItems = (browser) => [...browser.menus.items.values()].filter((i) =>
 module.exports = async function run() {
   const SITE = 'https://przyklad.pl/';
   const browser = createFakeBrowser({
-    pages: { [SITE]: '<p>x</p>', 'https://przyklad.pl/?token=abc123&x=1': '<p>y</p>' },
+    pages: { 'https://pokaz.pl/': '<h1>A</h1><h2>B</h2><img src="a.png"><img src="b.png" alt="B"><a href="/in">in</a><a href="https://www.pokaz.pl/in2"></a><a href="https://obcy.pl/" rel="nofollow">x</a><a href="#">h</a><div itemscope itemtype="https://schema.org/Product">p</div><script type="application/ld+json">{}</scr' + 'ipt><p style="color:red">s</p>', [SITE]: '<p>x</p>', 'https://przyklad.pl/?token=abc123&x=1': '<p>y</p>' },
     cookies: [
       { name: 'sid', value: 'SEKRET-1', domain: 'przyklad.pl' },
       { name: 'pref', value: 'v2', domain: '.przyklad.pl', hostOnly: false },
@@ -49,16 +49,18 @@ module.exports = async function run() {
   const click = (id, tab) => QM.handleClick({ menuItemId: Q.PREFIX + id }, tab);
   try {
     suite('Szybkie akcje — czysta logika (shared/quickActions.js)');
-    assertDeepEqual(Q.IDS, ['hard-reload', 'clear-cache', 'clear-cookies', 'clear-storage', 'unregister-sw', 'js-off', 'open-psi', 'open-crux'], '8 akcji w stałej kolejności');
+    const ORIG = Q.IDS.slice(0, 8);
+    assertDeepEqual(ORIG, ['hard-reload', 'clear-cache', 'clear-cookies', 'clear-storage', 'unregister-sw', 'js-off', 'open-psi', 'open-crux'], '8 akcji w stałej kolejności');
+    assertEqual(Q.IDS.length, 22, 'v1.8.1: +13 akcji „Pokaż na stronie”');
     assertDeepEqual(Q.normalize(['open-psi', 'zzz', 'hard-reload', 'open-psi', 7, null]), ['hard-reload', 'open-psi'], 'normalize: tylko znane id, bez duplikatów, kolejność ACTIONS');
     assertDeepEqual(Q.normalize('hard-reload'), [], 'normalize: nie-tablica → []');
-    assertDeepEqual(Q.layout(['hard-reload', 'open-psi']), { top: ['hard-reload', 'open-psi'], more: [] }, 'układ ≤ 6: wszystko na górze');
+    assertDeepEqual(Q.layout(['hard-reload', 'open-psi']), { show: [], top: ['hard-reload', 'open-psi'], more: [] }, 'układ ≤ 6: wszystko na górze');
     const six = Q.IDS.slice(0, 6);
     assertEqual(Q.layout(six).top.length, 6, 'układ = 6: sześć na górze (limit Chrome)');
-    const all = Q.layout(Q.IDS);
+    const all = Q.layout(ORIG);
     assertEqual(all.top.length, 5, 'układ 8: 5 na górze');
     assertDeepEqual(all.more, ['js-off', 'open-psi', 'open-crux'], 'układ 8: reszta w podmenu „Więcej”');
-    const items8 = Q.menuItems({ quickActions: Q.IDS, modules: {} });
+    const items8 = Q.menuItems({ quickActions: ORIG, modules: {} });
     assertEqual(items8.filter((i) => !i.parentId).length, Q.TOP_LIMIT, 'menuItems: najwyższy poziom = 6 (5 akcji + „Więcej”)');
     assertTrue(items8.every((i) => JSON.stringify(i.contexts) === '["action"]'), 'menuItems: wyłącznie kontekst action (menu ikony)');
     assertDeepEqual(Q.enabled({ quickActions: ['clear-cookies', 'hard-reload', 'js-off'], modules: { cookies: false } }), ['hard-reload', 'js-off'], 'moduł wyłączony → jego akcja ukryta');
@@ -73,11 +75,18 @@ module.exports = async function run() {
 
     suite('Szybkie akcje — ustawienia i rejestracja w menu ikony');
     const d = await IonSEO.Storage.getSettings();
-    assertDeepEqual([d.quickActions, d.quickConfirm], [[], true], 'domyślnie: brak szybkich akcji, potwierdzenie włączone');
+    assertDeepEqual([d.quickActions, d.quickConfirm], [Q.normalize(Q.DEFAULT_IDS), true], 'v1.8.1: domyślne akcje, potwierdzenie włączone');
     assertDeepEqual(IonSEO.Storage.normalizeSettings({ quickActions: ['zzz', 'open-crux'], quickConfirm: 'nie' }).quickActions, ['open-crux'], 'zapis: nieznane id odrzucone');
     await browser.fireInstalled();
-    assertEqual(actionItems(browser).length, 0, 'domyślnie menu ikony bez pozycji wtyczki');
-    await setSettings({ quickActions: Q.IDS });
+    assertTrue(await waitFor(() => actionItems(browser).length === Q.DEFAULT_IDS.length + 1), 'domyślnie: akcje + podmenu „Pokaż na stronie”');
+    assertEqual(actionItems(browser).filter((i) => !i.parentId).length, 5, 'domyślnie 5 pozycje najwyższego poziomu');
+    const norm = IonSEO.Storage.normalizeSettings;
+    assertDeepEqual(norm({ settingsRev: 2, quickActions: [] }).quickActions, Q.normalize(Q.DEFAULT_IDS), 'migracja 1.8.0: pusta lista → domyślne');
+    assertDeepEqual(norm({ settingsRev: 2, quickActions: ['open-psi'] }).quickActions, ['open-psi'], 'migracja: własny wybór zostaje');
+    assertDeepEqual(norm({ settingsRev: 3, quickActions: [] }).quickActions, [], 'od 1.8.1 pusta lista to świadomy wybór');
+    const everything = Q.menuItems({ quickActions: Q.IDS, modules: {} });
+    assertEqual(everything.filter((i) => !i.parentId).length, Q.TOP_LIMIT, 'wszystkie 21: najwyżej 6 pozycji na górze');
+    await setSettings({ quickActions: ORIG });
     assertTrue(await waitFor(() => actionItems(browser).length === 9), 'wybór w Ustawieniach → SW przerejestrował menu (8 akcji + „Więcej”)');
     assertDeepEqual(browser.menus.errors, [], 'rejestracja bez błędów (duplikaty / brak rodzica)');
     assertEqual(actionItems(browser).filter((i) => !i.parentId).length, 6, 'najwyższy poziom: 6 pozycji (ACTION_MENU_TOP_LEVEL_LIMIT)');
@@ -90,7 +99,7 @@ module.exports = async function run() {
     const tab = { id: tabId, windowId: 1, index: 0, url: SITE };
     const r0 = await click('clear-cookies', tab);
     assertEqual(r0.status, 'disabled', 'kliknięcie nieaktualnej pozycji wyłączonego modułu → nic się nie dzieje');
-    await setSettings({ quickActions: Q.IDS, modules: {} });
+    await setSettings({ quickActions: ORIG, modules: {} });
 
     suite('Szybkie akcje — twarde przeładowanie i strony spoza http(s)');
     const reloads = browser.stats.reloads.length;
@@ -189,11 +198,42 @@ module.exports = async function run() {
     assertTrue(/Ustawienia/.test(browser.badges.get(tabId).title), 'plakietka „!” wyjaśnia, co zrobić');
     await setSettings({ quickConfirm: true });
 
+    suite('Szybkie akcje — „Pokaż na stronie”');
+    const LINKS = 'https://pokaz.pl/';
+    await setSettings({ quickActions: Q.IDS, modules: {} });
+    const sid = await browser.openTab(LINKS);
+    const stab = { id: sid, windowId: 1, index: 0, url: LINKS };
+    browser.grantActiveTab(sid);
+    const before = browser.stats.permissionRequests.length;
+    const expect = { 'show-headings': 2, 'show-alts': 2, 'show-noalt': 1, 'show-internal': 2, 'show-external': 1, 'show-nofollow': 1, 'show-noanchor': 2, 'show-schema': 1, 'show-outline': 0, 'show-lcp': 0, 'show-cls': 0 };
+    for (const [id, n] of Object.entries(expect)) {
+      const r = await click(id, stab);
+      assertTrue(r.status === 'ok' && r.off === false && r.total === n, `${id}: ${n} elementów (${JSON.stringify(r)})`);
+    }
+    const w = browser.tabWindow(sid);
+    await click('show-headings', stab);
+    assertDeepEqual(Object.keys(w.IonSEO.Highlighter.state().counts), ['qa-headings'], 'jedna grupa naraz');
+    assertEqual((await click('show-headings', stab)).off, true, 'drugie kliknięcie wyłącza');
+    assertDeepEqual(Object.keys(w.IonSEO.Highlighter.state().counts), [], 'nakładka pusta po wyłączeniu');
+    await click('css-off', stab);
+    assertTrue(w.IonSEO.DevTools.status().cssOff, 'css-off: style wyłączone');
+    w.IonSEO.Highlighter.closeButton().dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+    assertTrue(!w.IonSEO.DevTools.status().cssOff, '✕ na stronie przywraca CSS');
+    await click('css-off', stab);
+    w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
+    assertTrue(!w.IonSEO.DevTools.status().cssOff, 'Esc przywraca CSS');
+    await click('css-off', stab);
+    await click('css-off', stab);
+    assertTrue(!w.IonSEO.DevTools.status().cssOff, 'drugie kliknięcie przywraca CSS');
+    assertEqual(browser.stats.permissionRequests.length, before, '„Pokaż na stronie” nie prosi o żadne uprawnienie');
+    assertEqual((await click('show-headings', { id: sid, windowId: 1, url: 'chrome://extensions/' })).status, 'unsupported', 'chrome:// — nie działa');
+    await setSettings({ quickActions: ORIG });
+
     suite('Szybkie akcje — strona Ustawień');
     const { doc, O } = await bootOptions(browser);
     const boxes = [...doc.querySelectorAll('#qa-list input[data-quick-action]')];
-    assertEqual(boxes.length, 8, 'Ustawienia: 8 akcji do wyboru');
-    assertTrue(boxes.every((b) => b.checked), 'zaznaczone = settings.quickActions');
+    assertEqual(boxes.length, 22, 'Ustawienia: 22 akcji do wyboru');
+    assertDeepEqual(boxes.filter((b) => b.checked).map((b) => b.dataset.quickAction), ORIG, 'zaznaczone = settings.quickActions');
     assertTrue(doc.getElementById('qa-confirm').checked, 'potwierdzenie drugim kliknięciem włączone');
     assertTrue(doc.querySelectorAll('#qa-list .ion-qa-tag.danger').length === 4, 'akcje usuwające dane oznaczone (4)');
     assertTrue(!doc.getElementById('qa-notice').classList.contains('ion-hidden') && /browsingData/.test(doc.getElementById('qa-notice-text').textContent), 'komunikat „potrzebne uprawnienie” widoczny');

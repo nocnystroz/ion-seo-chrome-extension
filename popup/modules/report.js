@@ -169,6 +169,8 @@
       out.push({ title: t('rpLinks'), columns: [t('colUrl'), t('colStatus'), t('colCategory')], rows: P.linkStatusRowsForExport().filter((r) => !/^OK/.test(r.category)).slice(0, 200).map((r) => [redact(r.url), r.status, r.category]), widths: ['64%', '12%', '24%'], note: t('rpLinksNote', ls.summary.checked) });
     }
     if (a.a11y.available) out.push({ title: t('rpA11y'), columns: [t('colStatus'), t('colDetails')], rows: a.a11y.checks.map((c) => [{ text: t(P.AUDIT_STATUS_KEYS[c.status]), cls: `st st-${c.status}` }, t(c.msgKey, ...c.params)]), widths: ['16%', '84%'], note: t('rpA11yNote') });
+    const tech = P.techRows ? P.techRows() : [];
+    if (tech.length) out.push({ title: t('tabTech'), columns: [t('colType'), t('colField'), t('colValue'), t('colDetails')], rows: tech, widths: ['18%', '24%', '10%', '48%'] });
     out.push({ title: t('headingsTitle'), columns: [t('colLevel'), t('colText')], rows: a.headings.headings.slice(0, 150).map((h) => [`H${h.level}`, h.text || (h.imgOnly ? `[img] ${h.imgAlt || ''}` : '')]), widths: ['12%', '88%'] });
     return out;
   }

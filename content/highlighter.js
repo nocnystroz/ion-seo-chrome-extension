@@ -31,7 +31,7 @@
 
   const COLORS = {
     h1: '#c0392b', h2: '#d35400', h3: '#b7950b', h4: '#1e8449', h5: '#1f618d', h6: '#6c3483',
-    nofollow: '#d35400', external: '#1f618d', noanchor: '#c0392b', uncrawlable: '#6c3483',
+    nofollow: '#d35400', external: '#1f618d', internal: '#1e8449', noanchor: '#c0392b', uncrawlable: '#6c3483',
     noalt: '#c0392b', broken: '#7b241c', oversized: '#d35400', heavy: '#6c3483',
     error: '#c0392b', warning: '#d35400', info: '#1f618d',
     pulse: '#0d4a24', default: '#0d4a24', // v1.4.2 (D-162): ton marki ion301 (mid), ciemniejszy od zieleni SSR/H4 #1e8449
@@ -212,8 +212,12 @@
 
   // Zamknięcie nakładki ze strony (✕ w legendzie albo Esc) — panel dostaje
   // OVERLAY_CLEARED i odznacza swoje przełączniki.
+  const closers = [];
+  const onClose = (fn) => closers.push(fn);
+
   function closeAll(reason) {
     clear();
+    for (const fn of closers) fn();
     notify({ type: IonSEO.MSG.OVERLAY_CLEARED, reason });
   }
 
@@ -358,5 +362,5 @@
     return null;
   }
 
-  IonSEO.Highlighter = { HOST_TAG, MAX_BOXES, COLORS, show, clear, scrollTo, state, labels, closeButton };
+  IonSEO.Highlighter = { HOST_TAG, MAX_BOXES, COLORS, show, clear, onClose, scrollTo, state, labels, closeButton };
 })(typeof window !== 'undefined' ? window : self);

@@ -116,7 +116,7 @@
     if (typeof def === 'number') return typeof v === 'number' && Number.isFinite(v);
     if (typeof def === 'string') return typeof v === 'string' && v.length <= 64 && (!ENUMS[key] || ENUMS[key].includes(v));
     if (key === 'modules') return isPlain(v) && Object.values(v).every((x) => typeof x === 'boolean');
-    if (key === 'quickActions') return Array.isArray(v) && v.length <= 16 && v.every((x) => typeof x === 'string' && x.length <= 32);
+    if (key === 'quickActions') return Array.isArray(v) && v.length <= 32 && v.every((x) => typeof x === 'string' && x.length <= 32);
     if (key === 'thresholds') return isPlain(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x));
     return false;
   }
@@ -420,7 +420,17 @@
     if (!Q || !list) return null;
     list.textContent = '';
     const chosen = new Set(Q.normalize(settings.quickActions));
+    let showHead = false;
     for (const a of Q.ACTIONS) {
+      if (a.show && !showHead) {
+        showHead = true;
+        const h = document.createElement('li');
+        h.className = 'ion-module';
+        const s = document.createElement('strong');
+        s.textContent = t('qaShowMenu');
+        h.appendChild(s);
+        list.appendChild(h);
+      }
       const li = document.createElement('li');
       li.className = 'ion-module';
       const label = document.createElement('label');
@@ -709,6 +719,14 @@
       if (!res.granted) {
         const el = document.getElementById(typeof stateId === 'string' ? stateId : 'adv-state');
         if (el) el.textContent = t('optAdvDenied');
+      } else if (IonSEO.TechDb) {
+        // v1.9.0: „pełne możliwości” pobierają też bazę technologii; błąd nie cofa trybu zaawansowanego.
+        const el = document.getElementById(typeof stateId === 'string' ? stateId : 'adv-state');
+        const before = el ? el.textContent : '';
+        const say = (text) => el && (el.textContent = [before, text].filter(Boolean).join(' '));
+        say(t('techDbLoading', 0, IonSEO.TechDb.FILES.length + 1));
+        const db = await IonSEO.TechDb.download({ fetch: O.techFetch });
+        say(db.ok ? t('techDbDone', db.count) : t('techDbFailed', db.error));
       }
       return st;
     });

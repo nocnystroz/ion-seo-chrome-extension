@@ -493,7 +493,7 @@ module.exports = async function run() {
     const man = JSON.parse(read('manifest.json'));
     const pkg = JSON.parse(read('package.json'));
     const lock = JSON.parse(read('package-lock.json'));
-    assertTrue(man.version === '1.8.0' && pkg.version === '1.8.0' && lock.version === '1.8.0' && lock.packages[''].version === '1.8.0', 'wersja 1.8.0 w manifest.json, package.json i package-lock.json');
+    assertTrue(man.version === '1.9.0' && pkg.version === '1.9.0' && lock.version === '1.9.0' && lock.packages[''].version === '1.9.0', 'wersja 1.9.0 w manifest.json, package.json i package-lock.json');
     assertDeepEqual(man.permissions, ['storage', 'activeTab', 'scripting', 'downloads', 'sidePanel', 'contextMenus'], 'stałe uprawnienia bez zmian');
     assertDeepEqual(man.optional_permissions, ['webRequest', 'cookies', 'browsingData', 'declarativeNetRequestWithHostAccess'], 'opcjonalne uprawnienia bez zmian');
     const dec = read('docs/DECYZJE.md');
@@ -504,7 +504,7 @@ module.exports = async function run() {
     const sec = chk.split('## 6q.')[1] || '';
     assertTrue(/## 6q\. Nowe w v1\.7\.2/.test(chk) && /import ciasteczek/i.test(sec) && /okno zgody/i.test(sec) && /6q\.1/.test(sec) && /6q\.2/.test(sec), 'lista ręczna: sekcja 6q (F-01 import ciasteczek, F-02 okno zgody)');
     const readme = read('README.md');
-    assertTrue(/Current version: 1\.8\.0/.test(readme) && /Aktualna wersja: 1\.8\.0/.test(readme), 'README: wersja 1.8.0 (EN + PL)');
+    assertTrue(/Current version: 1\.9\.0/.test(readme) && /Aktualna wersja: 1\.9\.0/.test(readme), 'README: wersja 1.9.0 (EN + PL)');
     assertTrue(/What’s new in 1\.7\.2/.test(readme) && /Nowości w 1\.7\.2/.test(readme), 'README: opis zmian 1.7.2 (EN + PL)');
     assertTrue(/v1\.7\.2/.test(read('ROADMAP.md')), 'ROADMAP: wpis v1.7.2');
     assertTrue(/10 domen|10 domains/i.test(read('docs/PRIVACY.md')) && /v1\.7\.2|1\.7\.2/.test(read('docs/PRIVACY.md')), 'PRIVACY.md: zgody (limit 10 domen, cofnięcie) opisane');

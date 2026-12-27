@@ -30,19 +30,28 @@ Kolejność i podpisy zrzutów (CWS nie ma pola podpisu — podpisy tylko na wł
 
 ## PL — pełny opis
 
-Zwykły tekst do wklejenia w pole „Opis” (sklep nie obsługuje formatowania: nagłówki WIELKIMI LITERAMI, jedna funkcja w linii, punktor „•”). Adres listy zmian zacznie działać po wypchnięciu `CHANGELOG.md` do repozytorium.
+Zwykły tekst do wklejenia w pole „Opis” (sklep nie obsługuje formatowania: nagłówki WIELKIMI LITERAMI z emotikonami, jedna funkcja w linii, punktor „•”). Adres listy zmian zacznie działać po wypchnięciu `CHANGELOG.md` do repozytorium.
 
 ```text
+🔍 AUDYT SEO STRONY W JEDNYM PANELU — 100% LOKALNIE
+
 Ion SEO sprawdza SEO bieżącej strony w panelu bocznym Chrome i pokazuje, co poprawić: od title i nagłówków po renderowanie JavaScript, przekierowania i szybkość wczytywania. Najważniejsze jest na wierzchu: werdykt, kluczowa liczba i co zrobić. Wszystko liczy się lokalnie w przeglądarce, bez konta, serwera i telemetrii.
 
-NOWOŚCI W WERSJI 1.8.0
+🆕 NOWOŚCI W WERSJI 1.9.0
+• „Technologie”: CMS, sklep, wtyczki SEO, analityka, piksele, CDN i inne — z dowodem, także w raporcie
+• Opcjonalna pełna baza technologii (enthec/webappanalyzer, GPL-3.0) pobierana z GitHuba na Twoje kliknięcie
+
+✨ NOWOŚCI W WERSJI 1.8.1
+• „Pokaż na stronie” z menu ikony: nagłówki, alty, linki wewnętrzne, zewnętrzne i nofollow, LCP, CLS, wyłączenie CSS
+
+🚀 NOWOŚCI W WERSJI 1.8.0
 • HAR: ścieżka do LCP i czytelny wodospad wczytywania
 • Szybkie akcje w menu ikony: przeładowanie bez cache, czyszczenie danych strony, PageSpeed Insights, CrUX Vis
 • „Włącz pełne możliwości”: jedno okno zgody zamiast szukania w Ustawieniach
 • Liczby na ikonie wtyczki domyślnie włączone
 • Czytelniejsze wyniki: długie wyjaśnienia pod „Więcej”
 
-ON-PAGE
+📝 ON-PAGE SEO
 • Title i description w znakach i pikselach, podgląd w Google
 • Meta robots, canonical, lang, hreflang, H1 i drzewo nagłówków
 • Linki wewnętrzne, zewnętrzne, nofollow, niecrawlowalne i zduplikowane
@@ -50,59 +59,69 @@ ON-PAGE
 • Dane strukturalne JSON-LD, Microdata i RDFa z walidacją pól Google
 • Audyt 0–100 z profilami (sklep, blog, firma lokalna) i własnymi regułami
 
-TECHNICZNE SEO
+⚙️ TECHNICZNE SEO
 • Status HTTP, robots.txt, sitemapy i werdykt indeksowalności z powodami
 • SSR vs CSR: surowy HTML kontra DOM po JavaScripcie, element po elemencie
 • Co widzi bot bez JavaScriptu, pobranie jak Googlebot lub GPTBot
 • Mapa AJAX: które żądania wypełniły które elementy strony
 • Gotowość na boty AI (AEO / GEO) i hreflang z linkami zwrotnymi
 
-WYDAJNOŚĆ I SIEĆ
+⚡ WYDAJNOŚĆ I SIEĆ
 • Core Web Vitals z bieżącej sesji ze wskazaniem elementów
 • HAR 1.2: nagranie przeładowania, ścieżka do LCP, wodospad, import i porównanie
 • Zasoby, cache i ciasteczka strony z audytem
 • Pełny łańcuch przekierowań (301, 302, 307, 308) w trybie zaawansowanym
 • Linki do PageSpeed Insights i CrUX Vis
 
-PRYWATNOŚĆ STRONY (RODO)
+🍪 PRYWATNOŚĆ STRONY (RODO)
 • Platforma zgód, IAB TCF, Google Consent Mode i trackery przed zgodą
 • Ocena banera zgód i test „przed zgodą / po odrzuceniu / po akceptacji”
 • Kontrole techniczne, nie porada prawna; wtyczka nie klika w banery
 
-RAPORTY I CODZIENNA PRACA
+📊 RAPORTY I CODZIENNA PRACA
 • Eksport do CSV, JSON, XLSX, Markdown i raport HTML dla klienta lub developera
 • Migawki i porównanie przed / po
 • Menu prawego przycisku: analiza elementu, linku, obrazu i zaznaczenia
 • Liczby na ikonie wtyczki: status, przekierowania, błędy audytu i inne
 • Interfejs po polsku i angielsku
 
-TWOJA PRYWATNOŚĆ I UPRAWNIENIA
+🔒 TWOJA PRYWATNOŚĆ I UPRAWNIENIA
 • Brak serwera wtyczki, telemetrii, analityki i zdalnego kodu
 • Analiza rusza po kliknięciu ikony; stały dostęp do domeny dajesz sam w oknie Chrome i możesz go cofnąć
-• Żądania sieciowe tylko po kliknięciu i tylko do sprawdzanej strony
+• Żądania sieciowe tylko po kliknięciu i do sprawdzanej strony (oraz pobranie bazy technologii z GitHuba, bez adresu strony)
 • Tryb zaawansowany, ciasteczka, czyszczenie danych i „Wyłącz JS” to uprawnienia opcjonalne, domyślnie wyłączone
 • Ion SEO nie służy do scrapowania danych
 
-Lista zmian: https://github.com/nocnystroz/ion-seo-chrome-extension/blob/main/CHANGELOG.md
+━━━━━━━━━━━━━━━━━━━━
+📋 Lista zmian: https://github.com/nocnystroz/ion-seo-chrome-extension/blob/main/CHANGELOG.md
 ```
 
 ---
 
 ## EN — full description
 
-Plain text for the “Description” field (the store has no formatting: CAPS headings, one feature per line, “•” bullets). The changelog URL works once `CHANGELOG.md` is pushed.
+Plain text for the “Description” field (the store has no formatting: CAPS headings with emoji, one feature per line, “•” bullets). The changelog URL works once `CHANGELOG.md` is pushed.
 
 ```text
+🔍 FULL PAGE SEO AUDIT IN ONE SIDE PANEL — 100% LOCAL
+
 Ion SEO checks the SEO of the current page in Chrome's side panel and shows what to fix: from the title and headings to JavaScript rendering, redirects and loading speed. The key things come first: the verdict, the key number and what to do. Everything is computed locally in your browser, with no account, server or telemetry.
 
-NEW IN VERSION 1.8.0
+🆕 NEW IN VERSION 1.9.0
+• “Technologies”: CMS, shop, SEO plugins, analytics, pixels, CDN and more — with evidence, also in the report
+• Optional full technology database (enthec/webappanalyzer, GPL-3.0) downloaded from GitHub when you click
+
+✨ NEW IN VERSION 1.8.1
+• “Show on page” from the icon menu: headings, alts, internal, external and nofollow links, LCP, CLS, disable CSS
+
+🚀 NEW IN VERSION 1.8.0
 • HAR: path to LCP and a readable loading waterfall
 • Quick actions in the icon menu: reload without cache, clear site data, PageSpeed Insights, CrUX Vis
 • “Turn on full capabilities”: one permission prompt instead of searching Settings
 • Numbers on the extension icon on by default
 • Clearer results: long explanations folded under “More”
 
-ON-PAGE
+📝 ON-PAGE SEO
 • Title and description in characters and pixels, Google preview
 • Meta robots, canonical, lang, hreflang, H1 and the heading tree
 • Internal, external, nofollow, uncrawlable and duplicate links
@@ -110,38 +129,39 @@ ON-PAGE
 • JSON-LD, Microdata and RDFa structured data with Google field validation
 • 0–100 audit with profiles (shop, blog, local business) and custom rules
 
-TECHNICAL SEO
+⚙️ TECHNICAL SEO
 • HTTP status, robots.txt, sitemaps and an indexability verdict with reasons
 • SSR vs CSR: raw HTML versus the DOM after JavaScript, element by element
 • What a bot sees without JavaScript, fetch as Googlebot or GPTBot
 • AJAX map: which requests filled which page elements
 • AI bot readiness (AEO / GEO) and hreflang with return links
 
-PERFORMANCE AND NETWORK
+⚡ PERFORMANCE AND NETWORK
 • Core Web Vitals from the current session with the responsible elements
 • HAR 1.2: record a reload, path to LCP, waterfall, import and compare
 • Page resources, cache and cookies with an audit
 • Full redirect chain (301, 302, 307, 308) in advanced mode
 • Links to PageSpeed Insights and CrUX Vis
 
-SITE PRIVACY (GDPR)
+🍪 SITE PRIVACY (GDPR)
 • Consent platform, IAB TCF, Google Consent Mode and trackers before consent
 • Consent banner assessment and a “before consent / after reject / after accept” test
 • Technical checks, not legal advice; the extension never clicks banners
 
-REPORTS AND DAILY WORK
+📊 REPORTS AND DAILY WORK
 • Export to CSV, JSON, XLSX, Markdown and an HTML report for a client or developer
 • Snapshots and before / after comparison
 • Right-click menu: analyse an element, link, image or selection
 • Numbers on the extension icon: status, redirects, audit errors and more
 • Interface in Polish and English
 
-YOUR PRIVACY AND PERMISSIONS
+🔒 YOUR PRIVACY AND PERMISSIONS
 • No extension server, telemetry, analytics or remote code
 • Analysis starts when you click the icon; you grant permanent domain access yourself in Chrome's prompt and can revoke it
-• Network requests only on click and only to the page you check
+• Network requests only on click and to the page you check (plus the technology database download from GitHub, without the page address)
 • Advanced mode, cookies, clearing data and “Disable JS” are optional permissions, off by default
 • Ion SEO is not a scraping tool
 
-Changelog: https://github.com/nocnystroz/ion-seo-chrome-extension/blob/main/CHANGELOG.md
+━━━━━━━━━━━━━━━━━━━━
+📋 Changelog: https://github.com/nocnystroz/ion-seo-chrome-extension/blob/main/CHANGELOG.md
 ```

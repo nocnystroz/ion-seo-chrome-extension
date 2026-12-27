@@ -126,7 +126,7 @@ module.exports = async function run() {
       const st = sw.IonSEO.Storage;
       assertEqual((await st.getSettings()).badgeOn, true, 'odczyt zapisu 1.7.x z domyślnym false → włączona');
       await st.updateSettings({ badgeOn: false });
-      assertTrue(browser.local.data.ionseo_settings.badgeOn === false && browser.local.data.ionseo_settings.settingsRev === 2, 'wyłączenie po 1.8.0 zapisane razem z settingsRev');
+      assertTrue(browser.local.data.ionseo_settings.badgeOn === false && browser.local.data.ionseo_settings.settingsRev === 3, 'wyłączenie po 1.8.0 zapisane razem z settingsRev');
       assertEqual((await st.getSettings()).badgeOn, false, 'świadome wyłączenie zostaje przy kolejnych odczytach');
       await st.updateSettings({ lang: 'en' });
       assertEqual((await st.getSettings()).badgeOn, false, 'inna zmiana ustawień nie włącza plakietki z powrotem');
@@ -143,7 +143,7 @@ module.exports = async function run() {
       assertTrue(!('settingsRev' in exp.settings), 'eksport ustawień bez settingsRev');
       const res = await O.settingsImport(JSON.stringify({ format: 'ion-seo-settings', v: 1, settings: { settingsRev: 1, badgeOn: false } }));
       assertTrue(res.ok && res.rejected.includes('settingsRev'), 'import: settingsRev odrzucony (nie da się nim wymusić migracji)');
-      assertTrue(b2.local.data.ionseo_settings.badgeOn === false && b2.local.data.ionseo_settings.settingsRev === 2, 'import: jawne badgeOn:false z pliku zostaje (to decyzja z pliku)');
+      assertTrue(b2.local.data.ionseo_settings.badgeOn === false && b2.local.data.ionseo_settings.settingsRev === 3, 'import: jawne badgeOn:false z pliku zostaje (to decyzja z pliku)');
       assertTrue(/Domyślnie włączona/.test(doc.getElementById('badge-card').textContent), 'podpowiedź w Ustawieniach: „Domyślnie włączona”');
       assertTrue(!/Domyślnie wyłączone/.test(IonSEO.STR.pl.optBadgeHint) && /On by default/.test(IonSEO.STR.en.optBadgeHint), 'PL / EN: bez starego „domyślnie wyłączone”');
     } finally {
@@ -166,7 +166,7 @@ module.exports = async function run() {
       assertTrue(await waitFor(() => visible(doc.getElementById('full-card'))), 'po bramce: karta „Włącz pełne możliwości” widoczna');
       assertEqual(browser.local.data.ionseo_nav.fullPending, true, 'nav.fullPending zapisane (karta wraca, dopóki użytkownik nie zdecyduje)');
       const card = doc.getElementById('full-card');
-      assertEqual(card.querySelectorAll('.ion-full-gains li').length, 3, 'krótka lista: co daje (3 punkty)');
+      assertEqual(card.querySelectorAll('.ion-full-gains li').length, 4, 'krótka lista: co daje (4 punkty)');
       assertTrue(/ponownym uruchomieniu wtyczki/.test(card.textContent), 'uczciwie: dane po ponownym uruchomieniu wtyczki — przed kliknięciem');
       assertTrue(visible(doc.getElementById('btn-full-enable')) && visible(doc.getElementById('btn-full-skip')) && doc.getElementById('btn-full-skip').textContent === 'Na razie pomiń', 'przyciski: „Włącz pełne możliwości” i „Na razie pomiń”');
       const reqBefore = (browser.stats.apiRequests || []).length;
@@ -294,7 +294,7 @@ module.exports = async function run() {
     const full = blocks.filter((b) => b.length > 1500);
     assertEqual(full.length, 2, 'LISTING.md: dwa pełne opisy (PL, EN) w blokach tekstu');
     assertTrue(full.every((b) => !/\*\*|^#|\]\(|^\s*[-*] /m.test(b)), 'opisy: zwykły tekst — bez Markdownu (nagłówków, pogrubień, linków, list „- ”)');
-    assertTrue(full.every((b) => /^[A-ZĄĆĘŁŃÓŚŹŻ0-9 ,&/()–-]{6,}$/m.test(b)), 'opisy: sekcje z nagłówkami WIELKIMI LITERAMI');
+    assertTrue(full.every((b) => /^(\p{Extended_Pictographic}\uFE0F? )?[A-ZĄĆĘŁŃÓŚŹŻ0-9 ,&/()–-]{6,}$/mu.test(b)), 'opisy: sekcje z nagłówkami WIELKIMI LITERAMI (opcjonalnie po emotikonie)');
     assertTrue(full.every((b) => b.length <= 16000), 'opisy: w limicie CWS (16 000 znaków)');
     assertTrue(/HAR/.test(full[0]) && /HAR/.test(full[1]) && /LCP/.test(full[0]) && /LCP/.test(full[1]), 'opisy: nowy widok HAR (ścieżka do LCP, wodospad)');
     assertTrue(/szybkie akcje|SZYBKIE AKCJE/i.test(full[0]) && /quick actions/i.test(full[1]), 'opisy: szybkie akcje w menu ikony');

@@ -218,5 +218,5 @@ module.exports = async function run() {
   assertTrue(/<img src="assets\/brand\/ion301-logo-plate\.svg" alt="ion301"/.test(readme), 'README: logo z repozytorium (plik lokalny, nie hotlink)');
   const pkg = JSON.parse(read('package.json'));
   const man = JSON.parse(read('manifest.json'));
-  assertTrue(/^1\.(7|8)\.\d+$/.test(man.version) && pkg.version === man.version, 'wersja 1.7+ w manifest.json i package.json (branding z v1.4.2; ikona od 1.6.4 — D-244)');
+  assertTrue(/^1\.(7|8|9)\.\d+$/.test(man.version) && pkg.version === man.version, 'wersja 1.7+ w manifest.json i package.json (branding z v1.4.2; ikona od 1.6.4 — D-244)');
 };
