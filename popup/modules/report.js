@@ -231,10 +231,12 @@
       for (const g of data.recommendations) for (const it of g.items) delete it.docs; // dokumentacja — tylko dla developera
       // Zastrzeżenie w PIERWSZYM akapicie, gdy wśród zaleceń są ciasteczka (Fable 5.9, O-4).
       if (items.slice(0, CLIENT_MAX).some((i) => i.cat === 'privacy')) data.notice = t('rpcPrivacyNotice');
+      if (P.blockActive && P.blockActive()) data.notice = [data.notice, t('blockReportNote')].filter(Boolean).join(' ');
       data.summary = clientSummary(a);
       data.notCheckedNote = data.notCheckedItems.length ? t('rpcNotCheckedNote') : '';
       return data;
     }
+    if (P.blockActive && P.blockActive()) data.notice = t('blockReportNote');
     data.notChecked = audit ? notChecked(audit) : '';
     if (IonSEO.RuleDocs && items.some((i) => i.docs && i.docs.length)) data.docsNote = t(IonSEO.RuleDocs.isStale() ? 'rpDocsNoteStale' : 'rpDocsNote', IonSEO.RuleDocs.REVIEWED);
     // v1.6.3 (WU-14): w raporcie „nie sprawdzono” zamiast odsyłacza do zakładki (instrukcja dla operatora, nie dla czytelnika raportu).

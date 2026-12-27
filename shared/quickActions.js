@@ -28,7 +28,7 @@
   const MORE_ID = 'ion-seo-qa-more';
   const SHOW_ID = 'ion-seo-qa-group-show';
   // Domyślnie włączone od v1.8.1 — ta sama lista w shared/storage.js (test pilnuje).
-  const DEFAULT_IDS = ['tech-detect', 'hard-reload', 'clear-cache', 'clear-cookies', 'show-headings', 'show-alts', 'show-noalt', 'show-internal', 'show-external', 'show-nofollow', 'css-off'];
+  const DEFAULT_IDS = ['tech-detect', 'block-site', 'hard-reload', 'clear-cache', 'clear-cookies', 'show-headings', 'show-alts', 'show-noalt', 'show-internal', 'show-external', 'show-nofollow', 'css-off'];
   const CONFIRM_MS = 5000;
   const PSI_URL = 'https://pagespeed.web.dev/report?url=';
   const CRUX_URL = 'https://cruxvis.withgoogle.com/#/?view=cwvsummary&identifier=origin&device=ALL&periodStart=0&periodEnd=-1&display=p75s&url=';
@@ -44,6 +44,8 @@
     { id: 'js-off', titleKey: 'qaJsOff', descKey: 'qaJsOffDesc', module: 'devtools', perm: 'declarativeNetRequestWithHostAccess', hostAccess: true },
     { id: 'open-psi', titleKey: 'qaOpenPsi', descKey: 'qaOpenPsiDesc', module: 'perf', perm: null, external: true },
     { id: 'open-crux', titleKey: 'qaOpenCrux', descKey: 'qaOpenCruxDesc', module: 'perf', perm: null, external: true },
+    // v1.10.0: blokada kodów śledzących na bieżącej stronie (dodaj / usuń z listy).
+    { id: 'block-site', titleKey: 'qaBlockSite', descKey: 'qaBlockSiteDesc', module: null, perm: 'declarativeNetRequestWithHostAccess' },
     // v1.9.0: „Jakie technologie?” — otwiera panel w widoku Technologie.
     { id: 'tech-detect', titleKey: 'qaTech', descKey: 'qaTechDesc', module: 'tech', perm: null, panel: true },
     // v1.8.1: podmenu „Pokaż na stronie” (content/quickShow.js; „pick” — picker w panelu). Bez uprawnień: activeTab.

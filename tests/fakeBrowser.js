@@ -150,6 +150,7 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
   const cookieKey = (c) => `${c.domain}|${c.path}|${c.name}|${c.partitionKey ? JSON.stringify(c.partitionKey) : ''}`;
   for (const c of cookies) cookieJar.set(cookieKey(c), Object.assign({ path: '/', hostOnly: true, secure: false, httpOnly: false, sameSite: 'unspecified', session: true, storeId: '0' }, c));
   const dnrRules = new Map();
+  const dnrDynamic = new Map(); // v1.10.0: reguły dynamiczne (blokada kodów śledzących)
   let dnrActive = !dnrHangUntilReload || apiPerms.has('declarativeNetRequestWithHostAccess');
   const downloadListeners = [];
   const fetchLog = []; // {from: origin karty | 'panel', url, init}
@@ -854,6 +855,16 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
       return Promise.resolve();
     },
     getSessionRules: async () => [...dnrRules.values()].map(clone),
+    updateDynamicRules: ({ addRules = [], removeRuleIds = [] } = {}) => {
+      if (!dnrActive) return new Promise(() => {});
+      for (const id of removeRuleIds) dnrDynamic.delete(id);
+      for (const r of addRules) {
+        if (dnrDynamic.has(r.id)) return Promise.reject(new Error(`Rule with id ${r.id} already exists`));
+        dnrDynamic.set(r.id, clone(r));
+      }
+      return Promise.resolve();
+    },
+    getDynamicRules: async () => [...dnrDynamic.values()].map(clone),
   };
   Object.defineProperty(api, 'declarativeNetRequest', { enumerable: true, configurable: true, get: () => (apiPerms.has('declarativeNetRequestWithHostAccess') ? dnrApi : undefined) });
 

@@ -61,6 +61,7 @@
     mountModules();
     mountOverview();
     mountAdvanced();
+    mountBlock();
     mountOptionalPerms();
     mountThresholds();
     mountAnalysis();
@@ -107,7 +108,7 @@
    *    (opts.confirm dostaje listę zmian: klucz, było, będzie); bez potwierdzenia reszta ustawień się zapisuje, flagi zostają;
    *  - rozmiar pliku ≤ 1 MB sprawdzany także w logice, nie tylko w UI.
    */
-  const FLAG_KEYS = ['autoFetch', 'recBodies', 'netHooks', 'netT3', 'badgeAnalysis', 'modules'];
+  const FLAG_KEYS = ['autoFetch', 'recBodies', 'netHooks', 'netT3', 'badgeAnalysis', 'modules', 'block'];
   const ENUMS = { lang: ['pl', 'en'], csvDelimiter: [';', ','], theme: ['auto', 'light', 'dark'], auditProfile: ['general', 'ecommerce', 'blog', 'local'], rawVariant: ['user', 'bot'] };
   const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   function validSetting(key, v) {
@@ -117,10 +118,11 @@
     if (typeof def === 'string') return typeof v === 'string' && v.length <= 64 && (!ENUMS[key] || ENUMS[key].includes(v));
     if (key === 'modules') return isPlain(v) && Object.values(v).every((x) => typeof x === 'boolean');
     if (key === 'quickActions') return Array.isArray(v) && v.length <= 32 && v.every((x) => typeof x === 'string' && x.length <= 32);
+    if (key === 'block') return isPlain(v) && typeof v.mode === 'string' && IonSEO.BlockList.MODES.includes(v.mode) && Array.isArray(v.sites) && v.sites.length <= IonSEO.BlockList.MAX_SITES && v.sites.every((x) => typeof x === 'string' && x.length <= 253) && isPlain(v.cats);
     if (key === 'thresholds') return isPlain(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x));
     return false;
   }
-  const flagValue = (key, v) => (key === 'modules' ? JSON.stringify(Object.keys(v || {}).filter((k) => v[k] === false).sort()) : JSON.stringify(v));
+  const flagValue = (key, v) => (key === 'block' ? JSON.stringify(IonSEO.BlockList.normalize(v)) : key === 'modules' ? JSON.stringify(Object.keys(v || {}).filter((k) => v[k] === false).sort()) : JSON.stringify(v));
 
   O.settingsPlan = async function settingsPlan(text) {
     if (typeof text !== 'string' || text.length > IO_MAX) return { ok: false, error: 'size' };
@@ -556,6 +558,11 @@
     const unused = M.unusedPermissions({ modules: next });
     if (unused.includes('webRequest') && settings.adv) patch.adv = false;
     settings = await Storage.updateSettings(patch);
+    // v1.10.0: włączona blokada trzyma uprawnienie DNR niezależnie od modułów.
+    if (settings.block.mode !== 'off') {
+      const i = unused.indexOf('declarativeNetRequestWithHostAccess');
+      if (i >= 0) unused.splice(i, 1);
+    }
     if (unused.includes('declarativeNetRequestWithHostAccess')) await O.resetJsOff();
     const msgs = [t('optSaved')];
     for (const perm of unused) {
@@ -698,6 +705,103 @@
   }
   O.renderAdvState = renderAdvState;
 
+  // ---------- v1.10.0: blokowanie kodów śledzących ----------
+  const CAT_KEYS = { analytics: 'blockCatAnalytics', tagmanager: 'blockCatTagManager', ads: 'blockCatAds', recording: 'blockCatRecording' };
+
+  const askBlock = (mode, sites) =>
+    new Promise((resolve) => {
+      if (mode === 'off' || (mode === 'list' && !sites.length)) return resolve(true);
+      try {
+        chrome.permissions.request({ permissions: ['declarativeNetRequestWithHostAccess'], origins: IonSEO.BlockList.origins(mode, sites) }, (ok) => resolve((void chrome.runtime.lastError, !!ok)));
+      } catch {
+        resolve(false);
+      }
+    });
+
+  const syncBlock = () => new Promise((resolve) => chrome.runtime.sendMessage({ type: IonSEO.MSG.BLOCK_SYNC }, (r) => resolve((void chrome.runtime.lastError, r || null))));
+
+  async function renderBlock(message) {
+    const mode = document.getElementById('block-mode');
+    if (!mode) return;
+    settings = await Storage.getSettings();
+    const block = settings.block;
+    mode.value = block.mode;
+    for (const cat of IonSEO.BlockList.CATS) document.getElementById(`block-cat-${cat}`).checked = block.cats[cat];
+    const list = document.getElementById('block-sites');
+    list.textContent = '';
+    for (const site of block.sites) {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = site + ' ';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'ion-btn secondary ion-btn-small';
+      del.textContent = t('btnBlockRemove');
+      del.setAttribute('aria-label', `${t('btnBlockRemove')}: ${site}`);
+      del.addEventListener('click', () => O.setBlock({ sites: settings.block.sites.filter((s) => s !== site) }));
+      li.append(name, del);
+      list.appendChild(li);
+    }
+    const st = await Storage.get('ionseo_block_status', null, 'session');
+    const err = block.mode !== 'off' && st && !st.ok ? st.error : null;
+    document.getElementById('block-status').textContent = message || (err ? t(err === 'restart' ? 'blockErrRestart' : 'blockErrPermission') : '');
+    document.getElementById('btn-block-options-restart').classList.toggle('ion-hidden', err !== 'restart');
+  }
+
+  // Zmiana blokady z Ustawień. permissions.request pada w geście (przed pierwszym await); odmowa = bez zmian.
+  O.setBlock = function setBlock(patch) {
+    const next = IonSEO.BlockList.normalize(Object.assign({}, settings.block, patch));
+    const widens = next.mode !== settings.block.mode || next.sites.some((s) => !settings.block.sites.includes(s));
+    return (widens ? askBlock(next.mode, next.sites) : Promise.resolve(true)).then(async (ok) => {
+      if (!ok) return renderBlock(t('blockDenied')).then(() => false);
+      settings = await Storage.updateSettings({ block: next });
+      await syncBlock();
+      await renderBlock();
+      return true;
+    });
+  };
+
+  function mountBlock() {
+    const mode = document.getElementById('block-mode');
+    if (!mode) return;
+    const cats = document.getElementById('block-cats');
+    cats.textContent = '';
+    for (const cat of IonSEO.BlockList.CATS) {
+      const label = document.createElement('label');
+      label.className = 'ion-check';
+      label.style.display = 'block';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = `block-cat-${cat}`;
+      box.addEventListener('change', () => O.setBlock({ cats: Object.assign({}, settings.block.cats, { [cat]: box.checked }) }));
+      label.append(box, document.createTextNode(' ' + t(CAT_KEYS[cat])));
+      cats.appendChild(label);
+    }
+    mode.addEventListener('change', () => O.setBlock({ mode: mode.value }));
+    const input = document.getElementById('block-site-input');
+    const add = () => {
+      const host = IonSEO.BlockList.normalizeHost(input.value);
+      if (!host) return renderBlock(t('blockBadSite'));
+      input.value = '';
+      return O.setBlock({ mode: settings.block.mode === 'off' ? 'list' : settings.block.mode, sites: settings.block.sites.concat(host) });
+    };
+    document.getElementById('btn-block-add').addEventListener('click', add);
+    input.addEventListener('keydown', (e) => e.key === 'Enter' && add());
+    document.getElementById('btn-block-options-restart').addEventListener('click', () => chrome.runtime.reload());
+    if (chrome.storage && chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if ((area === 'local' && changes[Storage.KEYS.SETTINGS]) || (area === 'session' && changes.ionseo_block_status)) renderBlock();
+      });
+    }
+    renderBlock();
+  }
+
+  // Oddawane uprawnienie DNR: najpierw blokada „wyłączone” i zdjęte reguły (po permissions.remove API znika, reguły zostają).
+  O.stopBlocking = async function stopBlocking() {
+    settings = await Storage.updateSettings({ block: Object.assign({}, (await Storage.getSettings()).block, { mode: 'off' }) });
+    await syncBlock();
+  };
+
   function mountAdvanced() {
     const box = document.getElementById('adv-toggle');
     box.addEventListener('change', (e) => (e.target.checked ? O.enableAdvanced() : O.disableAdvanced()));
@@ -799,7 +903,10 @@
   };
 
   O.revokeOptional = async function revokeOptional(perm) {
-    if (perm === 'declarativeNetRequestWithHostAccess') await O.resetJsOff();
+    if (perm === 'declarativeNetRequestWithHostAccess') {
+      await O.stopBlocking();
+      await O.resetJsOff();
+    }
     const removed = await Permissions.removeApi(perm);
     document.getElementById('opt-perms-status').textContent = t(removed ? 'optPermRemoved' : 'optAdvRemoveFailed', perm);
     return renderOptionalPerms();

@@ -1,6 +1,6 @@
 {
   "name": "ion-seo",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "private": true,
   "description": "Ion SEO — analiza SEO bieżącej strony w panelu bocznym, w 100% lokalnie (rozszerzenie Chrome, Manifest V3).",
   "license": "MIT",

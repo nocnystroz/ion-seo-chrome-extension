@@ -56,6 +56,7 @@
     if (!e || typeof e.text !== 'string' || !e.text) return null;
     const out = { text: e.text.slice(0, MAX_OFFER_TEXT), color: typeof e.color === 'string' ? e.color.slice(0, 9) : '', title: String(e.title || '').slice(0, 400) };
     if (e.critical) out.critical = true;
+    if (e.low) out.low = true;
     if (e.url) out.url = noHash(e.url).slice(0, 2000);
     if (typeof e.until === 'number' && Number.isFinite(e.until)) out.until = e.until; // szybkie akcje: komunikat na kilka sekund
     return out;
@@ -80,7 +81,7 @@
     if (IonSEO.setLang) IonSEO.setLang(settings.lang);
     // Szybkie akcje (background/quickActions.js): komunikat ważny do `until` — po restarcie workera nieaktualny nie wraca.
     const quick = st.offers.quick && !(st.offers.quick.until < Date.now()) ? st.offers.quick : null;
-    const cands = [{ source: 'quick', entry: quick }].concat(['nojs', 'adv', 'analysis'].map((source) => ({ source, entry: source === 'analysis' && !settings.badgeAnalysis ? null : st.offers[source] || null })));
+    const cands = [{ source: 'quick', entry: quick }].concat(['nojs', 'adv', 'block', 'analysis'].map((source) => ({ source, entry: source === 'analysis' && !settings.badgeAnalysis ? null : st.offers[source] || null })));
     if (settings.badgeOn) {
       // Wartości z webRequest (nawigacja) mają pierwszeństwo przed liczonymi z analizy w panelu.
       const values = Object.assign({}, (st.vals.panel && st.vals.panel.v) || {}, (st.vals.nav && st.vals.nav.v) || {});
@@ -156,9 +157,9 @@
 
   // ---------- API dla modułów ----------
 
-  // Propozycja źródła: quick | nojs | adv | analysis; entry = {text, color, title, critical?, url?} albo null (cofnij).
+  // Propozycja źródła: quick | nojs | adv | block | analysis; entry = {text, color, title, critical?, url?} albo null (cofnij).
   function offer(tabId, source, entry) {
-    if (!validTab(tabId) || !['quick', 'nojs', 'adv', 'analysis'].includes(source)) return Promise.resolve(null);
+    if (!validTab(tabId) || !['quick', 'nojs', 'adv', 'block', 'analysis'].includes(source)) return Promise.resolve(null);
     const clean = entry ? sanitizeOffer(entry) : null;
     return run(async () => {
       if (clean && !(await tabExists(tabId))) return;

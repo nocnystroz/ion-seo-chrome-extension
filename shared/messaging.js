@@ -78,6 +78,7 @@
     DOC_COOKIES: 'ionseo/doc-cookies', // document.cookie (tryb bez uprawnienia cookies)
     // v1.1.0 — „Wyłącz JS na tej karcie” (background/jsOff.js, declarativeNetRequest), panel → SW
     JSOFF_SET: 'ionseo/jsoff-set', // {tabId, on} → {ok, on, error?}; stan: storage.session ionseo_jsoff*
+    BLOCK_SYNC: 'ionseo/block-sync', // v1.10.0: zastosuj settings.block w regułach DNR → {ok, error, rules}
     JSOFF_RESET: 'ionseo/jsoff-reset', // zdejmij wszystkie reguły (przed permissions.remove)
     // v1.4.0 — SERP (content/serpScan.js, na żądanie) i badge po analizie bez ADV (F-HTTP-06, background.js)
     SERP_SCAN: 'ionseo/serp-scan', // wyniki organiczne, PAA, podobne wyszukiwania, przegląd od AI (tylko widoczne)

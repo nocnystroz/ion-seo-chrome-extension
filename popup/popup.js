@@ -591,6 +591,7 @@
     els.btnTodoAll.addEventListener('click', () => P.switchView('audit'));
     await mountIntro();
     await P.mountFullMode();
+    await P.mountBlocker();
     P.switchView('overview');
 
     // v0.5.0: progi i profil z Ustawień (F-CFG-01) — zmiana w opcjach od razu
@@ -688,6 +689,7 @@
       return renderAccess('closed');
     }
     state.tab = tab;
+    if (P.renderBlock) setTimeout(P.renderBlock, 0);
     await P.restoreTabState(tab.id);
     if (switching) await P.restoreTabView(tab.id);
     P.renderElementCard();

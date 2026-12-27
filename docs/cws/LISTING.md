@@ -6,7 +6,7 @@ Gotowe do wklejenia w Developer Dashboard → **Store listing**. Stan wiedzy o w
 
 | Pole | Wartość |
 |---|---|
-| Nazwa (z manifestu, `__MSG_extName__`) | **Ion SEO** (7 znaków) |
+| Nazwa (z manifestu, `__MSG_extName__`) | PL: **Ion SEO – audyt SEO i szybka analiza strony** (43) · EN: **Ion SEO – SEO Audit & Quick Page Analysis** (41), limit 75 |
 | Krótki opis (z manifestu, `__MSG_extDescription__`, limit 132) | PL: „Analiza SEO strony w panelu bocznym: on-page, SSR vs CSR, mapa AJAX. W 100% lokalnie, dostęp do domeny tylko za Twoją zgodą.” (124) · EN: „SEO analysis of the page in a side panel: on-page, SSR vs CSR, AJAX map. 100% local; domain access only with your consent.” (122) |
 | Kategoria | **Developer Tools** (Narzędzia dla deweloperów) — wybrać w formularzu; jeśli nazwa kategorii różni się, najbliższa „Developer Tools / Narzędzia programistyczne” |
 | Język domyślny | polski (`default_locale: "pl"`); dodatkowo angielski z `_locales/en` |
@@ -37,7 +37,10 @@ Zwykły tekst do wklejenia w pole „Opis” (sklep nie obsługuje formatowania:
 
 Ion SEO sprawdza SEO bieżącej strony w panelu bocznym Chrome i pokazuje, co poprawić: od title i nagłówków po renderowanie JavaScript, przekierowania i szybkość wczytywania. Najważniejsze jest na wierzchu: werdykt, kluczowa liczba i co zrobić. Wszystko liczy się lokalnie w przeglądarce, bez konta, serwera i telemetrii.
 
-🆕 NOWOŚCI W WERSJI 1.9.0
+🆕 NOWOŚCI W WERSJI 1.10.0
+• Blokada trackerów: nie zbieraj danych o sobie w GA4 i pikselach — na wybranych stronach albo wszędzie (opcjonalna)
+
+🧩 NOWOŚCI W WERSJI 1.9.0
 • „Technologie”: CMS, sklep, wtyczki SEO, analityka, piksele, CDN i inne — z dowodem, także w raporcie
 • Opcjonalna pełna baza technologii (enthec/webappanalyzer, GPL-3.0) pobierana z GitHuba na Twoje kliknięcie
 
@@ -62,6 +65,7 @@ Ion SEO sprawdza SEO bieżącej strony w panelu bocznym Chrome i pokazuje, co po
 ⚙️ TECHNICZNE SEO
 • Status HTTP, robots.txt, sitemapy i werdykt indeksowalności z powodami
 • SSR vs CSR: surowy HTML kontra DOM po JavaScripcie, element po elemencie
+• Surowy HTML pobierany jest tylko po kliknięciu, nigdy automatycznie przy przeglądaniu
 • Co widzi bot bez JavaScriptu, pobranie jak Googlebot lub GPTBot
 • Mapa AJAX: które żądania wypełniły które elementy strony
 • Gotowość na boty AI (AEO / GEO) i hreflang z linkami zwrotnymi
@@ -89,7 +93,7 @@ Ion SEO sprawdza SEO bieżącej strony w panelu bocznym Chrome i pokazuje, co po
 • Brak serwera wtyczki, telemetrii, analityki i zdalnego kodu
 • Analiza rusza po kliknięciu ikony; stały dostęp do domeny dajesz sam w oknie Chrome i możesz go cofnąć
 • Żądania sieciowe tylko po kliknięciu i do sprawdzanej strony (oraz pobranie bazy technologii z GitHuba, bez adresu strony)
-• Tryb zaawansowany, ciasteczka, czyszczenie danych i „Wyłącz JS” to uprawnienia opcjonalne, domyślnie wyłączone
+• Tryb zaawansowany, ciasteczka, czyszczenie danych, „Wyłącz JS” i blokada trackerów to uprawnienia opcjonalne, domyślnie wyłączone
 • Ion SEO nie służy do scrapowania danych
 
 ━━━━━━━━━━━━━━━━━━━━
@@ -107,7 +111,10 @@ Plain text for the “Description” field (the store has no formatting: CAPS he
 
 Ion SEO checks the SEO of the current page in Chrome's side panel and shows what to fix: from the title and headings to JavaScript rendering, redirects and loading speed. The key things come first: the verdict, the key number and what to do. Everything is computed locally in your browser, with no account, server or telemetry.
 
-🆕 NEW IN VERSION 1.9.0
+🆕 NEW IN VERSION 1.10.0
+• Tracker blocking: keep your own visits out of GA4 and ad pixels — on chosen sites or everywhere (opt-in)
+
+🧩 NEW IN VERSION 1.9.0
 • “Technologies”: CMS, shop, SEO plugins, analytics, pixels, CDN and more — with evidence, also in the report
 • Optional full technology database (enthec/webappanalyzer, GPL-3.0) downloaded from GitHub when you click
 
@@ -132,6 +139,7 @@ Ion SEO checks the SEO of the current page in Chrome's side panel and shows what
 ⚙️ TECHNICAL SEO
 • HTTP status, robots.txt, sitemaps and an indexability verdict with reasons
 • SSR vs CSR: raw HTML versus the DOM after JavaScript, element by element
+• Raw HTML is fetched only when you click, never automatically while you browse
 • What a bot sees without JavaScript, fetch as Googlebot or GPTBot
 • AJAX map: which requests filled which page elements
 • AI bot readiness (AEO / GEO) and hreflang with return links
@@ -159,7 +167,7 @@ Ion SEO checks the SEO of the current page in Chrome's side panel and shows what
 • No extension server, telemetry, analytics or remote code
 • Analysis starts when you click the icon; you grant permanent domain access yourself in Chrome's prompt and can revoke it
 • Network requests only on click and to the page you check (plus the technology database download from GitHub, without the page address)
-• Advanced mode, cookies, clearing data and “Disable JS” are optional permissions, off by default
+• Advanced mode, cookies, clearing data, “Disable JS” and tracker blocking are optional permissions, off by default
 • Ion SEO is not a scraping tool
 
 ━━━━━━━━━━━━━━━━━━━━

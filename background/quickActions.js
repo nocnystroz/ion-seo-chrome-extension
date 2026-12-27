@@ -81,6 +81,7 @@
   function permRequest(a, tg) {
     const req = { permissions: [a.perm] };
     if (a.hostAccess) req.origins = tg ? IonSEO.Permissions.originsForHostname(tg.host, { includeWww: true }) : [];
+    if (a.id === 'block-site' && tg) req.origins = IonSEO.BlockList.origins('list', [tg.host]);
     return req;
   }
 
@@ -234,6 +235,24 @@
     return { status: 'ok', jsOff: !isOff };
   }
 
+  // Dodaj / usuń bieżącą stronę z listy blokady (w trybie „wszędzie” nic nie zmienia). Usunięcie nie wymaga zgody.
+  async function toggleBlock(tabId, tg, settings, p) {
+    const next = IonSEO.BlockList.toggleSite(settings.block, tg.host);
+    if (!next.changed) {
+      await feedback(tabId, 'info', t(next.block.mode === 'all' ? 'blockStateAll' : 'qaUnsupportedPage'));
+      return { status: next.block.mode === 'all' ? 'all' : 'unsupported' };
+    }
+    if (next.added && !p.ok) return null;
+    await IonSEO.Storage.updateSettings({ block: next.block });
+    const st = await IonSEO.Blocker.sync();
+    if (!st.ok) {
+      await feedback(tabId, 'err', t(st.error === 'restart' ? 'blockErrRestart' : 'blockErrPermission'));
+      return { status: st.error };
+    }
+    await feedback(tabId, 'ok', t(next.added ? 'qaDoneBlocked' : 'qaDoneUnblocked', next.host));
+    return { status: 'ok', blocked: next.added };
+  }
+
   async function openTool(tab, tg, url) {
     if (IonSEO.Permissions.isLocalHost(tg.host)) {
       await feedback(tab.id, 'info', t('qaLocalUrl'));
@@ -333,6 +352,16 @@
       if (a.show) return done(id, await showOnPage(a, tabId));
       let p = await perm;
       if (!p.ok && p.error === 'gesture' && (await contains(p.req))) p = { ok: true };
+      if (id === 'block-site') {
+        const r = await toggleBlock(tabId, tg, settings, p);
+        if (r) return done(id, r);
+        if (p.error === 'gesture') {
+          await sendToSettings(a, tg, tabId);
+          return done(id, { status: 'need-settings' });
+        }
+        await feedback(tabId, 'info', t('blockDenied'));
+        return done(id, { status: 'denied' });
+      }
       if (!p.ok && id !== 'js-off') {
         if (p.error === 'gesture') {
           await sendToSettings(a, tg, tabId);

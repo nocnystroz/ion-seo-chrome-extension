@@ -126,7 +126,7 @@ module.exports = async function run() {
       const st = sw.IonSEO.Storage;
       assertEqual((await st.getSettings()).badgeOn, true, 'odczyt zapisu 1.7.x z domyślnym false → włączona');
       await st.updateSettings({ badgeOn: false });
-      assertTrue(browser.local.data.ionseo_settings.badgeOn === false && browser.local.data.ionseo_settings.settingsRev === 3, 'wyłączenie po 1.8.0 zapisane razem z settingsRev');
+      assertTrue(browser.local.data.ionseo_settings.badgeOn === false && browser.local.data.ionseo_settings.settingsRev === 4, 'wyłączenie po 1.8.0 zapisane razem z settingsRev');
       assertEqual((await st.getSettings()).badgeOn, false, 'świadome wyłączenie zostaje przy kolejnych odczytach');
       await st.updateSettings({ lang: 'en' });
       assertEqual((await st.getSettings()).badgeOn, false, 'inna zmiana ustawień nie włącza plakietki z powrotem');
@@ -143,7 +143,7 @@ module.exports = async function run() {
       assertTrue(!('settingsRev' in exp.settings), 'eksport ustawień bez settingsRev');
       const res = await O.settingsImport(JSON.stringify({ format: 'ion-seo-settings', v: 1, settings: { settingsRev: 1, badgeOn: false } }));
       assertTrue(res.ok && res.rejected.includes('settingsRev'), 'import: settingsRev odrzucony (nie da się nim wymusić migracji)');
-      assertTrue(b2.local.data.ionseo_settings.badgeOn === false && b2.local.data.ionseo_settings.settingsRev === 3, 'import: jawne badgeOn:false z pliku zostaje (to decyzja z pliku)');
+      assertTrue(b2.local.data.ionseo_settings.badgeOn === false && b2.local.data.ionseo_settings.settingsRev === 4, 'import: jawne badgeOn:false z pliku zostaje (to decyzja z pliku)');
       assertTrue(/Domyślnie włączona/.test(doc.getElementById('badge-card').textContent), 'podpowiedź w Ustawieniach: „Domyślnie włączona”');
       assertTrue(!/Domyślnie wyłączone/.test(IonSEO.STR.pl.optBadgeHint) && /On by default/.test(IonSEO.STR.en.optBadgeHint), 'PL / EN: bez starego „domyślnie wyłączone”');
     } finally {

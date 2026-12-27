@@ -198,6 +198,29 @@
       <p id="opt-perms-status" class="ion-muted" role="status"></p>
     </div>
 
+    <!-- v1.10.0: blokowanie kodów śledzących -->
+    <div class="ion-card" id="block-options">
+      <div class="ion-section-title" data-str="blockTitle"></div>
+      <p class="ion-muted" data-str="blockIntro" data-more></p>
+      <p class="ion-muted" data-str="blockLimits"></p>
+      <label class="ion-check"><span data-str="blockModeLabel"></span>
+        <select id="block-mode">
+          <option value="off" data-str="blockModeOff"></option>
+          <option value="list" data-str="blockModeList"></option>
+          <option value="all" data-str="blockModeAll"></option>
+        </select>
+      </label>
+      <div id="block-cats"></div>
+      <div class="ion-section-title" data-str="blockSitesTitle"></div>
+      <div class="ion-lang-row">
+        <input id="block-site-input" type="text" autocomplete="off" data-str-placeholder="blockSitePlaceholder" data-str-aria-label="blockSitesTitle" />
+        <button id="btn-block-add" class="ion-btn" type="button" data-str="btnBlockAdd" data-tip="tipBlockAdd"></button>
+      </div>
+      <ul id="block-sites" class="ion-plain-list"></ul>
+      <p id="block-status" class="ion-muted" role="status"></p>
+      <button id="btn-block-options-restart" class="ion-btn ion-hidden" type="button" data-str="btnAdvRestart" data-tip="tipOptAdvRestart"></button>
+    </div>
+
     <!-- v0.5.0: progi audytu i Przeglądu, kolejka żądań, profil, migawki (F-CFG-01) -->
     <div class="ion-card">
       <div class="ion-section-title" data-str="optThresholdsTitle"></div>
@@ -293,6 +316,7 @@
   <script src="../shared/modules.js"></script>
   <script src="../shared/badge.js"></script>
   <script src="../shared/quickActions.js"></script>
+  <script src="../shared/seo/blockList.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/advMode.js"></script>
   <script src="../shared/seo/techDb.js"></script>

@@ -57,7 +57,7 @@ module.exports = async function run() {
 
   suite('manifest.json — pliki i wersja');
   assertEqual(m.version, pkg.version, `wersja manifest.json = package.json (${m.version})`);
-  assertEqual(m.version, '1.9.0', 'wersja 1.9.0 (bez nowych wymaganych uprawnień ani hostów)');
+  assertEqual(m.version, '1.10.0', 'wersja 1.10.0 (bez nowych wymaganych uprawnień ani hostów)');
   assertEqual(m.default_locale, 'pl', 'default_locale = pl (jak domyślny język panelu, D-95)');
   assertEqual(m.name, '__MSG_extName__', 'name z _locales');
   assertEqual(m.description, '__MSG_extDescription__', 'description z _locales');

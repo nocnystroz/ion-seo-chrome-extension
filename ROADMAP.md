@@ -177,6 +177,14 @@ ID funkcji (F-…) i opisy: [docs/01-PRZEGLAD-FUNKCJI.md](docs/01-PRZEGLAD-FUNKC
 - v1.2.0: HAR zapisywany domyślnie z redakcją, nagłówki wrażliwe redagowane już w SW przy zapisie (nie da się ich „odredagować”); zasoby z pamięci renderera (memory cache) nie mają wpisów w Resource Timing ani `webRequest` (D-130); moduł Prywatność nie może używać języka orzekającego (test) i nie klika w banery; „zasoby przed zgodą” liczą tylko żądania sprzed pierwszej interakcji z kartą
 - v1.1.0: wartości ciasteczek nigdy w `storage.local`, logach ani eksporcie tabeli — kopie do cofnięcia tylko w `storage.session`; czyszczenie danych tylko dla originu karty i zawsze po potwierdzeniu; reguły DNR zdejmować PRZED `permissions.remove` (inaczej działają dalej bez API, D-114); Chrome nie cache'uje HTTPS z błędem certyfikatu (testy cache po HTTP, D-119)
 
+## v1.10.0 (gotowe lokalnie)
+
+- [x] Blokowanie kodów śledzących (DNR, reguły dynamiczne od id 100000; własna lista w shared/seo/blockList.js)
+- [x] Chromium headless: blokada i odblokowanie per strona i „wszędzie”; bez dostępu do strony ALBO domen trackerów reguły nie działają
+- [ ] Ręcznie w Chrome: natywne okno zgody, restart po przyznaniu, klik w menu ikony, prawdziwe GA4
+- [ ] Uprawnienia hostów nie są oddawane automatycznie po wyłączeniu blokady (Chrome mógłby zabrać też zgody domen)
+- [ ] Commit i wydanie po akceptacji użytkownika
+
 ## v1.9.0 (gotowe lokalnie, po 1.8.1)
 
 - [x] Widok „Technologie”: własne reguły (MIT), szybka akcja, sekcja w raporcie

@@ -69,7 +69,7 @@ module.exports = async function run() {
 
   suite('v1.9.0 — wersja, uprawnienia, licencja');
   const man = JSON.parse(read('manifest.json'));
-  assertEqual(man.version, '1.9.0', 'wersja 1.9.0');
+  assertEqual(man.version, '1.10.0', 'wersja 1.10.0');
   assertDeepEqual(man.permissions, ['storage', 'activeTab', 'scripting', 'downloads', 'sidePanel', 'contextMenus'], 'bez nowych wymaganych uprawnień');
   assertTrue(/webappanalyzer/.test(read('THIRD-PARTY.md')) && /GPL-3\.0/.test(read('THIRD-PARTY.md')), 'THIRD-PARTY.md: baza i licencja');
   assertTrue(!fs.existsSync(path.join(ROOT, 'shared/seo/technologies.json')), 'bazy nie ma w repozytorium');

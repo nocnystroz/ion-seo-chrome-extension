@@ -50,9 +50,9 @@
    *   4. adv          — tryb zaawansowany: „R<n>” / „NI” z nagłówka (informacyjne)
    *   5. analysis     — „NI” / „CSR” po analizie (badgeAnalysis, D-145)
    */
-  const PRIORITY = ['quick', 'nojs', 'adv-critical', 'metric', 'adv', 'analysis'];
+  const PRIORITY = ['quick', 'nojs', 'adv-critical', 'block', 'metric', 'adv', 'analysis', 'block-low'];
 
-  const rank = (source, entry) => (source === 'adv' && entry && entry.critical ? 'adv-critical' : source);
+  const rank = (source, entry) => (source === 'adv' && entry && entry.critical ? 'adv-critical' : source === 'block' && entry && entry.low ? 'block-low' : source);
 
   // cands: [{source, entry:{text,color,title,critical?}|null}] → {source, rank, entry} | null
   function pick(cands) {

@@ -40,8 +40,8 @@
    * false + zmienione wartości (użytkownik konfigurował plakietkę i ją wyłączył) → zostaje wyłączona. Od 1.8.0 każde
    * `false` w zapisie to świadomy wybór (domyślna jest true) i nie jest ruszane.
    */
-  const SETTINGS_REV = 3; // 3 = v1.8.1 (domyślne szybkie akcje)
-  const DEFAULT_SETTINGS = { lang: 'pl', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false, badgeOn: true, badgeMain: 'chain', badgeSecond: 'index', badgePair: false, quickActions: ['tech-detect', 'hard-reload', 'clear-cache', 'clear-cookies', 'show-headings', 'show-alts', 'show-noalt', 'show-internal', 'show-external', 'show-nofollow', 'css-off'], quickConfirm: true, settingsRev: SETTINGS_REV };
+  const SETTINGS_REV = 4; // 4 = v1.10.0 („block-site” w domyślnych akcjach)
+  const DEFAULT_SETTINGS = { lang: 'pl', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false, badgeOn: true, badgeMain: 'chain', badgeSecond: 'index', badgePair: false, quickActions: ['tech-detect', 'block-site', 'hard-reload', 'clear-cache', 'clear-cookies', 'show-headings', 'show-alts', 'show-noalt', 'show-internal', 'show-external', 'show-nofollow', 'css-off'], quickConfirm: true, block: { mode: 'off', sites: [], cats: { analytics: true, tagmanager: true, ads: true, recording: true } }, settingsRev: SETTINGS_REV };
   const LANGS = ['pl', 'en'];
   const CSV_DELIMITERS = [';', ','];
   const THEMES = ['auto', 'light', 'dark'];
@@ -136,7 +136,9 @@
     if (!raw || typeof raw !== 'object' || raw.settingsRev >= SETTINGS_REV) return raw;
     const out = Object.assign({}, raw);
     // v1.8.1: pusta lista sprzed 1.8.1 = dawna wartość domyślna → nowe domyślne; własny wybór zostaje.
-    if (Array.isArray(out.quickActions) && !out.quickActions.length) delete out.quickActions;
+    if (!(raw.settingsRev >= 3) && Array.isArray(out.quickActions) && !out.quickActions.length) delete out.quickActions;
+    // v1.10.0: niezmieniona lista domyślna z 1.8.1–1.9.0 dostaje akcję blokady; własny wybór zostaje.
+    if (raw.settingsRev === 3 && Array.isArray(out.quickActions) && [...out.quickActions].sort().join() === DEFAULT_SETTINGS.quickActions.filter((x) => x !== 'block-site').sort().join()) delete out.quickActions;
     if (raw.settingsRev !== undefined) return out;
     const untouched = (raw.badgeMain === undefined || raw.badgeMain === 'chain') && (raw.badgeSecond === undefined || raw.badgeSecond === 'index') && raw.badgePair !== true;
     if (out.badgeOn === false && untouched) out.badgeOn = true;
@@ -166,6 +168,8 @@
     // Szybkie akcje w menu ikony (shared/quickActions.js): domyślnie żadna; akcje usuwające dane — z potwierdzeniem drugim kliknięciem.
     s.quickActions = IonSEO.QuickActions ? IonSEO.QuickActions.normalize(s.quickActions) : Array.isArray(s.quickActions) ? [...new Set(s.quickActions.filter((x) => typeof x === 'string' && /^[a-z-]{1,32}$/.test(x)))].slice(0, 32) : [];
     s.quickConfirm = s.quickConfirm !== false;
+    // v1.10.0: blokada kodów śledzących (shared/seo/blockList.js); strona bez tego pliku przechowuje wpis bez zmian.
+    if (IonSEO.BlockList) s.block = IonSEO.BlockList.normalize(s.block);
     s.settingsRev = SETTINGS_REV;
     s.queueConcurrency = clampInt(s.queueConcurrency, 1, 4, DEFAULT_SETTINGS.queueConcurrency);
     s.queueDelayMs = clampInt(s.queueDelayMs, 0, 60000, DEFAULT_SETTINGS.queueDelayMs);

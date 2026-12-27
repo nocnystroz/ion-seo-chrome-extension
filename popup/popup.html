@@ -46,6 +46,11 @@
       <span data-str="jsOffActive"></span>
       <button id="btn-jsoff-bar-on" class="ion-btn secondary ion-btn-small" type="button" data-str="btnJsOn" data-tip="tipJsOn"></button>
     </div>
+    <!-- v1.10.0: blokada kodów śledzących działa na tej stronie -->
+    <div id="block-bar" class="ion-overlay-bar ion-hidden" role="status">
+      <span id="block-bar-text"></span>
+      <button id="btn-block-reload" class="ion-btn secondary ion-btn-small ion-hidden" type="button" data-str="btnBlockReload" data-tip="tipBlockReload"></button>
+    </div>
     <div id="launcher" class="ion-launcher ion-hidden" role="dialog" aria-modal="true" data-str-aria-label="navTools">
       <div class="ion-launcher-head">
         <input id="launcher-search" type="search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="launcher-results" data-str-placeholder="launcherSearch" data-str-aria-label="launcherSearch" />
@@ -1412,6 +1417,19 @@
 
     <!-- Prywatność / RODO: v1.2.0 część 1 (F-GDPR-01, 05–09), v1.3.0 część 2 (F-GDPR-02, 03, 04, 10) — narzędzie techniczne, nie porada prawna -->
     <section id="view-privacy" class="ion-view" role="tabpanel">
+      <div id="block-card" class="ion-card">
+        <div class="ion-card-head">
+          <div class="ion-card-title" data-str="blockTitle" role="heading" aria-level="2"></div>
+          <button id="btn-block-site" class="ion-btn" type="button" data-tip="tipBlockSite"></button>
+        </div>
+        <p id="block-state" role="status"></p>
+        <p class="ion-muted" data-str="blockIntro" data-more></p>
+        <div class="ion-actions">
+          <button id="btn-block-grant" class="ion-btn ion-hidden" type="button" data-str="btnBlockGrant" data-tip="tipBlockGrant"></button>
+          <button id="btn-block-restart" class="ion-btn ion-hidden" type="button" data-str="btnAdvRestart" data-tip="tipFullRestart"></button>
+          <button id="btn-block-settings" class="ion-btn secondary ion-btn-small" type="button" data-str="btnBlockSettings" data-tip="tipBlockSettings"></button>
+        </div>
+      </div>
       <p id="privacy-placeholder" class="ion-muted" data-str="needAnalysis"></p>
       <div class="ion-banner warn" role="note">
         <div class="ion-banner-text"><strong data-str="prvDisclaimerTitle"></strong>
@@ -1690,6 +1708,7 @@
   <script src="../shared/permissions.js"></script>
   <script src="../shared/modules.js"></script>
   <script src="../shared/badge.js"></script>
+  <script src="../shared/seo/blockList.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/advMode.js"></script>
   <script src="../shared/overviewLayout.js"></script>
@@ -1814,6 +1833,7 @@
   <script src="modules/badge.js"></script>
   <script src="modules/har.js"></script>
   <script src="modules/tech.js"></script>
+  <script src="modules/blocker.js"></script>
   <script src="modules/privacy.js"></script>
   <script src="modules/privacyTest.js"></script>
   <script src="modules/exports.js"></script>

@@ -63,6 +63,7 @@ const SUITES = [
   './quickActions.test.js',
   './v180.test.js',
   './v190.test.js',
+  './v200.test.js',
 ];
 
 // Dolny próg liczby asercji na zestaw (≈ 90% stanu z v1.6.0, zaokrąglone w dół). Zestaw poniżej progu = porażka.

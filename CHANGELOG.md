@@ -3,6 +3,20 @@
 Zmiany ważne dla użytkownika. Szczegóły techniczne: [ROADMAP.md](ROADMAP.md) i [docs/DECYZJE.md](docs/DECYZJE.md).
 User-facing changes. Technical details: [ROADMAP.md](ROADMAP.md) and [docs/DECYZJE.md](docs/DECYZJE.md) (Polish).
 
+## 1.10.0 — w przygotowaniu / upcoming
+
+**PL**
+- Blokowanie kodów śledzących, żeby nie zbierać danych o sobie: wyłączone (domyślnie) / na stronach z listy / wszędzie. Kategorie: analityka, Google Tag Manager, piksele reklamowe, nagrywanie sesji.
+- Dodanie strony jednym kliknięciem w panelu (Prywatność) i z menu ikony; lista i tryb w Ustawieniach; plakietka „BLK” i pasek w panelu; raport mówi, że blokada działała.
+- Bez nowych wymaganych uprawnień: Chrome pyta o `declarativeNetRequestWithHostAccess` i dostęp do stron dopiero przy włączaniu.
+- Ograniczenia: tagowanie po stronie serwera i pod własną domeną strony nie jest wykrywane; lista nie jest wyczerpująca.
+
+**EN**
+- Tracker blocking so you don't pollute your own stats: off (default) / on listed sites / everywhere. Categories: analytics, Google Tag Manager, ad pixels, session recording.
+- One click in the panel (Privacy) or the icon menu; list and mode in Settings; “BLK” badge and a panel bar; the report says blocking was on.
+- No new required permissions: Chrome asks for `declarativeNetRequestWithHostAccess` and site access only when you turn it on.
+- Limits: server-side and first-party tagging is not detected; the list is not exhaustive.
+
 ## 1.9.0 — w przygotowaniu / upcoming
 
 **PL**

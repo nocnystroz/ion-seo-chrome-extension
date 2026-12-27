@@ -27,7 +27,7 @@
  * Bez stanu w zmiennych (SW usypia): stan w chrome.storage. Listenery
  * rejestrowane synchronicznie na górze skryptu. Nigdy nie łączy się z serwerem.
  */
-importScripts('../shared/messaging.js', '../shared/strings.js', '../shared/permissions.js', '../shared/badge.js', '../shared/storage.js', '../shared/modules.js', '../shared/seo/redirectChain.js', '../shared/seo/netRecords.js', 'contextMenu.js', 'recorder.js', 'badge.js', 'advanced.js', 'harCapture.js', 'jsOff.js', '../shared/seo/thirdParty.js', '../shared/seo/cookies.js', '../shared/quickActions.js', 'quickActions.js');
+importScripts('../shared/messaging.js', '../shared/strings.js', '../shared/permissions.js', '../shared/badge.js', '../shared/storage.js', '../shared/modules.js', '../shared/seo/redirectChain.js', '../shared/seo/netRecords.js', 'contextMenu.js', 'recorder.js', 'badge.js', 'advanced.js', 'harCapture.js', 'jsOff.js', '../shared/seo/thirdParty.js', '../shared/seo/cookies.js', '../shared/quickActions.js', 'quickActions.js', '../shared/seo/blockList.js', 'blocker.js');
 
 const MSG = IonSEO.MSG;
 
@@ -53,10 +53,21 @@ const CONTENT_FILES = [
 ];
 IonSEO.CONTENT_FILES = CONTENT_FILES;
 
+// v1.10.0: szerokie uprawnienia blokady (*.domena, wszystkie strony) NIE są zgodą na analizę — wstrzykujemy tylko,
+// gdy zgoda dotyczy tej domeny (dokładny wzorzec albo wpis na liście zgód).
+async function consentedOrigin(origin) {
+  const all = await new Promise((r) => chrome.permissions.getAll((x) => r((void chrome.runtime.lastError, (x && x.origins) || []))));
+  if (!all.some((o) => o.includes('*.') || o.includes('://*/'))) return true;
+  if (all.includes(origin)) return true;
+  const d = (await IonSEO.Storage.getDomains())[IonSEO.Permissions.hostnameFromOrigin(origin)];
+  return !!(d && d.active);
+}
+
 async function injectIfApproved(tabId, url) {
   const origin = IonSEO.Permissions.originFromUrl(url);
   if (!origin) return false;
   if (!(await IonSEO.Permissions.contains([origin]))) return false;
+  if (!(await consentedOrigin(origin))) return false;
   try {
     // allFrames: Chrome i tak wstrzyknie tylko do ramek z zatwierdzonych domen.
     await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, files: ['content/contentStyles.css'] });
@@ -112,6 +123,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   IonSEO.Advanced.applyBadge(tabId)
     .then(() => IonSEO.JsOff.applyBadge(tabId))
     .then(() => IonSEO.Badge.reapply(tabId));
+  if ((await IonSEO.Storage.getSettings()).block.mode !== 'off') await IonSEO.Blocker.applyBadge(tabId, tab.url);
   await IonSEO.Recorder.forgetOnNavigation(tabId, tab.url);
   if (tab.url) await injectIfApproved(tabId, tab.url);
   chrome.runtime.sendMessage({ type: MSG.TAB_UPDATED, tabId, active: !!tab.active }, () => void chrome.runtime.lastError);
@@ -157,6 +169,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // v1.1.0 (F-DEV-06): reguła „bez JS” tylko na polecenie panelu.
   else if (message.type === MSG.JSOFF_SET && fromExtensionPage) job = IonSEO.JsOff.set(message.tabId, !!message.on);
   else if (message.type === MSG.JSOFF_RESET && fromExtensionPage) job = IonSEO.JsOff.reset();
+  else if (message.type === MSG.BLOCK_SYNC && fromExtensionPage) job = IonSEO.Blocker.sync();
   // v1.4.0 (F-HTTP-06, D-145): badge po analizie bez trybu zaawansowanego — tylko z panelu.
   else if (message.type === MSG.BADGE_ANALYSIS && fromExtensionPage) job = analysisBadge(message);
   // v1.7.0: wartości plakietki skonfigurowanej w Ustawieniach — tylko z panelu.
@@ -197,6 +210,7 @@ async function analysisBadge({ tabId, url, code }) {
 // Start workera (instalacja, przeglądarka, wybudzenie): osierocone rejestracje.
 IonSEO.Recorder.cleanupOrphans();
 IonSEO.JsOff.reconcile();
+IonSEO.Blocker.sync(); // v1.10.0: reguły blokady zgodne z ustawieniami (także po restarcie po przyznaniu uprawnień)
 IonSEO.Badge.init(); // v1.7.0: plakietki kart odtworzone ze storage.session po restarcie workera
 
 // ---------------- Menu kontekstowe ----------------
@@ -234,6 +248,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     IonSEO.Advanced.onSettingsChanged(oldS, newS);
     IonSEO.HarCapture.onSettingsChanged(oldS, newS);
   }
+  if (JSON.stringify(oldS.block) !== JSON.stringify(newS.block)) IonSEO.Blocker.sync();
   IonSEO.Badge.onSettingsChanged(oldS, newS); // v1.7.0: włączenie / wyłączenie / zmiana wartości plakietki
 });
 
@@ -241,7 +256,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
 // Uprawnienia zmienione spoza naszego UI (np. cofnięcie w chrome://extensions).
 chrome.permissions.onAdded.addListener(async (added) => {
-  const { origins } = added || {};
+  const origins = ((added && added.origins) || []).filter((o) => !o.includes('*.') && !o.includes('://*/'));
+  IonSEO.Blocker.sync();
   IonSEO.Advanced.onPermissionsAdded(added);
   IonSEO.HarCapture.onPermissionsAdded(added);
   for (const origin of origins || []) {
@@ -256,6 +272,7 @@ chrome.permissions.onRemoved.addListener(async (removed) => {
   IonSEO.Advanced.onPermissionsRemoved(removed);
   IonSEO.HarCapture.onPermissionsRemoved(removed);
   IonSEO.JsOff.onPermissionsRemoved(removed);
+  IonSEO.Blocker.sync();
   for (const origin of origins || []) {
     const hostname = IonSEO.Permissions.hostnameFromOrigin(origin);
     // Host jest „aktywny”, dopóki zostaje choć jeden protokół (http/https).
