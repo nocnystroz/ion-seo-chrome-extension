@@ -110,6 +110,20 @@ chrome.action.onClicked.addListener((tab) => {
 
 chrome.tabs.onActivated.addListener(({ tabId }) => notifyPanelAboutTab(tabId));
 
+// Ptaszki w menu ikony pokazują stan aktywnej karty.
+chrome.tabs.onActivated.addListener(() => IonSEO.QuickMenu.sync());
+if (chrome.windows && chrome.windows.onFocusChanged) chrome.windows.onFocusChanged.addListener(() => IonSEO.QuickMenu.sync());
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.status === 'loading') IonSEO.QuickMenu.forgetShown(tabId);
+  else if (changeInfo.status === 'complete') IonSEO.QuickMenu.sync();
+});
+chrome.tabs.onRemoved.addListener((tabId) => IonSEO.QuickMenu.forgetShown(tabId));
+chrome.runtime.onMessage.addListener((message, sender) => {
+  // reason 'quick' to przełączenie z samego menu — stan zapisuje wtedy akcja.
+  if (message && message.type === MSG.OVERLAY_CLEARED && message.reason !== 'quick' && sender.tab) IonSEO.QuickMenu.forgetShown(sender.tab.id);
+  return false;
+});
+
 // Po nawigacji wynik w panelu jest nieaktualny — także w przypiętej pełnej
 // karcie i na domenie bez zgody (wtedy tab.url jest ukryty, a grant activeTab
 // wygasł), więc powiadamiamy zawsze, a nie tylko dla aktywnej karty.
@@ -236,6 +250,8 @@ chrome.runtime.onStartup.addListener(() => IonSEO.ContextMenu.registerMenus());
 // Zmiana języka albo modułów w Ustawieniach → menu z nowymi tytułami / bez
 // pozycji wyłączonych modułów.
 chrome.storage.onChanged.addListener((changes, areaName) => {
+  // „Wyłącz JS” przełączane także z panelu; blokada — z panelu i Ustawień.
+  if ((areaName === 'session' && changes[IonSEO.JSOFF_KEYS.state]) || (areaName === 'local' && changes[IonSEO.Storage.KEYS.SETTINGS])) IonSEO.QuickMenu.sync();
   if (areaName !== 'local' || !changes[IonSEO.Storage.KEYS.SETTINGS]) return;
   const oldS = changes[IonSEO.Storage.KEYS.SETTINGS].oldValue || {};
   const newS = changes[IonSEO.Storage.KEYS.SETTINGS].newValue || {};

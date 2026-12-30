@@ -28,6 +28,7 @@
   const UNDO_KEY = 'ionseo_cookie_undo'; // = P.UNDO_KEY (popup/modules/siteData.js)
   const NOTICE_KEY = 'ionseo_qa_notice';
   const ARM_KEY = 'ionseo_qa_arm';
+  const SHOW_KEY = 'ionseo_qa_show'; // storage.session: {tabId: id akcji „Pokaż na stronie”, która jest włączona}
   const FEEDBACK_MS = 8000;
   const FEEDBACK = {
     ok: { text: 'OK', color: '#067647' },
@@ -52,12 +53,68 @@
     for (const item of items) {
       const props = { id: item.id, title: t(item.titleKey), contexts: item.contexts };
       if (item.parentId) props.parentId = item.parentId;
+      if (item.type) props.type = item.type;
       api.create(props, () => void lastErr());
     }
     return items.length;
   }
 
   const owns = (menuItemId) => !!(Q() && (Q().actionOf(menuItemId) || menuItemId === Q().MORE_ID || menuItemId === Q().SHOW_ID));
+
+  // ---------- stan pozycji menu (ptaszki, „kliknij ponownie”) ----------
+
+  // Menu jest jedno dla wszystkich kart i Chrome nie zgłasza jego otwarcia, więc ptaszki
+  // ustawiamy z góry pod aktywną kartę: po zmianie karty / okna / ustawień i po kliknięciu.
+  let syncChain = Promise.resolve();
+
+  async function applyState() {
+    const api = global.chrome && chrome.contextMenus;
+    if (!api || !api.update || !Q()) return;
+    const settings = await IonSEO.Storage.getSettings();
+    const ids = Q().enabled(settings).filter((id) => Q().isToggle(Q().byId(id)) || Q().byId(id).destructive);
+    if (!ids.length) return;
+    if (IonSEO.setLang) IonSEO.setLang(settings.lang);
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    const jsOff = await IonSEO.Storage.get(IonSEO.JSOFF_KEYS.state, {}, 'session');
+    const shown = await IonSEO.Storage.get(SHOW_KEY, {}, 'session');
+    const arm = await IonSEO.Storage.get(ARM_KEY, null, 'session');
+    const armed = arm && tab && arm.tabId === tab.id && Date.now() <= arm.until && (Q().target(tab.url) || {}).origin === arm.origin ? arm.id : null;
+    for (const id of ids) {
+      const a = Q().byId(id);
+      if (a.destructive) {
+        const title = armed === id ? t('qaMenuConfirm', t(a.titleKey)) : t(a.titleKey);
+        api.update(Q().PREFIX + id, { title }, () => void lastErr());
+        continue;
+      }
+      const props = { checked: false };
+      if (id === 'js-off') props.checked = !!(tab && jsOff[tab.id]);
+      else if (id === 'block-site') {
+        // Bez dostępu do strony Chrome ukrywa adres — wtedy blokada i tak jej nie obejmuje.
+        props.checked = !!(tab && tab.url && IonSEO.BlockList.activeFor(settings.block, tab.url));
+        props.enabled = IonSEO.BlockList.normalize(settings.block).mode !== 'all'; // „wszędzie” zmienia się w Ustawieniach
+      } else props.checked = !!(tab && shown[tab.id] === id);
+      api.update(Q().PREFIX + id, props, () => void lastErr());
+    }
+  }
+
+  function sync() {
+    syncChain = syncChain.then(applyState).catch((err) => console.debug('Ion SEO: menu:', err && err.message));
+    return syncChain;
+  }
+
+  async function setShown(tabId, id) {
+    const map = await IonSEO.Storage.get(SHOW_KEY, {}, 'session');
+    if ((map[tabId] || null) === id) return;
+    if (id) map[tabId] = id;
+    else delete map[tabId];
+    await IonSEO.Storage.set(SHOW_KEY, map, 'session');
+  }
+
+  // Nawigacja, zamknięcie karty, ✕ / Esc na stronie — „Pokaż na stronie” już nie działa.
+  async function forgetShown(tabId) {
+    await setShown(tabId, null);
+    await sync();
+  }
 
   // ---------- informacja zwrotna (plakietka) ----------
 
@@ -132,6 +189,7 @@
       return true;
     }
     await IonSEO.Storage.set(ARM_KEY, { id: a.id, tabId, origin: tg.origin, until: now + Q().CONFIRM_MS }, 'session');
+    setTimeout(sync, Q().CONFIRM_MS + 50); // po czasie na potwierdzenie pozycja wraca do zwykłej nazwy
     await feedback(tabId, 'confirm', t('qaConfirmAgain', t(a.titleKey), scope, Math.round(Q().CONFIRM_MS / 1000)), Q().CONFIRM_MS);
     return false;
   }
@@ -302,6 +360,7 @@
       await feedback(tabId, 'err', t('qaFailed'));
       return { status: 'failed' };
     }
+    await setShown(tabId, out.off ? null : a.id);
     if (out.off) await feedback(tabId, 'info', t('qaShowOff', t(a.titleKey)), 3000);
     else if (kind === 'css-off') await feedback(tabId, 'ok', t('qaShowCssOff'));
     else await feedback(tabId, out.total || out.jsonld ? 'ok' : 'info', t('qaShown', t(a.titleKey), out.total));
@@ -319,6 +378,14 @@
 
   // Kliknięcie w pozycję menu ikony. Wszystko, co wymaga gestu, pada przed pierwszym await.
   function handleClick(info, tab) {
+    // Chrome sam przestawia ptaszek przy kliknięciu — po akcji (także odmowie) wraca stan faktyczny.
+    return perform(info, tab).then(async (res) => {
+      await sync();
+      return res;
+    });
+  }
+
+  function perform(info, tab) {
     const id = Q() ? Q().actionOf(info && info.menuItemId) : null;
     if (!id || !tab || typeof tab.id !== 'number') return Promise.resolve(null);
     const a = Q().byId(id);
@@ -397,5 +464,5 @@
     });
   }
 
-  IonSEO.QuickMenu = { UNDO_KEY, NOTICE_KEY, ARM_KEY, FEEDBACK_MS, stats, register, owns, handleClick, feedback };
+  IonSEO.QuickMenu = { UNDO_KEY, NOTICE_KEY, ARM_KEY, FEEDBACK_MS, stats, register, owns, handleClick, feedback, sync, forgetShown };
 })(typeof window !== 'undefined' ? window : self);

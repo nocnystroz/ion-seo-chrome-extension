@@ -103,7 +103,10 @@
           api.create(props, () => void chrome.runtime.lastError);
         }
         // Szybkie akcje w menu ikony (kontekst action) wybrane w Ustawieniach — background/quickActions.js.
-        if (IonSEO.QuickMenu) IonSEO.QuickMenu.register(api, settings);
+        if (IonSEO.QuickMenu) {
+          IonSEO.QuickMenu.register(api, settings);
+          IonSEO.QuickMenu.sync();
+        }
         resolve(true);
       });
     });

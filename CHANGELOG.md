@@ -3,6 +3,16 @@
 Zmiany ważne dla użytkownika. Szczegóły techniczne: [ROADMAP.md](ROADMAP.md) i [docs/DECYZJE.md](docs/DECYZJE.md).
 User-facing changes. Technical details: [ROADMAP.md](ROADMAP.md) and [docs/DECYZJE.md](docs/DECYZJE.md) (Polish).
 
+## 1.11.1
+
+**PL**
+- Menu pod ikoną: przełączniki („Pokaż na stronie”, wyłączenie JavaScriptu, blokada trackerów) mają ptaszek, gdy są włączone na aktywnej karcie.
+- Przy akcjach usuwających dane pozycja zmienia się na „⚠ Kliknij ponownie”, dopóki czeka na potwierdzenie.
+
+**EN**
+- Icon menu: toggles (“Show on page”, disabling JavaScript, tracker blocking) are ticked while on for the active tab.
+- Actions that delete data show “⚠ Click again” while waiting for confirmation.
+
 ## 1.11.0
 
 **PL**

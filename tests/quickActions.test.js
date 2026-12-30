@@ -123,7 +123,10 @@ module.exports = async function run() {
     assertEqual(browser.cookieJar.size, 3, 'po pierwszym kliknięciu nic nie usunięto');
     assertTrue(await waitFor(() => browser.badges.get(tabId) && browser.badges.get(tabId).text === '?'), 'plakietka „?” — kliknij ponownie');
     assertTrue(/ponownie w ciągu 5 s/.test(browser.badges.get(tabId).title) && /przyklad\.pl/.test(browser.badges.get(tabId).title), 'podpowiedź ikony: co kliknąć i zakres (serwis)');
+    const title = () => browser.menus.items.get('ion-seo-qa-clear-cookies').title;
+    assertEqual(title(), '⚠ Kliknij ponownie: Usuń ciasteczka tej witryny', 'menu mówi, że trzeba potwierdzić');
     const rOther = await click('clear-cache', tab);
+    assertEqual(title(), 'Usuń ciasteczka tej witryny', 'uzbrojona inna akcja → zwykła nazwa');
     assertEqual(rOther.status, 'armed', 'inna akcja nie potwierdza uzbrojonej (każda akcja osobno)');
     await click('clear-cookies', tab); // uzbraja ponownie (poprzednie uzbrojenie nadpisała inna akcja)
     const r2 = await click('clear-cookies', tab);
@@ -228,6 +231,30 @@ module.exports = async function run() {
     assertEqual(browser.stats.permissionRequests.length, before, '„Pokaż na stronie” nie prosi o żadne uprawnienie');
     assertEqual((await click('show-headings', { id: sid, windowId: 1, url: 'chrome://extensions/' })).status, 'unsupported', 'chrome:// — nie działa');
     await setSettings({ quickActions: ORIG });
+
+    suite('Szybkie akcje — ptaszki przy przełącznikach');
+    await setSettings({ quickActions: Q.IDS, modules: {} });
+    const item = (id) => browser.menus.items.get(Q.PREFIX + id) || {};
+    assertTrue(await waitFor(() => item('show-headings').type === 'checkbox'), '„Pokaż na stronie” to pozycje z ptaszkiem');
+    assertDeepEqual(['js-off', 'block-site', 'css-off', 'pick', 'hard-reload', 'clear-cache'].map((id) => item(id).type || 'normal'), ['checkbox', 'checkbox', 'checkbox', 'normal', 'normal', 'normal'], 'ptaszek tylko przy przełącznikach');
+    browser.api.tabs.query = async () => [{ id: sid, url: LINKS }];
+    await click('show-headings', stab);
+    assertEqual(item('show-headings').checked, true, 'włączone → ptaszek');
+    await click('show-alts', stab);
+    assertDeepEqual([item('show-headings').checked, item('show-alts').checked], [false, true], 'jedna grupa naraz → jeden ptaszek');
+    await click('show-alts', stab);
+    assertEqual(item('show-alts').checked, false, 'wyłączone → bez ptaszka');
+    await click('show-headings', stab);
+    await QM.forgetShown(sid);
+    assertEqual(item('show-headings').checked, false, 'nawigacja / ✕ na stronie → bez ptaszka');
+    await click('js-off', stab);
+    assertEqual(item('js-off').checked, true, 'JS wyłączony → ptaszek');
+    await click('js-off', stab);
+    assertEqual(item('js-off').checked, false, 'JS włączony → bez ptaszka');
+    await setSettings({ block: { mode: 'all' } });
+    await QM.sync();
+    assertDeepEqual([item('block-site').checked, item('block-site').enabled], [true, false], 'blokada wszędzie → ptaszek, pozycja nieaktywna');
+    await setSettings({ block: { mode: 'off' }, quickActions: ORIG });
 
     suite('Szybkie akcje — strona Ustawień');
     const { doc, O } = await bootOptions(browser);

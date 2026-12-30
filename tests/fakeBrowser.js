@@ -765,6 +765,17 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
         }
         return props.id;
       },
+      update: (id, props, cb) => {
+        const item = menus.items.get(id);
+        if (!item) runtime.lastError = { message: `Cannot find menu item with id ${id}` };
+        else Object.assign(item, clone(props));
+        try {
+          if (cb) cb();
+        } finally {
+          runtime.lastError = null;
+        }
+        return Promise.resolve();
+      },
       removeAll: (cb) => {
         menus.log.push(['removeAll']);
         menus.items.clear();

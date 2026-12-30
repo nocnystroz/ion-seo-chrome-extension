@@ -64,6 +64,8 @@
     { id: 'pick', titleKey: 'qaPick', descKey: 'qaPickDesc', module: 'element', perm: null, show: true },
   ];
   const IDS = ACTIONS.map((a) => a.id);
+  // Przełączniki (włącz / wyłącz) mają w menu ptaszek; „Wskaż element” i pozostałe to akcje jednorazowe.
+  const isToggle = (a) => a.id === 'js-off' || a.id === 'block-site' || (!!a.show && a.id !== 'pick');
   const byId = new Map(ACTIONS.map((a) => [a.id, a]));
   const MAX = ACTIONS.length;
 
@@ -93,7 +95,7 @@
   // Właściwości chrome.contextMenus.create dla akcji (bez tytułów — tłumaczy wołający).
   function menuItems(settings) {
     const { show, top, more } = layout(enabled(settings));
-    const entry = (id, parentId) => Object.assign({ id: PREFIX + id, action: id, titleKey: byId.get(id).titleKey, contexts: ['action'] }, parentId ? { parentId } : {});
+    const entry = (id, parentId) => Object.assign({ id: PREFIX + id, action: id, titleKey: byId.get(id).titleKey, contexts: ['action'] }, parentId ? { parentId } : {}, isToggle(byId.get(id)) ? { type: 'checkbox' } : {});
     const out = [];
     if (show.length) out.push({ id: SHOW_ID, titleKey: 'qaShowMenu', contexts: ['action'] }, ...show.map((id) => entry(id, SHOW_ID)));
     out.push(...top.map((id) => entry(id)));
@@ -129,5 +131,5 @@
     return tg ? CRUX_URL + encodeURIComponent(tg.origin) : null;
   }
 
-  IonSEO.QuickActions = { TOP_LIMIT, PREFIX, MORE_ID, SHOW_ID, DEFAULT_IDS, CONFIRM_MS, MAX, ACTIONS, IDS, byId: (id) => byId.get(id) || null, normalize, enabled, layout, menuItems, actionOf, target, psiUrl, cruxUrl };
+  IonSEO.QuickActions = { TOP_LIMIT, PREFIX, MORE_ID, SHOW_ID, DEFAULT_IDS, CONFIRM_MS, MAX, ACTIONS, IDS, byId: (id) => byId.get(id) || null, isToggle, normalize, enabled, layout, menuItems, actionOf, target, psiUrl, cruxUrl };
 })(typeof window !== 'undefined' ? window : self);

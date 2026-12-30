@@ -17,7 +17,7 @@
 
 Ion SEO is a Chrome extension (Manifest V3) for **on-page SEO analysis of the current page in the side panel**. It runs **100% locally**: no servers, no accounts, no telemetry. The extension only touches a page after your click or after you grant access to a specific domain.
 
-**Current version: 1.11.0** · Chrome 116+ · plain JavaScript, no bundler, no runtime dependencies.
+**Current version: 1.11.1** · Chrome 116+ · plain JavaScript, no bundler, no runtime dependencies.
 
 **What’s new in 1.10.0** (no new required permissions): opt-in **tracker blocking** (analytics, tag manager, ad pixels, session recording) on listed sites or everywhere, so your own visits stay out of the stats. Server-side and first-party tagging is not detected.
 
@@ -140,7 +140,7 @@ Scraping and data extraction, crawling / spidering, link score, recipes, schedul
 
 ```bash
 npm ci                           # jsdom only (tests)
-npm test                         # 4343 unit and integration tests in jsdom
+npm test                         # 4354 unit and integration tests in jsdom
 node scripts/build-locales.js    # after changing the name/description in shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<version>.zip (checks _locales and package contents)
 ```
@@ -162,7 +162,7 @@ Need scraping or data extraction? Try **IonScrape**, a separate extension: [ion3
 
 Ion SEO to rozszerzenie Chrome (Manifest V3) do **analizy SEO bieżącej strony w panelu bocznym**. Działa **w 100% lokalnie**: bez serwerów, kont i telemetrii. Wtyczka dotyka strony tylko po Twoim kliknięciu albo po Twojej zgodzie na konkretną domenę.
 
-**Aktualna wersja: 1.11.0** · Chrome 116+ · czysty JavaScript, bez bundlera i zależności w trakcie działania.
+**Aktualna wersja: 1.11.1** · Chrome 116+ · czysty JavaScript, bez bundlera i zależności w trakcie działania.
 
 **Nowości w 1.10.0** (bez nowych wymaganych uprawnień): opcjonalne **blokowanie kodów śledzących** (analityka, tag manager, piksele, nagrywanie sesji) na wybranych stronach albo wszędzie, żeby nie zbierać danych o sobie. Tagowanie po stronie serwera i pod własną domeną nie jest wykrywane.
 
@@ -271,7 +271,7 @@ Scrapowanie i ekstrakcja danych, crawling / spider, link score, przepisy, harmon
 
 ```bash
 npm ci                           # tylko jsdom (testy)
-npm test                         # 4343 testów jednostkowych i integracyjnych w jsdom
+npm test                         # 4354 testów jednostkowych i integracyjnych w jsdom
 node scripts/build-locales.js    # po zmianie nazwy/opisu w shared/strings.js
 ./scripts/build-zip.sh           # dist/ion-seo-v<wersja>.zip (sprawdza _locales i zawartość paczki)
 ```
