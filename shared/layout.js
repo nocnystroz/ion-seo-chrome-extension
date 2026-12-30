@@ -105,7 +105,32 @@
     return `${LINKS.issues}?${new URLSearchParams({ title: t('bugTitle', version), body })}`;
   }
 
-  function buildFooter() {
+  // Nazwy języków zawsze w nich samych — żeby dało się wrócić z języka, którego się nie zna.
+  const LANG_NAMES = [['en', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['pl', 'Polski'], ['pt', 'Português (Brasil)']];
+
+  function buildLangRow(onLangChange) {
+    const row = document.createElement('p');
+    row.className = 'ion-footer-lang';
+    const select = document.createElement('select');
+    select.id = 'lang-select';
+    select.setAttribute('aria-label', t('optLangLabel'));
+    for (const [code, name] of LANG_NAMES) {
+      const o = document.createElement('option');
+      o.value = code;
+      o.textContent = `🌐 ${name}`;
+      select.appendChild(o);
+    }
+    if (global.IonSEO && global.IonSEO.getLang) select.value = global.IonSEO.getLang();
+    if (onLangChange) select.addEventListener('change', () => onLangChange(select.value));
+    const status = document.createElement('span');
+    status.id = 'lang-status';
+    status.className = 'ion-muted';
+    status.setAttribute('role', 'status');
+    row.append(select, status);
+    return row;
+  }
+
+  function buildFooter(onLangChange) {
     const footer = document.createElement('footer');
     footer.className = 'ion-footer';
     // v1.4.2 (D-161): logo ion301 nad podpisem — sam obraz (bez linku; linki stopki bez zmian, D-06).
@@ -122,7 +147,7 @@
     const rate = link(LINKS.reviews, t('footerRate'));
     rate.addEventListener('click', () => global.IonSEO && global.IonSEO.Rating && global.IonSEO.Rating.rated());
     p3.append(rate, link(bugUrl(), t('footerBug')), link(LINKS.contact, t('footerContact')));
-    footer.append(p0, p1, p2, p3);
+    footer.append(p0, p1, p2, p3, buildLangRow(onLangChange));
     return footer;
   }
 
@@ -151,7 +176,7 @@
     BRAND,
     applyTheme,
     TAB_MODE_BREAKPOINT,
-    init({ title = 'Ion SEO', fullscreenSearch = null, settingsButton = false } = {}) {
+    init({ title = 'Ion SEO', fullscreenSearch = null, settingsButton = false, onLangChange = null } = {}) {
       const isTab = window.innerWidth > TAB_MODE_BREAKPOINT;
       document.body.classList.toggle('ion-tab-mode', isTab);
 
@@ -166,7 +191,7 @@
       main.id = 'ion-main-slot';
       page.appendChild(main);
 
-      page.appendChild(buildFooter());
+      page.appendChild(buildFooter(onLangChange));
       document.body.appendChild(page);
       return main;
     },

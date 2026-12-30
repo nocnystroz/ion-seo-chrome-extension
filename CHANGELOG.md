@@ -3,6 +3,16 @@
 Zmiany ważne dla użytkownika. Szczegóły techniczne: [ROADMAP.md](ROADMAP.md) i [docs/DECYZJE.md](docs/DECYZJE.md).
 User-facing changes. Technical details: [ROADMAP.md](ROADMAP.md) and [docs/DECYZJE.md](docs/DECYZJE.md) (Polish).
 
+## 1.12.0
+
+**PL**
+- Nowe języki interfejsu: niemiecki, francuski, hiszpański, portugalski (Brazylia) i włoski.
+- Domyślny język wynika z języka Chrome; gdy nie ma tłumaczenia — angielski (wcześniej polski). Wybór języka przeniesiony z Ustawień do stopki (w panelu i w Ustawieniach).
+
+**EN**
+- New interface languages: German, French, Spanish, Portuguese (Brazil) and Italian.
+- The default language follows Chrome's language, falling back to English (it used to be Polish). The language picker moved from Settings to the footer (panel and Settings).
+
 ## 1.11.1
 
 **PL**

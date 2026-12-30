@@ -823,7 +823,6 @@
     optAddButton: 'Poproś o dostęp',
     optIncludeWww: 'także wariant z www / bez www',
     optInvalidDomain: 'Nieprawidłowa domena. Podaj konkretną nazwę hosta (np. example.com), bez „*”.',
-    optLangTitle: 'Język interfejsu',
     optLangLabel: 'Język:',
     langPl: 'Polski',
     langEn: 'English',
@@ -5006,7 +5005,6 @@
     optAddButton: 'Request access',
     optIncludeWww: 'also the www / non-www variant',
     optInvalidDomain: 'Invalid domain. Enter a specific host name (e.g. example.com), without “*”.',
-    optLangTitle: 'Interface language',
     optLangLabel: 'Language:',
     langPl: 'Polski',
     langEn: 'English',
@@ -8404,10 +8402,29 @@
   };
 
   const STR = { pl: PL, en: EN };
-  let lang = 'pl';
+  IonSEO.defaultLang = () => defaultLang();
+  // Pozostałe języki są w osobnych plikach (shared/i18n/*.js).
+  IonSEO.addLang = (code, table) => {
+    STR[code] = table;
+  };
+  // Język interfejsu Chrome, jeśli go mamy (pl, de, fr, es, pt, it), inaczej angielski. Wybór z Ustawień ma pierwszeństwo.
+  // Bez chrome.i18n (testy w Node) — polski, język źródłowy.
+  const UI_LANGS = ['pl', 'en', 'de', 'fr', 'es', 'pt', 'it'];
+  function defaultLang() {
+    let ui;
+    try {
+      ui = String(global.chrome.i18n.getUILanguage());
+    } catch {
+      return 'pl';
+    }
+    const code = ui.slice(0, 2).toLowerCase();
+    return UI_LANGS.includes(code) ? code : 'en';
+  }
+
+  let lang = defaultLang();
 
   function setLang(next) {
-    lang = STR[next] ? next : 'pl';
+    lang = UI_LANGS.includes(next) ? next : defaultLang();
     return lang;
   }
 
@@ -8436,12 +8453,9 @@
    */
   const MARK_RE = /\*\*|\|\|/g;
   function template(key, subs) {
-    const table = STR[lang] || PL;
-    let s = Object.prototype.hasOwnProperty.call(table, key)
-      ? table[key]
-      : Object.prototype.hasOwnProperty.call(PL, key)
-        ? PL[key]
-        : key;
+    const table = STR[lang] || EN;
+    let s = [table, lang === 'pl' ? PL : EN, PL].find((x) => Object.prototype.hasOwnProperty.call(x, key));
+    s = s ? s[key] : key;
     // v1.6.3 (WU-09): odmiana liczebnika — `{$1|jeden|kilka|wiele}` (PL: 1 / 2–4 poza 12–14 / reszta) albo `{$1|jeden|wiele}` (EN).
     // Rozstrzygana PRZED podstawieniem, więc tekst ze strony wstawiony w $n nie może jej uruchomić.
     s = s.replace(/\{\$(\d)\|([^|{}]*)\|([^|{}]*)(?:\|([^|{}]*))?\}/g, (m, n, a, b, c) => {
@@ -8533,7 +8547,7 @@
   }
 
   const hasMarks = (key) => {
-    const table = STR[lang] || PL;
+    const table = STR[lang] || EN;
     const s = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : PL[key];
     return typeof s === 'string' && (s.includes('**') || s.includes('||'));
   };

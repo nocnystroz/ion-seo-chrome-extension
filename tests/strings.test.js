@@ -8,9 +8,11 @@ const { suite, assertEqual, assertDeepEqual, assertTrue } = require('./helpers')
 
 const ROOT = path.join(__dirname, '..');
 
+const EXTRA = ['de', 'fr', 'es', 'pt', 'it'];
+
 function loadStrings() {
   const sandbox = { self: {} };
-  new Function('self', fs.readFileSync(path.join(ROOT, 'shared/strings.js'), 'utf8'))(sandbox.self);
+  for (const file of ['shared/strings.js', ...EXTRA.map((l) => `shared/i18n/${l}.js`)]) new Function('self', fs.readFileSync(path.join(ROOT, file), 'utf8'))(sandbox.self);
   return sandbox.self.IonSEO;
 }
 
@@ -20,7 +22,7 @@ function sources() {
     for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
       const rel = path.join(dir, e.name);
       if (e.isDirectory()) walk(rel);
-      else if (/\.(js|html)$/.test(e.name) && rel !== path.join('shared', 'strings.js')) out.push(rel);
+      else if (/\.(js|html)$/.test(e.name) && rel !== path.join('shared', 'strings.js') && !rel.startsWith(path.join('shared', 'i18n'))) out.push(rel);
     }
   };
   for (const d of ['background', 'content', 'shared', 'popup', 'options']) walk(d);
@@ -39,6 +41,25 @@ module.exports = async function run() {
   // v1.6.3 (WU-09): znaczniki odmiany `{$1|jeden|kilka|wiele}` nie liczą się jako osobne podstawienie.
   const placeholders = (s) => (String(s).replace(/\{\$\d\|[^{}]*\}/g, '').match(/\$\d/g) || []).sort().join(',');
   assertDeepEqual(pl.filter((k) => placeholders(IonSEO.STR.pl[k]) !== placeholders(IonSEO.STR.en[k])), [], 'te same podstawienia $n w PL i EN');
+  for (const l of EXTRA) {
+    const table = IonSEO.STR[l];
+    assertDeepEqual(Object.keys(table).sort(), en, `${l}: te same klucze co EN`);
+    assertDeepEqual(en.filter((k) => placeholders(table[k]) !== placeholders(IonSEO.STR.en[k])), [], `${l}: te same podstawienia $n co EN`);
+  }
+
+  suite('język domyślny — wg przeglądarki (v1.12.0)');
+  {
+    const boot = (ui, languages = []) => {
+      const self = { chrome: { i18n: { getUILanguage: () => ui } }, navigator: { languages } };
+      for (const file of ['shared/strings.js', 'shared/storage.js']) new Function('self', 'chrome', fs.readFileSync(path.join(ROOT, file), 'utf8'))(self, self.chrome);
+      return self.IonSEO;
+    };
+    assertDeepEqual(['ro', 'en-US', 'pl', 'de-AT', 'pt-BR', 'it'].map((ui) => boot(ui).defaultLang()), ['en', 'en', 'pl', 'de', 'pt', 'it'], 'Rumunia i inne bez tłumaczenia → EN');
+    const old = { lang: 'pl', settingsRev: 4 };
+    assertEqual(boot('ro').Storage.normalizeSettings(old).lang, 'en', 'stary domyślny „pl” w rumuńskim Chrome → EN');
+    assertEqual(boot('en-US', ['en-US', 'pl']).Storage.normalizeSettings(old).lang, 'pl', 'polski wśród języków przeglądarki → zostaje');
+    assertEqual(boot('ro').Storage.normalizeSettings({ lang: 'pl', settingsRev: 5 }).lang, 'pl', 'wybór zapisany od 1.12.0 zostaje');
+  }
 
   // v1.0.1: zduplikowany klucz w literale obiektu po cichu nadpisuje wcześniejszy napis.
   {
@@ -61,7 +82,7 @@ module.exports = async function run() {
   assertEqual(IonSEO.t('selectionStats', 10, 2), '10 znaków · 2 słowa', 'podstawienia $1/$2 (odmiana: 2 słowa — WU-09)');
   IonSEO.setLang('en');
   assertEqual(IonSEO.t('menuPick'), 'Pick element', 'po setLang("en") — EN');
-  assertEqual(IonSEO.setLang('de'), 'pl', 'nieznany język → pl');
+  assertEqual(IonSEO.setLang('xx'), 'pl', 'nieznany język → domyślny (poza Chrome: pl)');
   assertEqual(IonSEO.t('nieistniejacyKlucz'), 'nieistniejacyKlucz', 'brak klucza → sam klucz (widoczny błąd)');
 
   suite('strings.js — pokrycie HTML/JS');
@@ -120,7 +141,7 @@ module.exports = async function run() {
   const manifestSrc = fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8');
   const mKeys = manifestKeys(manifestSrc);
   assertDeepEqual(mKeys, ['cmdOpenPanel', 'cmdPickElement', 'extActionTitle', 'extDescription', 'extName'], 'manifest odwołuje się do extName, extDescription, extActionTitle i opisów komend (v1.0.1)');
-  assertDeepEqual(fs.readdirSync(path.join(ROOT, '_locales')).sort(), ['en', 'pl'], '_locales: dokładnie pl i en');
+  assertDeepEqual(fs.readdirSync(path.join(ROOT, '_locales')).sort(), ['de', 'en', 'es', 'fr', 'it', 'pl', 'pt_BR', 'pt_PT'], '_locales: dokładnie te języki');
   const generated = build();
   const onDisk = {};
   for (const lang of LANGS) {
@@ -129,7 +150,7 @@ module.exports = async function run() {
     assertEqual(onDisk[lang], generated[lang], `_locales/${lang}/messages.json aktualny względem strings.js (inaczej: node scripts/build-locales.js)`);
     const msgs = JSON.parse(onDisk[lang]);
     assertDeepEqual(Object.keys(msgs).sort(), mKeys, `${lang}: te same klucze co manifest`);
-    assertTrue(mKeys.every((k) => msgs[k].message === IonSEO.STR[lang][k]), `${lang}: wartości = strings.js`);
+    assertTrue(mKeys.every((k) => msgs[k].message === IonSEO.STR[lang.slice(0, 2)][k]), `${lang}: wartości = strings.js / i18n`);
   }
-  assertTrue(mKeys.every((k) => IonSEO.STR.pl[k].length <= 132 && IonSEO.STR.en[k].length <= 132), 'napisy manifestu ≤ 132 znaki (limit description)');
+  assertTrue(['pl', 'en', ...EXTRA].every((l) => IonSEO.STR[l].extDescription.length <= 132 && IonSEO.STR[l].extName.length <= 75), 'napisy manifestu ≤ 132 znaki (limit description)');
 };

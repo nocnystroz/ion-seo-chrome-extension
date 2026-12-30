@@ -480,6 +480,7 @@ function createFakeBrowser({ pages = {}, granted = [], loadDelayMs = 3, hideUnap
   }
 
   const api = {
+    i18n: { getUILanguage: () => api.uiLanguage || 'pl' },
     runtime: {
       get lastError() {
         return runtime.lastError;

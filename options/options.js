@@ -109,7 +109,7 @@
    *  - rozmiar pliku ≤ 1 MB sprawdzany także w logice, nie tylko w UI.
    */
   const FLAG_KEYS = ['autoFetch', 'recBodies', 'netHooks', 'netT3', 'badgeAnalysis', 'modules', 'block'];
-  const ENUMS = { lang: ['pl', 'en'], csvDelimiter: [';', ','], theme: ['auto', 'light', 'dark'], auditProfile: ['general', 'ecommerce', 'blog', 'local'], rawVariant: ['user', 'bot'] };
+  const ENUMS = { lang: ['pl', 'en', 'de', 'fr', 'es', 'pt', 'it'], csvDelimiter: [';', ','], theme: ['auto', 'light', 'dark'], auditProfile: ['general', 'ecommerce', 'blog', 'local'], rawVariant: ['user', 'bot'] };
   const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   function validSetting(key, v) {
     const def = Storage.DEFAULT_SETTINGS[key];

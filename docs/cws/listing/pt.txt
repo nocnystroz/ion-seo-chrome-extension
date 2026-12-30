@@ -1,0 +1,48 @@
+🔍 AUDITORIA SEO COMPLETA EM UM PAINEL LATERAL — 100% LOCAL
+
+O Ion SEO verifica o SEO da página atual no painel lateral do Chrome e mostra o que corrigir: do title e dos cabeçalhos à renderização JavaScript, redirecionamentos e velocidade de carregamento. O principal vem primeiro: o veredito, o número-chave e o que fazer. Tudo é calculado no seu navegador, sem conta, servidor ou telemetria.
+
+🆕 NOVIDADES DA VERSÃO 1.12.0
+• Interface em alemão, francês, espanhol, português e italiano, além de inglês e polonês
+• O menu do ícone mostra o que está ativo: os botões liga/desliga ganham uma marca e apagar dados pede um segundo clique
+
+📝 SEO ON-PAGE
+• Title e description em caracteres e pixels, prévia do Google
+• Meta robots, canonical, lang, hreflang, H1 e árvore de cabeçalhos
+• Links internos, externos, nofollow, não rastreáveis e duplicados
+• Imagens sem alt, grandes demais, sem dimensões, lazy-loading
+• Dados estruturados JSON-LD, Microdata e RDFa com validação dos campos do Google
+• Auditoria de 0 a 100 com perfis (loja, blog, negócio local) e regras próprias
+
+⚙️ SEO TÉCNICO
+• Status HTTP, robots.txt, sitemaps e veredito de indexabilidade com motivos
+• SSR vs CSR: HTML bruto contra o DOM após o JavaScript, elemento por elemento
+• Busca como Googlebot ou GPTBot, visão sem JavaScript
+• Mapa AJAX: quais requisições preencheram quais elementos
+• Preparação para robôs de IA (AEO / GEO) e hreflang com links de retorno
+
+⚡ DESEMPENHO E REDE
+• Core Web Vitals da sessão atual com os elementos responsáveis
+• HAR 1.2: grave um recarregamento, caminho até o LCP, cascata, importe e compare
+• Recursos, cache e cookies com auditoria
+• Cadeia completa de redirecionamentos no modo avançado
+• Ações rápidas no menu do ícone, “Mostrar na página”, detecção de tecnologias
+
+🍪 PRIVACIDADE DO SITE (GDPR / LGPD)
+• Plataforma de consentimento, IAB TCF, Google Consent Mode e rastreadores antes do consentimento
+• Avaliação do banner e teste antes do consentimento / após recusar / após aceitar
+• Verificações técnicas, não é aconselhamento jurídico
+
+📊 RELATÓRIOS
+• Exportação em CSV, JSON, XLSX, Markdown e relatório HTML
+• Instantâneos e comparação antes / depois
+
+🔒 SUA PRIVACIDADE E PERMISSÕES
+• Sem servidor da extensão, telemetria, analytics ou código remoto
+• A análise começa ao clicar no ícone; você mesmo concede o acesso permanente a um domínio e pode revogá-lo
+• Requisições de rede só ao clicar e para a página verificada (além do download da base de tecnologias do GitHub, sem o endereço da página)
+• Modo avançado, cookies, limpeza de dados, “Desativar JS” e bloqueio de rastreadores são permissões opcionais, desativadas por padrão
+• O Ion SEO não é uma ferramenta de scraping
+
+━━━━━━━━━━━━━━━━━━━━
+📋 Registro de alterações: https://github.com/nocnystroz/ion-seo-chrome-extension/blob/main/CHANGELOG.md

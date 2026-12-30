@@ -9,7 +9,7 @@ Gotowe do wklejenia w Developer Dashboard → **Store listing**. Stan wiedzy o w
 | Nazwa (z manifestu, `__MSG_extName__`) | PL: **Ion SEO – audyt SEO i szybka analiza strony** (43) · EN: **Ion SEO – SEO Audit & Quick Page Analysis** (41), limit 75 |
 | Krótki opis (z manifestu, `__MSG_extDescription__`, limit 132) | PL: „Analiza SEO strony w panelu bocznym: on-page, SSR vs CSR, mapa AJAX. W 100% lokalnie, dostęp do domeny tylko za Twoją zgodą.” (124) · EN: „SEO analysis of the page in a side panel: on-page, SSR vs CSR, AJAX map. 100% local; domain access only with your consent.” (122) |
 | Kategoria | **Developer Tools** (Narzędzia dla deweloperów) — wybrać w formularzu; jeśli nazwa kategorii różni się, najbliższa „Developer Tools / Narzędzia programistyczne” |
-| Język domyślny | polski (`default_locale: "pl"`); dodatkowo angielski z `_locales/en` |
+| Język domyślny | angielski (`default_locale: "en"`); dodatkowo pl, de, fr, es, it, pt_BR, pt_PT z `_locales/` |
 | Ikona sklepu | `icons/icon128.png` (128×128, z paczki) |
 | Zrzuty ekranu (1280×800 PNG, 5 szt.) | PL: `docs/cws/assets/screenshots/pl/01…05-*.png`; EN: `docs/cws/assets/screenshots/en/01…05-*.png` |
 | Mały kafelek promocyjny 440×280 | `docs/cws/assets/promo-small-440x280.png` (CWS nie lokalizuje kafelków — tekst po angielsku) |
@@ -37,7 +37,11 @@ Zwykły tekst do wklejenia w pole „Opis” (sklep nie obsługuje formatowania:
 
 Ion SEO sprawdza SEO bieżącej strony w panelu bocznym Chrome i pokazuje, co poprawić: od title i nagłówków po renderowanie JavaScript, przekierowania i szybkość wczytywania. Najważniejsze jest na wierzchu: werdykt, kluczowa liczba i co zrobić. Wszystko liczy się lokalnie w przeglądarce, bez konta, serwera i telemetrii.
 
-🆕 NOWOŚCI W WERSJI 1.10.0
+🆕 NOWOŚCI W WERSJI 1.12.0
+• Interfejs po niemiecku, francusku, hiszpańsku, portugalsku i włosku, obok polskiego i angielskiego
+• Menu pod ikoną pokazuje, co jest włączone: przełączniki mają ptaszek, a usuwanie danych prosi „Kliknij ponownie”
+
+🛡️ NOWOŚCI W WERSJI 1.10.0
 • Blokada trackerów: nie zbieraj danych o sobie w GA4 i pikselach — na wybranych stronach albo wszędzie (opcjonalna)
 
 🧩 NOWOŚCI W WERSJI 1.9.0
@@ -87,7 +91,7 @@ Ion SEO sprawdza SEO bieżącej strony w panelu bocznym Chrome i pokazuje, co po
 • Migawki i porównanie przed / po
 • Menu prawego przycisku: analiza elementu, linku, obrazu i zaznaczenia
 • Liczby na ikonie wtyczki: status, przekierowania, błędy audytu i inne
-• Interfejs po polsku i angielsku
+• Interfejs po angielsku, polsku, niemiecku, francusku, hiszpańsku, portugalsku i włosku
 
 🔒 TWOJA PRYWATNOŚĆ I UPRAWNIENIA
 • Brak serwera wtyczki, telemetrii, analityki i zdalnego kodu
@@ -111,7 +115,11 @@ Plain text for the “Description” field (the store has no formatting: CAPS he
 
 Ion SEO checks the SEO of the current page in Chrome's side panel and shows what to fix: from the title and headings to JavaScript rendering, redirects and loading speed. The key things come first: the verdict, the key number and what to do. Everything is computed locally in your browser, with no account, server or telemetry.
 
-🆕 NEW IN VERSION 1.10.0
+🆕 NEW IN VERSION 1.12.0
+• Interface in German, French, Spanish, Portuguese and Italian, next to English and Polish
+• Icon menu shows what is on: toggles are ticked, deleting data says “Click again”
+
+🛡️ NEW IN VERSION 1.10.0
 • Tracker blocking: keep your own visits out of GA4 and ad pixels — on chosen sites or everywhere (opt-in)
 
 🧩 NEW IN VERSION 1.9.0
@@ -161,7 +169,7 @@ Ion SEO checks the SEO of the current page in Chrome's side panel and shows what
 • Snapshots and before / after comparison
 • Right-click menu: analyse an element, link, image or selection
 • Numbers on the extension icon: status, redirects, audit errors and more
-• Interface in Polish and English
+• Interface in English, Polish, German, French, Spanish, Portuguese and Italian
 
 🔒 YOUR PRIVACY AND PERMISSIONS
 • No extension server, telemetry, analytics or remote code

@@ -27,7 +27,7 @@
  * Bez stanu w zmiennych (SW usypia): stan w chrome.storage. Listenery
  * rejestrowane synchronicznie na górze skryptu. Nigdy nie łączy się z serwerem.
  */
-importScripts('../shared/messaging.js', '../shared/strings.js', '../shared/permissions.js', '../shared/badge.js', '../shared/storage.js', '../shared/modules.js', '../shared/seo/redirectChain.js', '../shared/seo/netRecords.js', 'contextMenu.js', 'recorder.js', 'badge.js', 'advanced.js', 'harCapture.js', 'jsOff.js', '../shared/seo/thirdParty.js', '../shared/seo/cookies.js', '../shared/quickActions.js', 'quickActions.js', '../shared/seo/blockList.js', 'blocker.js');
+importScripts('../shared/messaging.js', '../shared/strings.js', '../shared/i18n/de.js', '../shared/i18n/fr.js', '../shared/i18n/es.js', '../shared/i18n/pt.js', '../shared/i18n/it.js', '../shared/permissions.js', '../shared/badge.js', '../shared/storage.js', '../shared/modules.js', '../shared/seo/redirectChain.js', '../shared/seo/netRecords.js', 'contextMenu.js', 'recorder.js', 'badge.js', 'advanced.js', 'harCapture.js', 'jsOff.js', '../shared/seo/thirdParty.js', '../shared/seo/cookies.js', '../shared/quickActions.js', 'quickActions.js', '../shared/seo/blockList.js', 'blocker.js');
 
 const MSG = IonSEO.MSG;
 

@@ -37,6 +37,11 @@
       title: t('appTitle'),
       fullscreenSearch: () => (state.tab ? `?tabId=${state.tab.id}` : ''),
       settingsButton: true, // v1.0.1: ⚙ w nagłówku (IA-06, IS-01)
+      // Przełącznik języka w stopce: panel rysuje się od nowa w wybranym języku.
+      onLangChange: async (lang) => {
+        await Storage.updateSettings({ lang });
+        location.reload();
+      },
     });
 
     if (await Storage.isPrivacyAccepted()) {

@@ -57,8 +57,8 @@ module.exports = async function run() {
 
   suite('manifest.json — pliki i wersja');
   assertEqual(m.version, pkg.version, `wersja manifest.json = package.json (${m.version})`);
-  assertEqual(m.version, '1.11.1', 'wersja 1.11.1 (bez nowych wymaganych uprawnień ani hostów)');
-  assertEqual(m.default_locale, 'pl', 'default_locale = pl (jak domyślny język panelu, D-95)');
+  assertEqual(m.version, '1.12.0', 'wersja 1.12.0 (bez nowych wymaganych uprawnień ani hostów)');
+  assertEqual(m.default_locale, 'en', 'default_locale = en (domyślny język poza polskim Chrome)');
   assertEqual(m.name, '__MSG_extName__', 'name z _locales');
   assertEqual(m.description, '__MSG_extDescription__', 'description z _locales');
   assertEqual(m.action.default_title, '__MSG_extActionTitle__', 'action.default_title z _locales');
@@ -208,7 +208,7 @@ module.exports = async function run() {
   const allowed = [...BOT_DOCS, ...RULE_DOCS, 'https://buymeacoffee.com', 'https://ion301.com', 'https://linkedin.com', 'https://www.w3.org', 'http://www.w3.org', 'https://schema.org', 'https://pagespeed.web.dev', 'https://cruxvis.withgoogle.com', 'http://www.google.com', 'http://www.bing.com', 'https://openai.com', 'https://search.google.com', 'https://developers.google.com', 'https://eur-lex.europa.eu', 'https://raw.githubusercontent.com', 'https://github.com', 'https://chromewebstore.google.com'];
   const unknown = [...urls].filter((u) => !allowed.includes(u) && !/example\.com|^https?:\/\/(www\.)?\$|host/.test(u));
   assertDeepEqual(unknown, [], 'jedyne adresy zewnętrzne to linki stopki i wyjątki na kliknięcie (bez telemetrii)');
-  assertDeepEqual(files.filter((f) => /raw\.githubusercontent\.com/.test(read(f))).filter((f) => f !== path.join('shared', 'strings.js')), [path.join('shared', 'seo', 'techDb.js')], 'v1.9.0: pobranie z GitHuba tylko w techDb.js (przypięty commit, na kliknięcie)');
+  assertDeepEqual(files.filter((f) => /raw\.githubusercontent\.com/.test(read(f))).filter((f) => f !== path.join('shared', 'strings.js') && !f.startsWith(path.join('shared', 'i18n'))), [path.join('shared', 'seo', 'techDb.js')], 'v1.9.0: pobranie z GitHuba tylko w techDb.js (przypięty commit, na kliknięcie)');
   const googleUsers = files.filter((f) => /search\.google\.com|developers\.google\.com/.test(read(f))).sort();
   assertDeepEqual(googleUsers, [path.join('popup', 'modules', 'richResults.js'), path.join('shared', 'seo', 'aeo.js'), path.join('shared', 'seo', 'bots.js'), path.join('shared', 'seo', 'richResults.js'), path.join('shared', 'seo', 'ruleDocs.js')], 'adresy Google (Rich Results Test, dokumentacja; v1.4.1: crawlery w bots.js; v1.6.0: kontrolki AI w aeo.js, dokumentacja reguł w ruleDocs.js) tylko w walidacji, liście botów i danych dokumentacji');
   // v1.6.0: ruleDocs.js i aeo.js — adresy wyłącznie jako stałe (bez fetch / XHR).

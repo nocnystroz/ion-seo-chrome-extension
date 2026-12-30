@@ -1,0 +1,48 @@
+🔍 AUDIT SEO COMPLETO IN UN PANNELLO LATERALE — 100% LOCALE
+
+Ion SEO controlla la SEO della pagina corrente nel pannello laterale di Chrome e mostra cosa correggere: dal title e dalle intestazioni al rendering JavaScript, ai reindirizzamenti e alla velocità di caricamento. Le cose principali vengono prima: il verdetto, il numero chiave e cosa fare. Tutto viene calcolato nel tuo browser, senza account, server o telemetria.
+
+🆕 NOVITÀ DELLA VERSIONE 1.12.0
+• Interfaccia in tedesco, francese, spagnolo, portoghese e italiano, oltre a inglese e polacco
+• Il menu dell’icona mostra cosa è attivo: gli interruttori hanno la spunta e la cancellazione dei dati chiede un secondo clic
+
+📝 SEO ON-PAGE
+• Title e description in caratteri e pixel, anteprima Google
+• Meta robots, canonical, lang, hreflang, H1 e albero delle intestazioni
+• Link interni, esterni, nofollow, non scansionabili e duplicati
+• Immagini senza alt, sovradimensionate, senza dimensioni, lazy-loading
+• Dati strutturati JSON-LD, Microdata e RDFa con validazione dei campi Google
+• Audit da 0 a 100 con profili (negozio, blog, attività locale) e regole personalizzate
+
+⚙️ SEO TECNICA
+• Stato HTTP, robots.txt, sitemap e verdetto di indicizzabilità motivato
+• SSR vs CSR: HTML grezzo contro il DOM dopo JavaScript, elemento per elemento
+• Scaricamento come Googlebot o GPTBot, vista senza JavaScript
+• Mappa AJAX: quali richieste hanno riempito quali elementi
+• Preparazione ai bot IA (AEO / GEO) e hreflang con link di ritorno
+
+⚡ PRESTAZIONI E RETE
+• Core Web Vitals della sessione corrente con gli elementi responsabili
+• HAR 1.2: registra un ricaricamento, percorso verso l’LCP, waterfall, importa e confronta
+• Risorse, cache e cookie con audit
+• Catena completa dei reindirizzamenti in modalità avanzata
+• Azioni rapide nel menu dell’icona, «Mostra nella pagina», rilevamento delle tecnologie
+
+🍪 PRIVACY DEL SITO (GDPR)
+• Piattaforma di consenso, IAB TCF, Google Consent Mode e tracker prima del consenso
+• Valutazione del banner e test prima del consenso / dopo il rifiuto / dopo l’accettazione
+• Controlli tecnici, non consulenza legale
+
+📊 REPORT
+• Esportazione in CSV, JSON, XLSX, Markdown e report HTML
+• Istantanee e confronto prima / dopo
+
+🔒 LA TUA PRIVACY E LE AUTORIZZAZIONI
+• Nessun server dell’estensione, telemetria, analytics o codice remoto
+• L’analisi parte quando clicchi l’icona; l’accesso permanente a un dominio lo concedi tu e puoi revocarlo
+• Richieste di rete solo su clic e verso la pagina controllata (più il download del database delle tecnologie da GitHub, senza l’indirizzo della pagina)
+• Modalità avanzata, cookie, cancellazione dati, «Disattiva JS» e blocco dei tracker sono autorizzazioni facoltative, disattivate per impostazione predefinita
+• Ion SEO non è uno strumento di scraping
+
+━━━━━━━━━━━━━━━━━━━━
+📋 Registro delle modifiche: https://github.com/nocnystroz/ion-seo-chrome-extension/blob/main/CHANGELOG.md

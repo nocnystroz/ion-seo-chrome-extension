@@ -1,0 +1,17 @@
+{
+  "cmdOpenPanel": {
+    "message": "Apri il pannello Ion SEO"
+  },
+  "cmdPickElement": {
+    "message": "Scegli un elemento nella pagina (Ion SEO)"
+  },
+  "extActionTitle": {
+    "message": "Ion SEO — apri il pannello laterale"
+  },
+  "extDescription": {
+    "message": "Analisi SEO nel pannello laterale: on-page, SSR vs CSR, mappa AJAX. 100% locale; accesso ai domini solo col tuo consenso."
+  },
+  "extName": {
+    "message": "Ion SEO – Audit SEO e analisi rapida della pagina"
+  }
+}

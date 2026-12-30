@@ -16,11 +16,14 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const LANGS = ['pl', 'en'];
+// Nazwy folderów _locales: Chrome nie zna samego „pt”, więc ten sam napis idzie do pt_BR i pt_PT.
+const LANGS = ['pl', 'en', 'de', 'fr', 'es', 'it', 'pt_BR', 'pt_PT'];
 
 function loadStrings() {
   const sandbox = {};
-  new Function('self', fs.readFileSync(path.join(ROOT, 'shared/strings.js'), 'utf8'))(sandbox);
+  for (const file of ['shared/strings.js', 'shared/i18n/de.js', 'shared/i18n/fr.js', 'shared/i18n/es.js', 'shared/i18n/pt.js', 'shared/i18n/it.js']) {
+    new Function('self', fs.readFileSync(path.join(ROOT, file), 'utf8'))(sandbox);
+  }
   return sandbox.IonSEO.STR;
 }
 
@@ -37,7 +40,8 @@ function build() {
   for (const lang of LANGS) {
     const messages = {};
     for (const key of keys) {
-      const value = STR[lang] && STR[lang][key];
+      const table = STR[lang.slice(0, 2)];
+      const value = table && table[key];
       if (typeof value !== 'string' || !value.trim()) throw new Error(`brak napisu ${lang}.${key} w shared/strings.js`);
       // Podstawienia i literalny „$” wymagałyby placeholders/„$$” — manifest ich nie potrzebuje.
       if (value.includes('$')) throw new Error(`${lang}.${key}: znak $ nie jest obsługiwany w napisach manifestu`);

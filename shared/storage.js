@@ -40,9 +40,9 @@
    * false + zmienione wartości (użytkownik konfigurował plakietkę i ją wyłączył) → zostaje wyłączona. Od 1.8.0 każde
    * `false` w zapisie to świadomy wybór (domyślna jest true) i nie jest ruszane.
    */
-  const SETTINGS_REV = 4; // 4 = v1.10.0 („block-site” w domyślnych akcjach)
-  const DEFAULT_SETTINGS = { lang: 'pl', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false, badgeOn: true, badgeMain: 'chain', badgeSecond: 'index', badgePair: false, quickActions: ['tech-detect', 'block-site', 'hard-reload', 'clear-cache', 'clear-cookies', 'show-headings', 'show-alts', 'show-noalt', 'show-internal', 'show-external', 'show-nofollow', 'css-off'], quickConfirm: true, block: { mode: 'off', sites: [], cats: { analytics: true, tagmanager: true, ads: true, recording: true } }, settingsRev: SETTINGS_REV };
-  const LANGS = ['pl', 'en'];
+  const SETTINGS_REV = 5; // 4 = v1.10.0 („block-site” w domyślnych akcjach); 5 = v1.12.0 (język wg przeglądarki)
+  const DEFAULT_SETTINGS = { lang: IonSEO.defaultLang ? IonSEO.defaultLang() : 'en', csvDelimiter: ';', autoFetch: false, netHooks: true, recBodies: true, queueConcurrency: 2, queueDelayMs: 500, thresholds: DEFAULT_THRESHOLDS, auditProfile: 'general', snapshotsMax: 50, rawVariant: 'user', adv: false, theme: 'auto', modules: {}, netT3: false, badgeAnalysis: false, badgeOn: true, badgeMain: 'chain', badgeSecond: 'index', badgePair: false, quickActions: ['tech-detect', 'block-site', 'hard-reload', 'clear-cache', 'clear-cookies', 'show-headings', 'show-alts', 'show-noalt', 'show-internal', 'show-external', 'show-nofollow', 'css-off'], quickConfirm: true, block: { mode: 'off', sites: [], cats: { analytics: true, tagmanager: true, ads: true, recording: true } }, settingsRev: SETTINGS_REV };
+  const LANGS = ['pl', 'en', 'de', 'fr', 'es', 'pt', 'it'];
   const CSV_DELIMITERS = [';', ','];
   const THEMES = ['auto', 'light', 'dark'];
 
@@ -135,6 +135,10 @@
   function migrateLegacy(raw) {
     if (!raw || typeof raw !== 'object' || raw.settingsRev >= SETTINGS_REV) return raw;
     const out = Object.assign({}, raw);
+    // v1.12.0: „pl” zapisane jako dawna wartość domyślna → język przeglądarki, chyba że polski jest wśród jej języków.
+    const ui = IonSEO.defaultLang ? IonSEO.defaultLang() : 'pl';
+    const prefersPl = ((global.navigator && global.navigator.languages) || []).some((l) => /^pl/i.test(l));
+    if (out.lang === 'pl' && ui !== 'pl' && !prefersPl) out.lang = ui;
     // v1.8.1: pusta lista sprzed 1.8.1 = dawna wartość domyślna → nowe domyślne; własny wybór zostaje.
     if (!(raw.settingsRev >= 3) && Array.isArray(out.quickActions) && !out.quickActions.length) delete out.quickActions;
     // v1.10.0: niezmieniona lista domyślna z 1.8.1–1.9.0 dostaje akcję blokady; własny wybór zostaje.
